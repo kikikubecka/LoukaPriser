@@ -34,8 +34,8 @@ function setArenaMode(classic: boolean): void {
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.24.0";
-const GAME_BUILD = "26. 11. 2026";
+const GAME_VERSION = "1.25.0";
+const GAME_BUILD = "30. 11. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
 let VW = 960;
@@ -529,7 +529,7 @@ type Game = {
   bossHpMul: number;
   crateBonus: number;
   dmgSrc: Record<string, number>;
-  opts: { snd: boolean; shk: boolean; nums: boolean; surp: boolean };
+  opts: { snd: boolean; shk: boolean; nums: boolean };
   achToast: string[];
   lastBoomSfx?: number;
 };
@@ -837,9 +837,9 @@ function playSfx(g: Game, name: string): void {
   }
 }
 
-// 🎵 HUDBA NA POZADÍ - jukebox se šesti skladbami: podle dění na louce se přepíná track
-// (klid → polka → funk → rave), u bosse zahraje tvrdé boss témata, při kombu 15+ se
-// přidá fever arpeggio vrstva a hi-haty v šestnáctinách - čím větší peklo, tím větší banger
+// 🎵 HUDBA NA POZADÍ - jukebox: podle dění na louce se přepíná track,
+// u bosse zahraje tvrdé boss téma, při kombu 15+ se přidá fever arpeggio vrstva
+// a hi-haty v šestnáctinách - čím větší peklo, tím větší banger
 let musNext = 0;
 let musStep = 0;
 let musSong: Song | null = null;
@@ -853,8 +853,7 @@ let musFever = false;
 // 💀 příznak děsivého stingu při pádu pod kritické HP
 let musDangerSting = false;
 
-// jedna skladba jukeboxu - pattern (0 = pauza), výchozí délka 16 kroků, delší skladby
-// (sloka i refrén) mají vlastní len a text, který zazpívá syntetický hlas
+// jedna skladba jukeboxu - pattern (0 = pauza), výchozí délka 16 kroků
 interface Song {
   name: string;
   step: number;
@@ -868,11 +867,9 @@ interface Song {
   snare: number[]; // kroky se snárou
   hat: number[]; // kroky s hi-hatem
   arpAlways: boolean;
-  oompah?: boolean; // 🕊 oom-pah dechová sekce - tuba-bum + brass staby v muzikálovém rytmu
   fanfare?: number[]; // 🎺 fanfárové brass stabs - power akordy v bitevním rytmu
   strings?: boolean; // 🎻 smyčcový orchestrální pad držící harmonii
   len?: number; // 🧭 délka patternu v krocích (výchozí 16)
-  lyrics?: string[]; // 🎤 text k zazpívání - řádky po 16 krocích, zpívá se hlasem v rytmu
 }
 
 // 🌅 „Jitro na louce" - klidné pastoralní téma na začátek (C dur pentatonika)
@@ -982,62 +979,6 @@ const SONG_FINAL: Song = {
   snare: [4, 12],
   hat: [1, 3, 5, 7, 9, 11, 13, 15],
   arpAlways: true,
-};
-// 🎺 „Arnold Rimmer" - 🎁 speciální překvapení z Red Dwarf: muzikálová oom-pah hymna
-// ve F dur (F C7 / Gm C7 / F Am / F A / Bb A / Dm G7), 128 kroků = celá sloka + refrén,
-// text zazpívá syntetický hlas - hraje dokola, dokud ji nevypneš
-const SONG_RIMMER: Song = {
-  name: "🎺 Arnold Rimmer",
-  step: 0.185,
-  bassWave: "triangle",
-  leadWave: "square",
-  bass: [
-    174.61, 0, 130.81, 0, 174.61, 0, 130.81, 0, 130.81, 0, 116.54, 0, 130.81, 0, 116.54, 0,
-    174.61, 0, 130.81, 0, 174.61, 0, 130.81, 0, 130.81, 0, 116.54, 0, 130.81, 0, 116.54, 0,
-    196.00, 0, 233.08, 0, 196.00, 0, 233.08, 0, 130.81, 0, 116.54, 0, 130.81, 0, 116.54, 0,
-    174.61, 0, 130.81, 0, 174.61, 0, 130.81, 0, 220.00, 0, 164.81, 0, 220.00, 0, 164.81, 0,
-    196.00, 0, 233.08, 0, 196.00, 0, 233.08, 0, 130.81, 0, 116.54, 0, 130.81, 0, 116.54, 0,
-    174.61, 0, 130.81, 0, 174.61, 0, 130.81, 0, 220.00, 0, 164.81, 0, 220.00, 0, 277.18, 0,
-    233.08, 0, 174.61, 0, 233.08, 0, 174.61, 0, 220.00, 0, 164.81, 0, 220.00, 0, 164.81, 0,
-    146.83, 0, 174.61, 0, 146.83, 0, 220.00, 0, 196.00, 0, 146.83, 0, 196.00, 0, 174.61, 0,
-  ],
-  lead: [
-    349.23, 0, 440.00, 0, 523.25, 0, 587.33, 0, 523.25, 0, 466.16, 0, 392.00, 0, 349.23, 0,
-    349.23, 0, 440.00, 0, 523.25, 0, 659.25, 0, 587.33, 0, 523.25, 0, 466.16, 392.00, 0, 0,
-    587.33, 0, 698.46, 0, 587.33, 0, 466.16, 0, 523.25, 0, 466.16, 392.00, 0, 466.16, 0, 0,
-    523.25, 0, 523.25, 0, 523.25, 587.33, 523.25, 0, 440.00, 0, 523.25, 0, 440.00, 0, 349.23, 0,
-    587.33, 0, 523.25, 0, 466.16, 0, 587.33, 0, 523.25, 0, 466.16, 0, 392.00, 0, 523.25, 0,
-    523.25, 0, 587.33, 0, 698.46, 0, 587.33, 0, 659.25, 0, 587.33, 0, 554.37, 0, 440.00, 0,
-    587.33, 0, 698.46, 0, 880.00, 0, 698.46, 0, 880.00, 0, 659.25, 0, 554.37, 0, 440.00, 0,
-    587.33, 0, 523.25, 0, 440.00, 0, 587.33, 0, 523.25, 0, 440.00, 0, 392.00, 440.00, 0, 0,
-  ],
-  arp: [
-    0, 698.46, 0, 880.00, 0, 698.46, 0, 880.00, 0, 932.33, 0, 783.99, 0, 932.33, 0, 783.99,
-    0, 698.46, 0, 880.00, 0, 698.46, 0, 880.00, 0, 932.33, 0, 783.99, 0, 932.33, 0, 783.99,
-    0, 932.33, 0, 783.99, 0, 932.33, 0, 783.99, 0, 932.33, 0, 783.99, 0, 932.33, 0, 783.99,
-    0, 698.46, 0, 880.00, 0, 698.46, 0, 880.00, 0, 880.00, 0, 1046.50, 0, 880.00, 0, 1046.50,
-    0, 932.33, 0, 783.99, 0, 932.33, 0, 783.99, 0, 932.33, 0, 783.99, 0, 932.33, 0, 783.99,
-    0, 698.46, 0, 880.00, 0, 698.46, 0, 880.00, 0, 880.00, 0, 1108.73, 0, 880.00, 0, 1108.73,
-    0, 932.33, 0, 698.46, 0, 932.33, 0, 698.46, 0, 880.00, 0, 1108.73, 0, 880.00, 0, 1108.73,
-    0, 880.00, 0, 698.46, 0, 880.00, 0, 698.46, 0, 783.99, 0, 698.46, 0, 783.99, 0, 698.46,
-  ],
-  chords: [174.61, 130.81, 174.61, 130.81, 196.00, 130.81, 174.61, 220.00, 196.00, 130.81, 174.61, 220.00, 233.08, 220.00, 146.83, 196.00],
-  kick: [0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120],
-  snare: [4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84, 92, 100, 108, 116, 124],
-  hat: [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50, 54, 58, 62, 66, 70, 74, 78, 82, 86, 90, 94, 98, 102, 106, 110, 114, 118, 122, 126],
-  arpAlways: false,
-  oompah: true,
-  len: 128,
-  lyrics: [
-    "If you're in trouble he will save the day",
-    "He's brave and he's fearless come what may",
-    "Without him the mission would go astray",
-    "He's Arnold, Arnold, Arnold Rimmer",
-    "Without him life would be much grimmer",
-    "He's handsome, trim and no-one slimmer",
-    "He will never need a Zimmer",
-    "He's Arnold, Arnold, Arnold Rimmer",
-  ],
 };
 
 // ✂️ rejstřík živých hudebních hlasů - při přepnutí tracku se tvrdě střihnou, nic nedoznívá do nové skladby
@@ -1184,259 +1125,7 @@ function ambTick(g: Game): void {
   ambSrc.start();
 }
 
-// 🎤 ZPÍVÁNÍ - syntetický hlas zazpívá texty překvapení (Web Speech API, britština jako v originále)
-let voxOn = false;
-// 📻 konkrétní anglický hlas - hlasy se na mobilu načítají asynchronně, bez čekání by zpěv neměl čím zaznít
-let voxVoice: SpeechSynthesisVoice | null = null;
-function voxPick(): void {
-  try {
-    const vs = speechSynthesis.getVoices();
-    if (!vs.length) return;
-    voxVoice =
-      vs.find((v) => /^en[-_]GB/i.test(v.lang)) ||
-      vs.find((v) => /^en[-_]/i.test(v.lang)) ||
-      vs.find((v) => /en/i.test(v.lang)) ||
-      vs.find((v) => /Google|Natural/i.test(v.name)) ||
-      vs[0] ||
-      null;
-  } catch {
-    // hlasy nedostupné - nevadí
-  }
-}
-if (typeof speechSynthesis !== "undefined") {
-  voxPick();
-  try {
-    speechSynthesis.addEventListener("voiceschanged", voxPick);
-  } catch {
-    // starší prohlížeč bez voiceschanged - nevadí
-  }
-}
-function stopVox(): void {
-  if (voxOn && typeof speechSynthesis !== "undefined") {
-    try {
-      speechSynthesis.cancel();
-      // ⚠️ Android umí po cancel nechat hlas viset - resume ho uvolní
-      speechSynthesis.resume();
-    } catch {
-      // hlas nedostupný - nevadí
-    }
-  }
-  voxOn = false;
-  // 🤖 robotí vokál se při pauze / přepnutí tracku taky střihne
-  cutVoxSynth();
-}
-// 🔓 odemknutí řeči přímo v gestě klepnutí - mobily povolí speak jen z právě proběhlého dotyku
-function warmVox(): void {
-  if (typeof speechSynthesis === "undefined") return;
-  try {
-    voxPick();
-    speechSynthesis.cancel();
-    const w = new SpeechSynthesisUtterance(" ");
-    w.volume = 0;
-    speechSynthesis.speak(w);
-  } catch {
-    // hlas nedostupný - hraje se jen hudba
-  }
-}
-// 🤖 ROBOTÍ VOKÁL - garantovaný zpěv přímo ve zvukovém enginu: formantový hlas zazpívá
-// slabiky textu na melodii linky. Na mobilu často chybí hlasová syntéza (TTS) - tahle
-// cesta je čistě Web Audio, takže Rimmer zazpívá vždycky, i když TTS mlčí.
-let voxSynthLive: OscillatorNode[] = [];
-function voxSynthTrack(node: OscillatorNode): void {
-  voxSynthLive.push(node);
-  node.onended = () => {
-    const i = voxSynthLive.indexOf(node);
-    if (i >= 0) voxSynthLive.splice(i, 1);
-  };
-}
-function cutVoxSynth(): void {
-  for (const n of voxSynthLive) {
-    try {
-      n.stop();
-    } catch {
-      // už dozněl - nevadí
-    }
-  }
-  voxSynthLive.length = 0;
-}
-// 🧮 text se rozloží na slabiky (skupiny samohlásek) - každou zazpívá jedna nota linky
-function voxSyllables(line: string): string[] {
-  const words = line
-    .toLowerCase()
-    .replace(/[^a-z' ]/g, "")
-    .split(/\s+/)
-    .filter(Boolean);
-  const out: string[] = [];
-  for (const w of words) {
-    const groups = w.match(/[bcdfghjklmnpqrstvwxyz]*[aeiouy]+[bcdfghjklmnpqrstvwxyz]*/g);
-    if (groups && groups.length) out.push(...groups);
-    else out.push(w);
-  }
-  return out;
-}
-// 🗣 formanty samohlásek (F1/F2/F3) - tři rezonance z pily udělají opravdovou samohlásku,
-// třetí formant utahuje "i" a rozjasňuje hlas (dřív jen F1/F2 = znělo to jako bouda)
-const VOX_FORMANTS: Record<string, [number, number, number]> = {
-  a: [730, 1090, 2440],
-  e: [530, 1840, 2480],
-  i: [300, 2290, 3010],
-  o: [570, 840, 2410],
-  u: [320, 800, 2240],
-  y: [730, 1090, 2440],
-};
-// 🌀 diftongy - sklouzávky dvou samohlásek, formanty se během noty svezou z první do druhé
-const VOX_DIPHTHONGS: Record<string, [string, string]> = {
-  ai: ["a", "i"],
-  ay: ["a", "i"],
-  ei: ["e", "i"],
-  ey: ["e", "i"],
-  oi: ["o", "i"],
-  oy: ["o", "i"],
-  au: ["a", "u"],
-  aw: ["a", "u"],
-  ou: ["o", "u"],
-  ow: ["o", "u"],
-  ie: ["i", "e"],
-};
-// 🫧 souhlásky pro artikulaci - před samohláskou se oťuknou šumem, "Rimmer" nezí jako "immer"
-const VOX_CONSONANTS = /[bcdfghjklmnpqrstvwxyz]/;
-// 🗣 jedna slabika - pila třemi formanty (F1/F2/F3), diftongový skluz, vibrato s náběhem,
-// portamento mezi notami, souhlásková artikulace a dech - z robotího "lá lá" se stane zpěvák
-let voxPrevF = 0;
-function voxNote(f: number, t: number, dur: number, syl: string, peak = 0.075): void {
-  if (!AC) return;
-  try {
-    if (!noiseBuf) {
-      noiseBuf = AC.createBuffer(1, 4410, 44100);
-      const dch = noiseBuf.getChannelData(0);
-      for (let i = 0; i < dch.length; i++) dch[i] = Math.random() * 2 - 1;
-    }
-    // 🧮 ze slabiky: samohlásková skupina (třeba diftong "ou") + úvodní souhláska pro artikulaci
-    const vm = syl.match(/[aeiouy]+/);
-    const vg = vm ? vm[0] : "a";
-    const diph = vg.length >= 2 ? VOX_DIPHTHONGS[vg.slice(0, 2)] : null;
-    const fm0 = VOX_FORMANTS[diph ? diph[0] : vg[0]] || VOX_FORMANTS.a;
-    const fm1 = diph ? VOX_FORMANTS[diph[1]] || null : null;
-    const o = AC.createOscillator();
-    o.type = "sawtooth";
-    // 🎢 portamento - hlas se k nové notě přisune hladce, neskočí po notách jako robot
-    if (voxPrevF > 0 && Math.abs(Math.log(f / voxPrevF)) < 0.7) {
-      o.frequency.setValueAtTime(voxPrevF, t);
-      o.frequency.exponentialRampToValueAtTime(f, t + Math.min(0.05, dur * 0.3));
-    } else {
-      o.frequency.setValueAtTime(f, t);
-    }
-    voxPrevF = f;
-    // 🎵 vibrato s náběhem - nota začne čistě a pomalu se rozkmitá, jako skutečný zpěv
-    const lfo = AC.createOscillator();
-    lfo.frequency.value = 5.8;
-    const lfoG = AC.createGain();
-    lfoG.gain.setValueAtTime(0.0001, t);
-    lfoG.gain.linearRampToValueAtTime(f * 0.015, t + Math.max(0.07, dur * 0.45));
-    lfo.connect(lfoG);
-    lfoG.connect(o.frequency);
-    // 🗣 tři úzké formantové rezonance - u diftongu formanty během noty svezou ("ou" = ó→u)
-    const f1 = AC.createBiquadFilter();
-    f1.type = "bandpass";
-    f1.frequency.setValueAtTime(fm0[0], t);
-    f1.Q.value = 8;
-    if (fm1) f1.frequency.linearRampToValueAtTime(fm1[0], t + dur * 0.8);
-    const f2 = AC.createBiquadFilter();
-    f2.type = "bandpass";
-    f2.frequency.setValueAtTime(fm0[1], t);
-    f2.Q.value = 10;
-    if (fm1) f2.frequency.linearRampToValueAtTime(fm1[1], t + dur * 0.8);
-    const f3 = AC.createBiquadFilter();
-    f3.type = "bandpass";
-    f3.frequency.setValueAtTime(fm0[2], t);
-    f3.Q.value = 12;
-    if (fm1) f3.frequency.linearRampToValueAtTime(fm1[2], t + dur * 0.8);
-    const g = AC.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(peak, t + 0.035);
-    g.gain.setValueAtTime(peak, t + dur * 0.6);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(f1);
-    o.connect(f2);
-    o.connect(f3);
-    f1.connect(g);
-    f2.connect(g);
-    f3.connect(g);
-    g.connect(audioOut());
-    // 🫧 artikulace - úvodní souhláska se oťukne krátkým šumem, "Rimmer" už nezí jako "immer"
-    if (VOX_CONSONANTS.test(syl[0])) {
-      const cs = AC.createBufferSource();
-      cs.buffer = noiseBuf;
-      const cf = AC.createBiquadFilter();
-      cf.type = "bandpass";
-      cf.frequency.value = /[szfhv]/.test(syl[0]) ? 4800 : 1900;
-      cf.Q.value = 1.2;
-      const cg = AC.createGain();
-      cg.gain.setValueAtTime(peak * 0.45, t);
-      cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-      cs.connect(cf);
-      cf.connect(cg);
-      cg.connect(audioOut());
-      cs.start(t);
-      cs.stop(t + 0.06);
-    }
-    // 🌬 dech - jemný šumový nádech na začátku slabiky, hlas bez něho zní sterilně
-    const br = AC.createBufferSource();
-    br.buffer = noiseBuf;
-    const bf = AC.createBiquadFilter();
-    bf.type = "highpass";
-    bf.frequency.value = 1400;
-    const bg = AC.createGain();
-    bg.gain.setValueAtTime(peak * 0.22, t);
-    bg.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(0.08, dur * 0.3));
-    br.connect(bf);
-    bf.connect(bg);
-    bg.connect(audioOut());
-    br.start(t);
-    br.stop(t + dur + 0.03);
-    o.start(t);
-    o.stop(t + dur + 0.03);
-    lfo.start(t);
-    lfo.stop(t + dur + 0.03);
-    voxSynthTrack(o);
-    voxSynthTrack(lfo);
-  } catch {
-    // zvuk nedostupný - nevadí
-  }
-}
-// 🎼 celá řádka - slabiky textu se zazpívají rovnoměrně na noty melodické linky,
-// refrén o kvintu výš, verš níž - hlas drží s melodií písničky
-function synthVox(line: string, li: number, song: Song, t: number, stepDur: number): void {
-  const syl = voxSyllables(line);
-  if (!syl.length || !song.lead) return;
-  const mul = li >= 3 ? 0.75 : 0.5;
-  const notes: number[] = [];
-  for (let j = 0; j < 16; j += 2) {
-    const f = song.lead[li * 16 + j];
-    if (f) notes.push(f * mul);
-  }
-  if (!notes.length) return;
-  const per = (stepDur * 16) / syl.length;
-  // 🎤 refrén se zpívá hlasitěji a slabiky se déle drží - muzikálový "big finish"
-  const peak = li >= 3 ? 0.1 : 0.082;
-  for (let k = 0; k < syl.length; k++) {
-    const nf = notes[Math.min(notes.length - 1, Math.floor((k * notes.length) / syl.length))];
-    voxNote(nf, t + k * per, Math.min(per * 1.15, 0.48), syl[k], peak);
-  }
-}
-// 🎤 ZPĚV RIMMERA - na každé řádce písničky se zazpívá její text a když písnička dojede
-// na konec, zpěv se točí znovu od začátku (spolu s hudbou, dokola). Zpívá VŽY robotí vokál:
-// TTS v prohlížeči často nastartuje (onstart), ale žádný zvuk nevyjde - dřív tak hlas
-// utnul robota a nezpíval nikdo. Robot je čisté Web Audio, zazní vždy.
-function singLine(song: Song, li: number, t: number, stepDur: number): void {
-  const line = song.lyrics ? song.lyrics[li] : "";
-  if (!line) return;
-  // 🤖 zpívá VŽY robotí vokál (čisté Web Audio) - na TTS se nedá spolehnout:
-  // umí nastartovat (onstart), ale nevydat zvuk - a dřív tak utnul i robota, takže nezpíval nikdo
-  synthVox(line, li, song, t, stepDur);
-}
-
-// 🎚 normálně hraje bitevní téma, jen boss si vezme svá tematická_tracks; překvapení (🎁) přebíjí všechno
+// 🎚 normálně hraje bitevní téma, jen boss si vezme svá vlastní témata
 function pickSong(g: Game): Song {
   let finalBoss = false;
   let boss = false;
@@ -1455,7 +1144,6 @@ function pickSong(g: Game): Song {
 function musicTick(g: Game): void {
   // 🎵 hudba hraje i v menu (dokud běží zvuk a nejsi po smrti) - výchozí track je bitevní
   if (!g.opts.snd || g.over || typeof AudioContext === "undefined") {
-    stopVox();
     return;
   }
   try {
@@ -1467,12 +1155,11 @@ function musicTick(g: Game): void {
     // ⏸ v pauze a level-upu hudba zmlkne - po návratu pokračuje tam, kde skončila
     if (g.paused || g.userPaused) {
       musNext = Math.max(musNext, AC.currentTime + 0.05);
-      stopVox();
       return;
     }
-    const want = g.opts.surp ? SONG_RIMMER : pickSong(g);
-    // 🔥 fever - při kombu 15+ se přidá arp vrstva a hi-haty v šestnáctinách (v překvapení ne)
-    musFever = !g.opts.surp && g.combo >= 15;
+    const want = pickSong(g);
+    // 🔥 fever - při kombu 15+ se přidá arp vrstva a hi-haty v šestnáctinách
+    musFever = g.combo >= 15;
     if (want !== musSong) {
       const prev = musSong;
       musSong = want;
@@ -1481,8 +1168,6 @@ function musicTick(g: Game): void {
       // 📣 přepnutý track se ohlásí toastem nahoře, u bosse se ozve i riser
       musToast = want.name;
       musToastAt = performance.now();
-      // 🎤 při přepnutí tracku se zpívání zastaví (nová skladba začíná od začátku)
-      stopVox();
       // ✂️ a rozvržené noty starého tracku se tvrdě střihnou - žádné překrývání dvou melodií
       cutMusic();
       if ((want === SONG_BOSS || want === SONG_FINAL) && prev !== SONG_BOSS && prev !== SONG_FINAL) playSfx(g, "riser");
@@ -1501,18 +1186,18 @@ function musicTick(g: Game): void {
     // 🌋 BITEVNÍ INTENZITA 0-3: čím víc nepřátel na louce, tím víc válečných vrstev hudby
     // (10+ brass staby, 20+ marš + zdvojený lead, 40+ plná vřava a zrychlení) - boss řve vždy naplno
     const bossOn = song === SONG_BOSS || song === SONG_FINAL;
-    const fury = bossOn ? 3 : g.opts.surp ? 0 : g.enemies.length >= 40 ? 3 : g.enemies.length >= 20 ? 2 : g.enemies.length >= 10 ? 1 : 0;
+    const fury = bossOn ? 3 : g.enemies.length >= 40 ? 3 : g.enemies.length >= 20 ? 2 : g.enemies.length >= 10 ? 1 : 0;
     // finální fáze bosse (3+) ještě zrychlí tempo - hra se zní jako smršť; dav 40+ přidá spěch
     const stepDur = song === SONG_BOSS && bossPhase >= 3 ? song.step * 0.88 : song.step * (fury >= 3 && !bossOn ? 0.94 : 1);
     musStepDur = stepDur;
     // 💀 DANGER - čím blíž smrti (pod 45 % HP), tím větší děs: 0 = v pohodě, 1 = skoro mrtvý
     // 👹 a když je na mapě boss, běží děs na 45 % i při plném HP - „teď už to máš spočítaný"
     const bossDread = song === SONG_BOSS || song === SONG_FINAL ? 0.45 : 0;
-    const danger = g.opts.surp ? 0 : Math.max(bossDread, Math.max(0, Math.min(1, 1 - g.hero.hp / (g.hero.maxHp * 0.45))));
+    const danger = Math.max(bossDread, Math.max(0, Math.min(1, 1 - g.hero.hp / (g.hero.maxHp * 0.45))));
     // 🎻 při velkém strachu se celá hudba mírně rozladí (detune) - podvědomá úzkost
     const detune = danger > 0.45 ? 0.978 : 1;
     // 👹 davová tlačenice - když je louka plná nepřátel, přidávají se hi-haty v 16tinách
-    const horde = !g.opts.surp && g.enemies.length > 40;
+    const horde = g.enemies.length > 40;
     // 💓 přechod do kritického stavu zahouká děsivý sting (jen jednou, dokud nezvedneš HP)
     if (danger >= 0.55 && !musDangerSting) {
       musDangerSting = true;
@@ -1526,29 +1211,14 @@ function musicTick(g: Game): void {
       // 🧭 délka patternu - výchozí 16 kroků, ale delší skladby (sloka + refrén) mají vlastní len
       const s = musStep % (song.len ?? 16);
       const t = musNext;
-      // 🎤 ZPÍVÁ SE - na začátku každé řádky (16 kroků) se zazpívá celý verš, na konci písničky se zpěv točí od začátku
-      if (s % 16 === 0 && song.lyrics) {
-        const li = (musStep >> 4) % song.lyrics.length;
-        singLine(song, li, t, stepDur);
-      }
       const b = song.bass[s];
       if (b) musicNote(song.bassWave, (b / 2) * detune, t, stepDur * 0.95, epic ? 0.062 : 0.05);
       const l = song.lead[s];
       if (l) {
-        musicNote(song.leadWave, l * detune, t, stepDur * 0.9, epic ? 0.042 : 0.028, song.oompah ? 0.007 : 0);
+        musicNote(song.leadWave, l * detune, t, stepDur * 0.9, epic ? 0.042 : 0.028);
         // 🌋 od davu 20+ melodie zdvojí oktávu a při 40+ přibude rozladěný sborový hlas - fortissimo
-        if (fury >= 2 && !song.oompah) musicNote(song.leadWave, l * 2 * detune, t, stepDur * 0.9, 0.013);
-        if (fury >= 3 && !song.oompah) musicNote(song.leadWave, l * 1.008 * detune, t, stepDur * 0.9, 0.014);
-      }
-      // 🕊 OOM-PAH - armádní kapela: na lichých krocích brass staby root+kvinta (PAH!),
-      // pod kopákem zaduní hluboká tuba (OOM) - Rimmerova noční můra v plné parádě
-      if (song.oompah) {
-        const oph = song.chords[(musStep >> 3) % song.chords.length];
-        if (s % 2 === 1) {
-          musicNote("sawtooth", oph * detune, t, stepDur * 0.4, 0.03);
-          musicNote("sawtooth", oph * 1.5 * detune, t, stepDur * 0.4, 0.022);
-        }
-        if (song.kick.includes(s)) musicThump(t, 0.06);
+        if (fury >= 2) musicNote(song.leadWave, l * 2 * detune, t, stepDur * 0.9, 0.013);
+        if (fury >= 3) musicNote(song.leadWave, l * 1.008 * detune, t, stepDur * 0.9, 0.014);
       }
       // 🎺 EPICKÁ VRSTVA: brass fanfáry (power akord root+kvinta+oktáva), timpani pod kopákem, crash na takt
       if (epic) {
@@ -1576,7 +1246,7 @@ function musicTick(g: Game): void {
         }
       }
       // 🎺 BITEVNÍ STABY - od davu 10+ zahouká brass power akord (root+kvinta+oktáva) každý takt
-      if (fury >= 1 && !song.oompah) {
+      if (fury >= 1) {
         const st = song.chords[(musStep >> 3) % song.chords.length] * 2 * detune;
         if (s % 4 === 0) {
           musicNote("sawtooth", st, t, stepDur * 0.9, 0.02);
@@ -1953,7 +1623,7 @@ type Meta = {
   ach?: Record<string, boolean>;
   best?: Record<string, number>;
   unlock?: Record<string, boolean>;
-  opts?: { snd: boolean; shk: boolean; nums: boolean; surp?: boolean };
+  opts?: { snd: boolean; shk: boolean; nums: boolean };
   vol?: number;
   lang?: string;
   daily?: { key: string; best: number };
@@ -1981,7 +1651,7 @@ function loadMeta(): Meta {
           ach: p.ach || {},
           best: p.best || {},
           unlock: p.unlock || {},
-          opts: p.opts ? { surp: false, ...p.opts } : { snd: true, shk: true, nums: true, surp: false },
+          opts: p.opts ? { snd: true, shk: true, nums: true, ...meta.opts } : { snd: true, shk: true, nums: true },
           vol: p.vol,
           lang: p.lang,
           daily: p.daily || { key: "", best: 0 },
@@ -1996,7 +1666,7 @@ function loadMeta(): Meta {
   } catch {
     // localStorage nedostupný - hrajeme bez uložení
   }
-  return { pts: 0, lvl: {}, ach: {}, best: {}, unlock: {}, opts: { snd: true, shk: true, nums: true, surp: false }, daily: { key: "", best: 0 }, board: [], lastName: "", tree: {}, crowns: 0, classic: false };
+  return { pts: 0, lvl: {}, ach: {}, best: {}, unlock: {}, opts: { snd: true, shk: true, nums: true }, daily: { key: "", best: 0 }, board: [], lastName: "", tree: {}, crowns: 0, classic: false };
 }
 
 function saveMeta(m: Meta): void {
@@ -2350,7 +2020,7 @@ const LANG: Record<string, Record<string, string>> = {
     hud_reset: "🔄 Tento prvek", hud_reset_all: "🚫 Vše výchozí",
     hud_n_chips: "🧭 Statistika nahoře", hud_n_bars: "❤️ Životy a bary", hud_n_abils: "⚡ Abilitky", hud_n_xp: "📈 XP bar", hud_n_mini: "🗺️ Minimapa", hud_n_boss: "💀 Boss bar",
     boss_in: "☠️ Boss za {n} s", night_in: "🌙 Noc za {n} s", day_in: "☀️ Den za {n} s",
-    snd: "🔊 Zvuk", snd_off: "🔇 Zvuk", shk: "📳 Třesení", shk_off: "📴 Třesení", nums: "🔢 Čísla dmg", nums_off: "➖ Čísla dmg", surp: "🎁 Překvapení: ZAP", surp_off: "🎁 Překvapení",
+    snd: "🔊 Zvuk", snd_off: "🔇 Zvuk", shk: "📳 Třesení", shk_off: "📴 Třesení", nums: "🔢 Čísla dmg", nums_off: "➖ Čísla dmg",
     src_title: "📊 Odkud teče bolest", src_turret: "⚙️ Turetka", src_ult: "⚡ Ultimátum", src_other: "❔",
     pacts: "🩸 Sedm paktů (Krvavý, Šílence, Fénixův, Titán, Skla, Sběratele, Lovce) padá mezi upgrady — každý jednou za run, každý s kletbou.",
     turret_kinds: "⚙️ Druhy turetek:",
@@ -2371,10 +2041,10 @@ const LANG: Record<string, Record<string, string>> = {
     shop_close: "✖ Zavřít",
     hint_touch: "👇 Táhni prstem = pohyb · 💨 = úhyb · ⚡ = ultimátum · zbraně střílí samy",
     hint_kbd: "⌨️ WASD / šipky = pohyb · Mezerník = úhyb · E = ultimátum · zbraně střílí samy · P = pauza",
-    legend: "📜 Legenda praví: louka kdysi patřila slepicím. Pak přišly příšery — a pak přišel ty. 🎒 1 zbraň do runu (další 2 sloty v 🌳 stromu) · ⭐ 5. tier = ULTIMÁTNÍ FORMA · ⚔️ fyzické classy neberou magii (a 🪄 naopak) · každých 90 s 💀 boss a 📦 bedna",
+    legend: "📜 Legenda praví: louka kdysi patřila slepicím. Pak přišly příšery — a pak přišel ty. 🎒 1 zbraň do runu (další 2 sloty v 🌳 stromu) · ⭐ 5. tier = ULTIMÁTNÍ FORMA · ⚔️ fyzické classy neberou magii (a 🪄 naopak) · každé 3 minuty 💀 boss a 📦 bedna",
     records: "🏅 Rekordy za classy", daily_best: "📅 Nejlepší denní výzva:",
     daily_btn: "📅 Denní výzva", daily_on: "ZAP",
-    mode_castle: "🏰 Hrad", mode_classic: "🌾 Klasika",
+    mode_castle: "🏰 Hradový režim", mode_classic: "🌾 Klasický režim",
     mode_note: "🔄 Režim mapy: 🏰 Hrad = stezka lesem 8000 × 2000, netvoři míří na hrad, věže 🗼 a vojáci 🤺 za 🪙. 🌾 Klasika = původní čtvercová louka 6000 × 6000 bez hradu, věží a peněz - jen ty proti příšerám. Přepnutí platí od dalšího runu.",
     daily_note: "📅 Dnes {d} — obtížnost vylosovaná podle data, denní rekord se ukládá zvlášť. Kdo přístroj nepodvádí, ten má čistý měsíc!",
     sbx_on: "🧪 Sandbox ZAPNUTÝ", sbx_off: "🧪 Sandbox VYPNUTÝ",
@@ -2442,7 +2112,7 @@ const LANG: Record<string, Record<string, string>> = {
     hud_reset: "🔄 Reset this", hud_reset_all: "🚫 Reset all",
     hud_n_chips: "🧭 Top stats", hud_n_bars: "❤️ Health bars", hud_n_abils: "⚡ Ability buttons", hud_n_xp: "📈 XP bar", hud_n_mini: "🗺️ Minimap", hud_n_boss: "💀 Boss bar",
     boss_in: "☠️ Boss in {n} s", night_in: "🌙 Night in {n} s", day_in: "☀️ Day in {n} s",
-    snd: "🔊 Sound", snd_off: "🔇 Sound", shk: "📳 Shake", shk_off: "📴 Shake", nums: "🔢 Dmg numbers", nums_off: "➖ Dmg numbers", surp: "🎁 Surprise: ON", surp_off: "🎁 Surprise",
+    snd: "🔊 Sound", snd_off: "🔇 Sound", shk: "📳 Shake", shk_off: "📴 Shake", nums: "🔢 Dmg numbers", nums_off: "➖ Dmg numbers",
     src_title: "📊 Where the pain comes from", src_turret: "⚙️ Turret", src_ult: "⚡ Ultimate", src_other: "❔",
     pacts: "🩸 Seven pacts (Blood, Madman, Phoenix, Titan, Glass, Collector, Hunter) drop among upgrades — once per run, each with a curse.",
     turret_kinds: "⚙️ Turret kinds:",
@@ -2463,10 +2133,10 @@ const LANG: Record<string, Record<string, string>> = {
     shop_close: "✖ Close",
     hint_touch: "👇 Drag your finger = move · 💨 = dash · ⚡ = ultimate · weapons fire on their own",
     hint_kbd: "⌨️ WASD / arrows = move · Space = dash · E = ultimate · weapons fire on their own · P = pause",
-    legend: "📜 Legend says: the meadow once belonged to hens. Then the monsters came — and then you came. 🎒 1 weapon per run (2 more slots in the 🌳 tree) · ⭐ tier 5 = ULTIMATE FORM · ⚔️ physical classes take no magic (and 🪄 vice versa) · every 90 s a 💀 boss and a 📦 crate",
+    legend: "📜 Legend says: the meadow once belonged to hens. Then the monsters came — and then you came. 🎒 1 weapon per run (2 more slots in the 🌳 tree) · ⭐ tier 5 = ULTIMATE FORM · ⚔️ physical classes take no magic (and 🪄 vice versa) · every 3 minutes a 💀 boss and a 📦 crate",
     records: "🏅 Records per class", daily_best: "📅 Best daily challenge:",
     daily_btn: "📅 Daily challenge", daily_on: "ON",
-    mode_castle: "🏰 Castle", mode_classic: "🌾 Classic",
+    mode_castle: "🏰 Castle mode", mode_classic: "🌾 Classic mode",
     mode_note: "🔄 Map mode: 🏰 Castle = forest trail 8000 × 2000, monsters march on the castle, towers 🗼 and soldiers 🤺 cost 🪙. 🌾 Classic = the original square meadow 6000 × 6000 with no castle, towers or coins - just you against the monsters. Applies from the next run.",
     daily_note: "📅 Today {d} — difficulty drawn from the date, the daily record is stored separately. Who doesn't cheat has a clean month!",
     sbx_on: "🧪 Sandbox ON", sbx_off: "🧪 Sandbox OFF",
@@ -2534,7 +2204,7 @@ const LANG: Record<string, Record<string, string>> = {
     hud_reset: "🔄 Ten element", hud_reset_all: "🚫 Wszystko",
     hud_n_chips: "🧭 Staty na górze", hud_n_bars: "❤️ Paski życia", hud_n_abils: "⚡ Przyciski mocy", hud_n_xp: "📈 Pasek XP", hud_n_mini: "🗺️ Minimapa", hud_n_boss: "💀 Pasek bossa",
     boss_in: "☠️ Boss za {n} s", night_in: "🌙 Noc za {n} s", day_in: "☀️ Dzień za {n} s",
-    snd: "🔊 Dźwięk", snd_off: "🔇 Dźwięk", shk: "📳 Trzęsienie", shk_off: "📴 Trzęsienie", nums: "🔢 Liczby obr.", nums_off: "➖ Liczby obr.", surp: "🎁 Niespodzianka: WŁ", surp_off: "🎁 Niespodzianka",
+    snd: "🔊 Dźwięk", snd_off: "🔇 Dźwięk", shk: "📳 Trzęsienie", shk_off: "📴 Trzęsienie", nums: "🔢 Liczby obr.", nums_off: "➖ Liczby obr.",
     src_title: "📊 Skąd płynie ból", src_turret: "⚙️ Wieżyczka", src_ult: "⚡ Ultimatum", src_other: "❔",
     pacts: "🩸 Siedem paktów (Krwawy, Szaleńca, Feniksa, Tytana, Szkła, Kolekcjonera, Łowcy) trafia między ulepszenia — raz na run, każdy z klątwą.",
     turret_kinds: "⚙️ Rodzaje wieżyczek:",
@@ -2555,10 +2225,10 @@ const LANG: Record<string, Record<string, string>> = {
     shop_close: "✖ Zamknij",
     hint_touch: "👇 Przeciągnij palcem = ruch · 💨 = unik · ⚡ = ultimatum · bronie strzelają same",
     hint_kbd: "⌨️ WASD / strzałki = ruch · Spacja = unik · E = ultimatum · bronie strzelają same · P = pauza",
-    legend: "📜 Legenda głosi: łąka niegdyś należała do kur. Potem przyszły potwory — a potem przyszedłeś ty. 🎒 1 broń na run (2 kolejne sloty w 🌳 drzewku) · ⭐ 5. poziom = FORMA OSTATECZNA · ⚔️ fizyczne klasy nie biorą magii (i 🪄 odwrotnie) · co 90 s 💀 boss i 📦 skrzynia",
+    legend: "📜 Legenda głosi: łąka niegdyś należała do kur. Potem przyszły potwory — a potem przyszedłeś ty. 🎒 1 broń na run (2 kolejne sloty w 🌳 drzewku) · ⭐ 5. poziom = FORMA OSTATECZNA · ⚔️ fizyczne klasy nie biorą magii (i 🪄 odwrotnie) · co 3 minuty 💀 boss i 📦 skrzynia",
     records: "🏅 Rekordy według klas", daily_best: "📅 Najlepsze dzienne wyzwanie:",
     daily_btn: "📅 Dzienne wyzwanie", daily_on: "WŁ.",
-    mode_castle: "🏰 Zamek", mode_classic: "🌾 Klasyka",
+    mode_castle: "🏰 Tryb zamkowy", mode_classic: "🌾 Tryb klasyczny",
     mode_note: "🔄 Tryb mapy: 🏰 Zamek = leśna ścieżka 8000 × 2000, potwory maszerują na zamek, wieże 🗼 i wojownicy 🤺 za 🪙. 🌾 Klasyka = pierwotna kwadratowa łąka 6000 × 6000 bez zamku, wież i monet - tylko ty kontra potwory. Obowiązuje od następnego runu.",
     daily_note: "📅 Dziś {d} — trudność losowana z daty, dzienny rekord zapisuje się osobno. Kto nie oszukuje, ma czysty miesiąc!",
     sbx_on: "🧪 Sandbox WŁĄCZONY", sbx_off: "🧪 Sandbox WYŁĄCZONY",
@@ -2770,7 +2440,7 @@ function initGame(clsId = "archer", sandbox = false, meta: Meta | null = null, d
     bossHpMul: 1,
     crateBonus: 0,
     dmgSrc: {},
-    opts: meta && meta.opts ? { surp: false, ...meta.opts } : { snd: true, shk: true, nums: true, surp: false },
+    opts: meta && meta.opts ? { snd: true, shk: true, nums: true, ...meta.opts } : { snd: true, shk: true, nums: true },
     achToast: [],
   };
   for (let i = 0; i < 2160; i++) {
@@ -11453,11 +11123,9 @@ function LoukaTisicePriser() {
 
 
   // ⚙️ nastavení zvuku / třesení / čísel poškození - perzistuje se do mety
-  const toggleOpt = (key: "snd" | "shk" | "nums" | "surp") => {
+  const toggleOpt = (key: "snd" | "shk" | "nums") => {
     const g = gameRef.current;
     g.opts[key] = !g.opts[key];
-    // 🎤 zapnuté překvapení odemkne řeč hned v gestě klepnutí - na mobilu by jinak hlas mlčel
-    if (key === "surp" && g.opts[key]) warmVox();
     setMeta((m) => {
       const nm = { ...m, opts: { ...m.opts, [key]: g.opts[key] } };
       saveMeta(nm);
@@ -12632,19 +12300,9 @@ function LoukaTisicePriser() {
                   {lg.flag} {lg.label}
                 </button>
               ))}
-              {/* 🎁 speciální překvapení - písnička z Red Dwarf hraje dokola, dokud ji nevypneš */}
-              <button
-                onClick={() => toggleOpt("surp")}
-                className={`rounded-xl border-2 px-2.5 py-1 text-[10px] font-bold transition active:scale-95 sm:text-xs ${
-                  gameRef.current.opts.surp
-                    ? "border-fuchsia-400/70 bg-fuchsia-500/25 text-fuchsia-100"
-                    : "border-white/10 bg-white/5 text-white/55"
-                }`}
-              >
-                {gameRef.current.opts.surp ? "🎺" : "🎁"}
-              </button>
               {/* 🎨 v1.19 editor HUD - rozházej si minimapu, životy a abilitky po obrazovce dle libosti */}
               <button
+                aria-label="Editor HUD"
                 onClick={() => {
                   setHudSel("bars");
                   setHudEdit(true);
@@ -12769,27 +12427,7 @@ function LoukaTisicePriser() {
                     >
                       {trk("daily_btn")} {dailyRun ? trk("daily_on") : ""}
                     </button>
-                    {/* 🔄 v1.24: přepínač režimu mapy - 🏰 hrad nebo 🌾 klasika bez hradu */}
-                    <button
-                      onClick={() => {
-                        setMeta((m) => {
-                          const nm = { ...m, classic: !m.classic };
-                          saveMeta(nm);
-                          return nm;
-                        });
-                      }}
-                      className={`ltp-card rounded-xl border-2 px-3 py-1.5 text-[11px] font-bold active:scale-95 ${
-                        meta.classic
-                          ? "border-lime-300/80 bg-gradient-to-b from-lime-400/30 to-emerald-500/20 text-lime-100 shadow-[0_0_16px_rgba(163,230,53,.45)]"
-                          : "border-amber-300/80 bg-gradient-to-b from-amber-400/30 to-orange-500/20 text-amber-100 shadow-[0_0_16px_rgba(251,191,36,.4)]"
-                      }`}
-                    >
-                      {meta.classic ? trk("mode_classic") : trk("mode_castle")}
-                    </button>
                   </div>
-                  <p className="max-w-md rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70">
-                    {trk("mode_note")}
-                  </p>
                   {dailyRun && (() => {
                     const dd = (new Date().getDate() + new Date().getMonth()) % 3;
                     const d = DIFFS[dd] || DIFFS[1];
@@ -12940,6 +12578,27 @@ function LoukaTisicePriser() {
                     <p className="text-lg font-bold">{sandboxSel ? trk("sbx_on") : trk("sbx_off")}</p>
                     <p className="text-[11px] opacity-70">{sandboxSel ? trk("sbx_click_on") : trk("sbx_click_off")}</p>
                   </button>
+                  {/* 🔄 přepínač režimu mapy - 🏰 hradová stezka, nebo 🌾 klasická louka bez hradu (platí od dalšího runu) */}
+                  <button
+                    aria-label={meta.classic ? trk("mode_classic") : trk("mode_castle")}
+                    onClick={() => {
+                      setMeta((m) => {
+                        const nm = { ...m, classic: !m.classic };
+                        saveMeta(nm);
+                        return nm;
+                      });
+                    }}
+                    className={`ltp-card w-full rounded-2xl border-2 px-3 py-2 text-[11px] font-bold active:scale-95 ${
+                      meta.classic
+                        ? "border-lime-300/80 bg-gradient-to-b from-lime-400/30 to-emerald-500/20 text-lime-100 shadow-[0_0_16px_rgba(163,230,53,.45)]"
+                        : "border-amber-300/80 bg-gradient-to-b from-amber-400/30 to-orange-500/20 text-amber-100 shadow-[0_0_16px_rgba(251,191,36,.4)]"
+                    }`}
+                  >
+                    {meta.classic ? trk("mode_classic") : trk("mode_castle")}
+                  </button>
+                  <p className="w-full rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70">
+                    {trk("mode_note")}
+                  </p>
                   <ul className="w-full space-y-1.5 rounded-xl border border-white/15 bg-white/5 p-3 text-left text-[11px] text-white/70 sm:text-xs">
                     <li>{trk("sbx_1")}</li>
                     <li>{trk("sbx_2")}</li>
@@ -13141,7 +12800,6 @@ function LoukaTisicePriser() {
                   { key: "snd" },
                   { key: "shk" },
                   { key: "nums" },
-                  { key: "surp" },
                 ] as const
               ).map((ob) => (
                 <button

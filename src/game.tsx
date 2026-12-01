@@ -34,8 +34,8 @@ function setArenaMode(classic: boolean): void {
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.25.0";
-const GAME_BUILD = "30. 11. 2026";
+const GAME_VERSION = "1.26.0";
+const GAME_BUILD = "1. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
 let VW = 960;
@@ -215,7 +215,6 @@ type Enemy = {
   dmgAccCrit?: boolean;
   fa?: number;        // 🏰 směr pochodu - podle něj se orientuje silueta
   castleCd?: number;  // 🏰 kadence úderů do hradby
-  twCd?: number;      // 🗼 kadence úderů do strážní věže
 };
 type Arrow = { x: number; y: number; vx: number; vy: number; dmg: number; pierce: number; crit: boolean; life: number; hits: number[]; kind: number; knock: number; chain: number; expl: boolean; frost: boolean; lvl: number; src?: string };
 type Bolt = { x: number; y: number; vx: number; vy: number; life: number; dmg: number; home?: number; boom?: number; oid?: number; slow?: boolean };
@@ -225,21 +224,17 @@ type Slash = { x: number; y: number; a: number; r: number; t: number; dur: numbe
 // ☄️ létající vrstva: meteor mága, bombardér a bomby vojákova náletku
 type Meteor = { sx: number; sy: number; x: number; y: number; tx: number; ty: number; t: number; dur: number; dmg: number };
 type Plane = { x: number; y: number; vx: number; t: number; dur: number };
-// 🤺 v1.22: nájemný voják za peníze - kopiník, který vyrazí od hradu a bije netvory
-type Soldier = { x: number; y: number; hp: number; maxHp: number; cd: number; flash: number; walkT: number; fa: number; swing: number };
 type Bomb = { sx: number; sy: number; x: number; y: number; tx: number; ty: number; t: number; dur: number };
 type Crate = { x: number; y: number; t: number };
 type Telegraph = { x: number; y: number; r: number; t: number; dur: number; dmg: number; dyn?: boolean; friendly?: boolean };
 type Arena = { x: number; y: number; r: number; active: boolean };
 type Castle = { x: number; y: number; r: number; hp: number; maxHp: number; walls: number; bows: number; keep: boolean; regen: number; flash: number; hitT: number; cd: number };
-type Tower = { x: number; y: number; r: number; tier: number; hp: number; maxHp: number; cd: number; flash: number; hitT: number; rise: number };
+type Tower = { x: number; y: number; r: number; tier: number; hp: number; maxHp: number; cd: number; flash: number; hitT: number; rise: number; aim: number };
 // 🗼 strážní věže: rozpadliny podél cesty na hrad - postavíš je za peníze přímo v runu
 const TOWER_BUILD_COST = 3; // 🪙 z rozpadliny na plnohodnotnou věž 1. úrovně
-const SOLDIER_COST = 5; // 🪙 cena jednoho nájemného vojáka
-const SOLDIER_MAX = 6; // max vojáků v poli najednou
-const TOWER_FIX_COST = 2; // 🪙 oprava zbořené nebo poškozené věže
 const TOWER_UP_COST: Record<number, number> = { 1: 5, 2: 8 }; // 🪙 upgrade na T2 / T3 (index = cílová úroveň - 1)
-const TOWER_MAX_TIER = 3;
+const SNIPER_COST = 15; // 🪙 T3 → 🎯 odstřelovačka: nezničitelná, daleký dosah, obří průrazná rána
+const TOWER_MAX_TIER = 4;
 function towerMaxHp(tier: number): number {
   return 380 + tier * 170;
 }
@@ -453,7 +448,6 @@ type Game = {
   slashes: Slash[];
   meteors: Meteor[];
   planes: Plane[];
-  soldiers: Soldier[];
   bombs: Bomb[];
   crates: Crate[];
   telegraphs: Telegraph[];
@@ -739,7 +733,7 @@ function playSfx(g: Game, name: string): void {
     if (!AC) AC = new AudioContext();
     if (AC.state === "suspended") void AC.resume();
     // frekventované zvuky se tlumí per název (výstřely, zásahy, exploze, kombo...)
-    const gateMs: Record<string, number> = { shoot: 70, hit: 70, crit: 90, swing: 110, freeze: 130, boom: 190, combo: 140, elite: 260, orb: 60, hurt: 90, whistle: 110, plane: 500, meteor: 250, meteor_hit: 220, castle: 220, tower: 240 };
+    const gateMs: Record<string, number> = { shoot: 70, hit: 70, crit: 90, swing: 110, freeze: 130, boom: 190, combo: 140, elite: 260, orb: 60, hurt: 90, whistle: 110, plane: 500, meteor: 250, meteor_hit: 220, castle: 220, tower: 240, snipe: 240 };
     const gm = gateMs[name];
     const nw = performance.now();
     if (gm !== undefined) {
@@ -804,6 +798,7 @@ function playSfx(g: Game, name: string): void {
       case "turret": tone("square", 330, 330, 0.06, 0, 0.05); tone("square", 494, 494, 0.08, 0.06, 0.05); break;
     case "castle": tone("square", 110, 70, 0.12, 0, 0.06); tone("triangle", 70, 44, 0.1, 0.04, 0.05); break;
     case "tower": tone("square", 230, 95, 0.08, 0, 0.05); tone("triangle", 155, 75, 0.09, 0.03, 0.04); break;
+      case "snipe": noise(0.1, 0.08, 3000); tone("square", 1600, 180, 0.09, 0, 0.06); tone("sine", 130, 40, 0.16, 0.02, 0.08); break;
       case "weather": tone("sine", 233, 466, 0.4, 0, 0.08); break;
       case "dash": noise(0.14, 0.07, 1400); tone("sine", 300, 700, 0.1, 0, 0.05); break;
       case "orb": tone("sine", 740, 988, 0.07, 0, 0.045); break;
@@ -1967,7 +1962,7 @@ const ULTS: Record<string, { emoji: string; name: string; desc: string; cd: numb
   ninja: { emoji: "🥷", name: "Stínová záměna", desc: "3 s neviditelnosti - nepřátelé tě nenajdou, ale ty útočíš 3× silněji", cd: 26 },
   knight: { emoji: "🛡️", name: "Štítová zeď", desc: "5 s nesmrtelnosti se štítem, ale pohyb máš poloviční", cd: 32 },
   mage: { emoji: "☄️", name: "Meteor", desc: "dopadne na netvora: 160 dmg do okolí", cd: 30 },
-  engineer: { emoji: "⚙️", name: "Šestiboj", desc: "položí 6 turetek najednou (mimo ult se staví jen do max 3 na mapě)", cd: 38 },
+  engineer: { emoji: "⚙️", name: "Posila", desc: "položí 3 nové turetky kolem sebe - na mapě jich smí být neomezeně", cd: 38 },
 };
 
 // 🌍 JAZYKY HRY - čeština, angličtina, polština; výběr perzistuje se do mety
@@ -2045,7 +2040,7 @@ const LANG: Record<string, Record<string, string>> = {
     records: "🏅 Rekordy za classy", daily_best: "📅 Nejlepší denní výzva:",
     daily_btn: "📅 Denní výzva", daily_on: "ZAP",
     mode_castle: "🏰 Hradový režim", mode_classic: "🌾 Klasický režim",
-    mode_note: "🔄 Režim mapy: 🏰 Hrad = stezka lesem 8000 × 2000, netvoři míří na hrad, věže 🗼 a vojáci 🤺 za 🪙. 🌾 Klasika = původní čtvercová louka 6000 × 6000 bez hradu, věží a peněz - jen ty proti příšerám. Přepnutí platí od dalšího runu.",
+    mode_note: "🔄 Režim mapy: 🏰 Hrad = stezka lesem 8000 × 2000, netvoři míří na hrad, věže 🗼 za 🪙. 🌾 Klasika = původní čtvercová louka 6000 × 6000 bez hradu, věží a peněz - jen ty proti příšerám. Přepnutí platí od dalšího runu.",
     daily_note: "📅 Dnes {d} — obtížnost vylosovaná podle data, denní rekord se ukládá zvlášť. Kdo přístroj nepodvádí, ten má čistý měsíc!",
     sbx_on: "🧪 Sandbox ZAPNUTÝ", sbx_off: "🧪 Sandbox VYPNUTÝ",
     sbx_click_on: "Klikni pro vypnutí", sbx_click_off: "Klikni pro zapnutí",
@@ -2072,7 +2067,7 @@ const LANG: Record<string, Record<string, string>> = {
     dsc_ninja: "⚔️ Šurikeny od startu, +25 % rychlost · 🌫️ Stínový úhyb · 🥷 Ult: 3 s neviditelnost a 3× dmg",
     dsc_knight: "⚔️ Meč na blízko, velká zbroj · 🛡️ Ult: 5 s nesmrtelnosti se štítem, ale −50 % rychlost",
     dsc_mage: "🪄 Blesk od startu, +15 % rychlosti",
-    dsc_engineer: "🛡️ Turetky bojují za něj (běžně max 3 na mapě) - ult jich mimo limit položí 6 najednou. Karty odemykají nové druhy",
+    dsc_engineer: "🛡️ Turetky bojují za něj (běžně max 3 na mapě) - každá ulta postaví 3 nové, na mapě neomezeně. Karty odemykají nové druhy",
     wpn_bow: "Luk", wpn_darts: "Šipky", wpn_knives: "Nože", wpn_shotgun: "Brokovnice", wpn_mg: "Kulomet", wpn_pistol: "Pistole", wpn_fireball: "Ohnivá koule", wpn_frost: "Mrazík", wpn_lightning: "Blesk", wpn_flamethrower: "Plamenomet", wpn_shuriken: "Šurikeny", wpn_sword: "Meč", wpn_splinters: "Třísky", wpn_turret: "Turetka",
   },
   en: {
@@ -2137,7 +2132,7 @@ const LANG: Record<string, Record<string, string>> = {
     records: "🏅 Records per class", daily_best: "📅 Best daily challenge:",
     daily_btn: "📅 Daily challenge", daily_on: "ON",
     mode_castle: "🏰 Castle mode", mode_classic: "🌾 Classic mode",
-    mode_note: "🔄 Map mode: 🏰 Castle = forest trail 8000 × 2000, monsters march on the castle, towers 🗼 and soldiers 🤺 cost 🪙. 🌾 Classic = the original square meadow 6000 × 6000 with no castle, towers or coins - just you against the monsters. Applies from the next run.",
+    mode_note: "🔄 Map mode: 🏰 Castle = forest trail 8000 × 2000, monsters march on the castle, towers 🗼 cost 🪙. 🌾 Classic = the original square meadow 6000 × 6000 with no castle, towers or coins - just you against the monsters. Applies from the next run.",
     daily_note: "📅 Today {d} — difficulty drawn from the date, the daily record is stored separately. Who doesn't cheat has a clean month!",
     sbx_on: "🧪 Sandbox ON", sbx_off: "🧪 Sandbox OFF",
     sbx_click_on: "Click to turn off", sbx_click_off: "Click to turn on",
@@ -2164,7 +2159,7 @@ const LANG: Record<string, Record<string, string>> = {
     dsc_ninja: "⚔️ Shurikens from the start, +25 % speed · 🌫️ Shadow Dodge · 🥷 Ult: 3 s invisibility with 3× damage",
     dsc_knight: "⚔️ Melee sword, heavy armor · 🛡️ Ult: 5 s immortality behind the shield, but −50 % speed",
     dsc_mage: "🪄 Lightning from the start, +15 % speed",
-    dsc_engineer: "🛡️ Turrets fight for him (max 3 on the map) — the ult drops 6 at once. Cards unlock new kinds",
+    dsc_engineer: "🛡️ Turrets fight for him (max 3 built normally) — each ult deploys 3 new ones, no cap on the map. Cards unlock new kinds",
     wpn_bow: "Bow", wpn_darts: "Darts", wpn_knives: "Knives", wpn_shotgun: "Shotgun", wpn_mg: "Machine gun", wpn_pistol: "Pistol", wpn_fireball: "Fireball", wpn_frost: "Frost bolt", wpn_lightning: "Lightning", wpn_flamethrower: "Flamethrower", wpn_shuriken: "Shurikens", wpn_sword: "Sword", wpn_splinters: "Splinters", wpn_turret: "Turret",
   },
   pl: {
@@ -2229,7 +2224,7 @@ const LANG: Record<string, Record<string, string>> = {
     records: "🏅 Rekordy według klas", daily_best: "📅 Najlepsze dzienne wyzwanie:",
     daily_btn: "📅 Dzienne wyzwanie", daily_on: "WŁ.",
     mode_castle: "🏰 Tryb zamkowy", mode_classic: "🌾 Tryb klasyczny",
-    mode_note: "🔄 Tryb mapy: 🏰 Zamek = leśna ścieżka 8000 × 2000, potwory maszerują na zamek, wieże 🗼 i wojownicy 🤺 za 🪙. 🌾 Klasyka = pierwotna kwadratowa łąka 6000 × 6000 bez zamku, wież i monet - tylko ty kontra potwory. Obowiązuje od następnego runu.",
+    mode_note: "🔄 Tryb mapy: 🏰 Zamek = leśna ścieżka 8000 × 2000, potwory maszerują na zamek, wieże 🗼 za 🪙. 🌾 Klasyka = pierwotna kwadratowa łąka 6000 × 6000 bez zamku, wież i monet - tylko ty kontra potwory. Obowiązuje od następnego runu.",
     daily_note: "📅 Dziś {d} — trudność losowana z daty, dzienny rekord zapisuje się osobno. Kto nie oszukuje, ma czysty miesiąc!",
     sbx_on: "🧪 Sandbox WŁĄCZONY", sbx_off: "🧪 Sandbox WYŁĄCZONY",
     sbx_click_on: "Kliknij, aby wyłączyć", sbx_click_off: "Kliknij, aby włączyć",
@@ -2256,7 +2251,7 @@ const LANG: Record<string, Record<string, string>> = {
     dsc_ninja: "⚔️ Shurikeny od startu, +25 % szybkości · 🌫️ Unik w cień · 🥷 Ult: 3 s niewidzialność i 3× obrażenia",
     dsc_knight: "⚔️ Miecz w zwarciu, duży pancerz · 🛡️ Ult: 5 s nieśmiertelności za tarczą, ale −50 % szybkości",
     dsc_mage: "🪄 Błyskawica od startu, +15 % szybkości",
-    dsc_engineer: "🛡️ Wieżyczki walczą za niego (maks. 3 na mapie) — ult stawia 6 naraz. Karty odblokowują nowe rodzaje",
+    dsc_engineer: "🛡️ Wieżyczki walczą za niego (maks. 3 normalnie) — każdy ult stawia 3 nowe, bez limitu na mapie. Karty odblokowują nowe rodzaje",
     wpn_bow: "Łuk", wpn_darts: "Lotki", wpn_knives: "Noże", wpn_shotgun: "Strzelba", wpn_mg: "Karabin maszynowy", wpn_pistol: "Pistolet", wpn_fireball: "Kula ognia", wpn_frost: "Mroźny pocisk", wpn_lightning: "Błyskawica", wpn_flamethrower: "Miotacz ognia", wpn_shuriken: "Shurikeny", wpn_sword: "Miecz", wpn_splinters: "Drewniane drzazgi", wpn_turret: "Wieżyczka",
   },
 };
@@ -2346,7 +2341,6 @@ function initGame(clsId = "archer", sandbox = false, meta: Meta | null = null, d
     slashes: [],
     meteors: [],
     planes: [],
-    soldiers: [],
     bombs: [],
     crates: [],
     telegraphs: [],
@@ -2355,10 +2349,10 @@ function initGame(clsId = "archer", sandbox = false, meta: Meta | null = null, d
     towers: classic
       ? []
       : [
-          { x: 2000, y: 800, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1 },
-          { x: 2000, y: 1200, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1 },
-          { x: 6200, y: 800, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1 },
-          { x: 6200, y: 1200, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1 },
+          { x: 2000, y: 800, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1, aim: Math.PI },
+          { x: 2000, y: 1200, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1, aim: Math.PI },
+          { x: 6200, y: 800, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1, aim: Math.PI },
+          { x: 6200, y: 1200, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1, aim: Math.PI },
         ],
     coins: 0,
     classic,
@@ -3460,21 +3454,6 @@ function damageCastle(g: Game, dmg: number): void {
   }
 }
 
-// 🗼 rána do zdiva strážní věže - věž drží, dokud neklesne na nulu; pak se sesype na rozpadlinu
-function damageTower(g: Game, tw: Tower, dmg: number): void {
-  if (tw.hp <= 0) return;
-  tw.hp -= dmg;
-  tw.flash = 0.15;
-  tw.hitT = 3;
-  playSfx(g, "tower");
-  if (tw.hp <= 0) {
-    tw.hp = 0;
-    g.shake = Math.max(g.shake, 6);
-    burst(g, tw.x, tw.y - tw.r, 26, 20, 200);
-    addText(g, tw.x, tw.y - tw.r - 44, "🗼 VĚŽ PADLA!", 0, 20);
-  }
-}
-
 // 🗼 věž nejblíž hrdinovi (na dosah ruky)
 function towerNear(g: Game): Tower | null {
   let best: Tower | null = null;
@@ -3489,74 +3468,13 @@ function towerNear(g: Game): Tower | null {
   return best;
 }
 
-// 🤺 v1.22: najmi vojáka za 5 🪙 - vyběhne z brány hradu a jde hledat netvory
-function buySoldier(g: Game): void {
-  if (!g || !g.running || g.over || g.sandbox || g.classic) return;
-  if (g.soldiers.length >= SOLDIER_MAX) { addText(g, g.hero.x, g.hero.y - 44, "max " + SOLDIER_MAX + " vojáků", 0, 13); return; }
-  if (g.coins < SOLDIER_COST) { addText(g, g.hero.x, g.hero.y - 44, "málo 🪙", 0, 13); return; }
-  g.coins -= SOLDIER_COST;
-  const shp = Math.round(90 + g.time * 0.3);
-  g.soldiers.push({ x: CASTLE_FRONT - 50, y: g.castle.y + (Math.random() - 0.5) * 160, hp: shp, maxHp: shp, cd: 0, flash: 0, walkT: Math.random() * 10, fa: Math.PI, swing: 0 });
-  addText(g, CASTLE_FRONT - 50, g.castle.y - 60, "🤺 Voják nastupuje!", 100, 15);
-  playSfx(g, "elite");
-}
-
-// 🤺 pohyb a boj vojáků: hledají nejbližšího netvora v dohledu, sekají kopím a dostávají protivúdery
-function updateSoldiers(g: Game, dt: number): void {
-  for (let i = g.soldiers.length - 1; i >= 0; i--) {
-    const so = g.soldiers[i];
-    so.cd -= dt;
-    so.walkT += dt;
-    so.flash = Math.max(0, so.flash - dt);
-    so.swing = Math.max(0, so.swing - dt * 4);
-    let tg: Enemy | null = null;
-    let bd = 1600 * 1600;
-    for (const e of g.enemies) {
-      if (e.dead) continue;
-      const dd = dist2(so.x, so.y, e.x, e.y);
-      if (dd < bd) { bd = dd; tg = e; }
-    }
-    if (tg) {
-      const dd = Math.sqrt(bd) || 1;
-      const ang = Math.atan2(tg.y - so.y, tg.x - so.x);
-      so.fa = ang;
-      if (dd > tg.r + 26) {
-        so.x += Math.cos(ang) * 92 * dt;
-        so.y += Math.sin(ang) * 92 * dt;
-      } else if (so.cd <= 0) {
-        so.cd = 0.9;
-        so.swing = 1;
-        const dmg = 16 + g.time * 0.2;
-        tg.hp -= dmg;
-        tg.flash = 0.09;
-        tg.kbx += Math.cos(ang) * 120;
-        tg.kby += Math.sin(ang) * 120;
-        dmgText(g, tg, dmg, false, "soldier");
-        if (tg.hp <= 0) killEnemy(g, tg);
-        // netvor se brání - voják u sekání dostává pořádné protivúdery
-        so.hp -= Math.max(3, tg.dmg * 0.3);
-        so.flash = 0.12;
-      }
-    } else {
-      // nikdo v dohledu - voják pochází pomalu na západ naproti hordě
-      so.fa = Math.PI;
-      if (so.x > 300) so.x -= 30 * dt;
-    }
-    so.y = Math.max(40, Math.min(ARENA_H - 40, so.y));
-    if (so.hp <= 0) {
-      burst(g, so.x, so.y, 14, 20, 140);
-      addText(g, so.x, so.y - 30, "💀 voják padl", 0, 13);
-      g.soldiers.splice(i, 1);
-    }
-  }
-}
-
-type TowerPlan = { kind: "build" | "fix" | "up"; cost: number; label: string };
+type TowerPlan = { kind: "build" | "up"; cost: number; label: string };
 
 // 🪙 co se s věží dá právě teď dělat a kolik to stojí
 function towerPlan(tw: Tower): TowerPlan | null {
   if (tw.tier <= 0) return { kind: "build", cost: TOWER_BUILD_COST, label: `🔧 Postavit věž · ${TOWER_BUILD_COST} 🪙` };
-  if (tw.hp <= 0 || tw.hp < tw.maxHp) return { kind: "fix", cost: TOWER_FIX_COST, label: `🔧 Opravit věž · ${TOWER_FIX_COST} 🪙` };
+  // 🎯 finální upgrade: nezničitelná odstřelovačka s obří průraznou ranou
+  if (tw.tier === 3) return { kind: "up", cost: SNIPER_COST, label: `🎯 Odstřelovačka · ${SNIPER_COST} 🪙` };
   if (tw.tier < TOWER_MAX_TIER) return { kind: "up", cost: TOWER_UP_COST[tw.tier] ?? 8, label: `⬆️ Vylepšit věž (T${tw.tier + 1}) · ${TOWER_UP_COST[tw.tier] ?? 8} 🪙` };
   return null;
 }
@@ -3586,9 +3504,10 @@ function towerAct(g: Game): void {
   tw.maxHp = towerMaxHp(tw.tier);
   tw.hp = tw.maxHp;
   tw.cd = 0.35;
+  tw.aim = Math.PI; // 🎯 hledí na západ, odkud valí netvoři
   burst(g, tw.x, tw.y - tw.r, 18, 40, 170);
   g.shake = Math.max(g.shake, 4);
-  addText(g, tw.x, tw.y - tw.r - 58, plan.kind === "up" ? `⬆️ VĚŽ T${tw.tier}!` : plan.kind === "build" ? "🗼 POSTAVENO!" : "🔧 OPRAVENO!", 40, 17);
+  addText(g, tw.x, tw.y - tw.r - 58, tw.tier >= 4 ? "🎯 Odstřelovačka!" : plan.kind === "build" ? "🗼 POSTAVENO!" : `⬆️ VĚŽ T${tw.tier}!`, 40, 17);
   playSfx(g, "tower");
 }
 
@@ -3766,10 +3685,10 @@ function castUlt(g: Game): void {
       break;
     }
     case "engineer": {
-      // ⚙️ Šestiboj: hrdinu obklopí 6 turetek najednou - ult je jediná výjimka z limitu,
-      // běžné pokládání (zbraň) staví jen do max 3 turetek na mapě
-      for (let i = 0; i < 6; i++) {
-        const ta = (i / 6) * Math.PI * 2;
+      // ⚙️ Posila: ult postaví 3 ZCELA NOVÉ turetky kolem hrdiny - nic nepřemísťuje,
+      // na mapě smí stát neomezeně mnoho turetek (běžná zbraň staví jen do max 3)
+      for (let i = 0; i < 3; i++) {
+        const ta = (i / 3) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
         const tx2 = Math.max(30, Math.min(ARENA_W - 30, h.x + Math.cos(ta) * 54));
         const ty2 = Math.max(30, Math.min(ARENA_H - 30, h.y + Math.sin(ta) * 54));
         const ttype = g.tKinds[g.nextTid % g.tKinds.length];
@@ -3779,6 +3698,7 @@ function castUlt(g: Game): void {
         // ⚙️ každá turetka se zrodí s jiskrovou vlnou
         shock(g, tx2, ty2, 95, 45, 0.4, 5, 0.2);
       }
+      addText(g, h.x, h.y - 78, `⚙️ +3 turetky! (na mapě ${g.turrets.length})`, 200, 15);
       playSfx(g, "turret");
       break;
     }
@@ -4109,7 +4029,7 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
   for (const w of g.weapons) {
     const def = WEAPONS[w.id];
     w.cd -= dt;
-    // ⚙️ TURETKY - místo střelby pokládají na zem turetky (max 3, starší se přemístí)
+    // ⚙️ TURETKY - místo střelby pokládají na zem turetky (max 3; ult přidává další bez limitu)
     if (def.deploy) {
       if (w.cd <= 0) {
         // kadence urychluje i pokládání nových turetek
@@ -4376,6 +4296,26 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
       }
       tw.cd -= dt;
       if (tw.cd > 0) continue;
+      // 🎯 odstřelovačka (T4): daleký dosah, volí netvora nejblíž hradu, obří průrazná rána
+      if (tw.tier >= 4) {
+        const rng4 = 1600;
+        let st: Enemy | null = null;
+        let sx4 = -1;
+        for (const e of g.enemies) {
+          if (e.dead || (e.subT ?? 0) > 0) continue;
+          if (dist2(e.x, e.y, tw.x, tw.y) > rng4 * rng4) continue;
+          if (e.x > sx4) { sx4 = e.x; st = e; }
+        }
+        if (!st) { tw.cd = 0.4; continue; }
+        const sAng = Math.atan2(st.y - (tw.y - 210), st.x - tw.x);
+        tw.aim = sAng;
+        const sCrit = Math.random() < 0.25;
+        g.arrows.push({ x: tw.x + Math.cos(sAng) * 30, y: tw.y - 210 + Math.sin(sAng) * 30, vx: Math.cos(sAng) * 1500, vy: Math.sin(sAng) * 1500, dmg: Math.round((150 + g.time * 1.8) * (sCrit ? 2 : 1)), pierce: 3, crit: sCrit, life: 1.6, hits: [], kind: 1, knock: 120, chain: 0, expl: false, frost: false, lvl: 1, src: "tower" });
+        tw.cd = 2.2;
+        tw.flash = 0.14;
+        playSfx(g, "snipe");
+        continue;
+      }
       const rng = 540 + tw.tier * 80;
       let tgt: Enemy | null = null;
       let bestD = rng * rng;
@@ -4394,7 +4334,7 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
         continue;
       }
       const ang = Math.atan2(tgt.y - (tw.y - tw.r - 16), tgt.x - tw.x);
-      g.arrows.push({ x: tw.x + Math.cos(ang) * 26, y: tw.y - tw.r - 16 + Math.sin(ang) * 26, vx: Math.cos(ang) * 900, vy: Math.sin(ang) * 900, dmg: Math.round(14 + g.time * 0.22 + tw.tier * 12), pierce: 0, crit: false, life: 1.1, hits: [tgt.id], kind: 1, knock: 55, chain: 0, expl: false, frost: false, lvl: 1, src: "tower" });
+      g.arrows.push({ x: tw.x + Math.cos(ang) * 26, y: tw.y - tw.r - 16 + Math.sin(ang) * 26, vx: Math.cos(ang) * 900, vy: Math.sin(ang) * 900, dmg: Math.round(14 + g.time * 0.22 + tw.tier * 12), pierce: 0, crit: false, life: 1.1, hits: [], kind: 1, knock: 55, chain: 0, expl: false, frost: false, lvl: 1, src: "tower" });
       tw.cd = Math.max(0.55, 1.3 - tw.tier * 0.14);
       tw.flash = 0.12;
       playSfx(g, "shoot");
@@ -4418,7 +4358,7 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
         if (fired >= g.castle.bows) break;
         const byy = castleBowY(g, fired);
         const ba = Math.atan2(e.y - byy, e.x - (CASTLE_FRONT - 30));
-        g.arrows.push({ x: CASTLE_FRONT - 44, y: byy, vx: Math.cos(ba) * 820, vy: Math.sin(ba) * 820, dmg: bDmg, pierce: 0, crit: false, life: 1.3, hits: [e.id], kind: 1, knock: 60, chain: 0, expl: false, frost: false, lvl: 1, src: "castle" });
+        g.arrows.push({ x: CASTLE_FRONT - 44, y: byy, vx: Math.cos(ba) * 820, vy: Math.sin(ba) * 820, dmg: bDmg, pierce: 0, crit: false, life: 1.3, hits: [], kind: 1, knock: 60, chain: 0, expl: false, frost: false, lvl: 1, src: "castle" });
         fired++;
       }
       if (fired > 0) playSfx(g, "shoot");
@@ -4454,7 +4394,6 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
     const cd = Math.sqrt(cdx * cdx + cdy * cdy) || 1;
     const marches = !g.classic && !g.sandbox && !e.minib && e.kind !== 8 && e.kind !== 13 && e.kind !== 19; // v1.16: bossové taky táhnou na hrad; 🌾 v1.24: v klasice jdou po tobě
     let attackingCastle = false;
-    let attackingTower: Tower | null = null;
     if (marches) {
       dirx = cdx / cd;
       diry = cdy / cd;
@@ -4465,18 +4404,6 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
       if (e.x + e.r >= CASTLE_FRONT - 6) {
         attackingCastle = true;
         sp = 0;
-      } else {
-        // 🗼 postavená strážní věž zastaví pochod - netvor u ní zastyde a seká do zdiva
-        for (const tw of g.towers) {
-          if (tw.tier <= 0 || tw.hp <= 0) continue;
-          if (dist2(e.x, e.y, tw.x, tw.y) < (tw.r + e.r + 6) * (tw.r + e.r + 6)) {
-            attackingTower = tw;
-            sp = 0;
-            dirx = 0;
-            diry = 0;
-            break;
-          }
-        }
       }
     }
     // ⚙️ běžní nepřátelé v okolí turetek je cíleně napadnou (bossové jdou vždy po tobě)
@@ -4940,15 +4867,6 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
         addText(g, e.x + (Math.random() - 0.5) * 16, e.y - e.r - 8, "🔨", 30, 13);
       }
     }
-    // 🗼 útok na strážní věž: zdivo věže je měkčí než hradba hradeb
-    if (attackingTower) {
-      e.twCd = (e.twCd ?? 0.5) - dt;
-      if (e.twCd <= 0) {
-        e.twCd = 1.1;
-        damageTower(g, attackingTower, Math.max(2, Math.round(e.dmg * 0.35)));
-        addText(g, e.x + (Math.random() - 0.5) * 16, e.y - e.r - 8, "⛏️", 30, 13);
-      }
-    }
     // 🌬️ silný vítr postrkuje i nepřátele
     if (g.weather === "wind") {
       e.x += Math.cos(g.windA) * 26 * dt;
@@ -5385,8 +5303,6 @@ function updateFx(g: Game, dt: number): void {
     sl.t += dt;
     if (sl.t >= sl.dur) g.slashes.splice(i, 1);
   }
-  // 🤺 v1.22: nájemní vojáci hledají netvory a sekají
-  updateSoldiers(g, dt);
   // ☄️ meteory - zrychlují k zemi, za sebou plápolají ohnivou stopu, dopad = velký výbuch
   for (let i = g.meteors.length - 1; i >= 0; i--) {
     const m = g.meteors[i];
@@ -5498,64 +5414,6 @@ function updateFx(g: Game, dt: number): void {
 // 🏰 hrad na východě louky - fiktivní 2.5D fasáda: roste s upgrady ze stromu
 // (Hradby 🧱 = vyšší a širší zdi, Střílny 🏹 = lučištníci, Královský donjon 🏰 = palác + příkop)
 // 🗼 strážní věž podél cesty na hrad - od rozpadliny zdiva po honosnou baštu s vlajkami
-// 🤺 v1.22: kreslení nájemného vojáka - kopiník v brigandině a hrncové helme
-function drawSoldier(ctx: CanvasRenderingContext2D, g: Game, so: Soldier): void {
-  ctx.save();
-  ctx.translate(so.x, so.y);
-  ctx.fillStyle = "rgba(0,0,0,0.3)";
-  ctx.beginPath();
-  ctx.ellipse(0, 10, 13, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.translate(0, Math.sin(so.walkT * 9) * 1.6);
-  // kopí ve směru pohledu, při seknutí švihne
-  const swA = so.fa + (so.swing > 0 ? Math.sin(so.swing * Math.PI) * 0.9 - 0.45 : 0);
-  ctx.strokeStyle = "#7a5a34";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-Math.cos(swA) * 8, -Math.sin(swA) * 8);
-  ctx.lineTo(Math.cos(swA) * 22, Math.sin(swA) * 22);
-  ctx.stroke();
-  ctx.fillStyle = "#d6d9de";
-  ctx.beginPath();
-  ctx.moveTo(Math.cos(swA) * 18, Math.sin(swA) * 18);
-  ctx.lineTo(Math.cos(swA + 0.35) * 27, Math.sin(swA + 0.35) * 27);
-  ctx.lineTo(Math.cos(swA - 0.35) * 27, Math.sin(swA - 0.35) * 27);
-  ctx.closePath();
-  ctx.fill();
-  // brigandina s opaskem
-  ctx.fillStyle = "#3f5d3a";
-  ctx.beginPath();
-  ctx.ellipse(0, 1, 10, 12, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#6b4a2a";
-  ctx.fillRect(-9, -2, 18, 4);
-  // hlava v hrncové helme
-  ctx.fillStyle = "#e8b98a";
-  ctx.beginPath();
-  ctx.arc(0, -11, 6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#8d99ae";
-  ctx.beginPath();
-  ctx.arc(0, -12, 6.5, Math.PI, 0);
-  ctx.fill();
-  ctx.fillRect(-6.5, -12, 13, 2.5);
-  // rána do vojáka
-  if (so.flash > 0) {
-    ctx.fillStyle = "rgba(255,80,80," + Math.min(0.6, so.flash * 4) + ")";
-    ctx.beginPath();
-    ctx.arc(0, -4, 14, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // HP bar nad vojákem, když je zraněný
-  if (so.hp < so.maxHp) {
-    ctx.fillStyle = "rgba(0,0,0,0.55)";
-    ctx.fillRect(-13, -24, 26, 4);
-    ctx.fillStyle = "#4ade80";
-    ctx.fillRect(-12, -23, 24 * Math.max(0, so.hp / so.maxHp), 2);
-  }
-  ctx.restore();
-}
-
 function drawTower(ctx: CanvasRenderingContext2D, g: Game, tw: Tower): void {
   const x = tw.x;
   const y = tw.y;
@@ -5696,7 +5554,60 @@ function drawTower(ctx: CanvasRenderingContext2D, g: Game, tw: Tower): void {
     }
     ctx.fillStyle = "#2b2016";
     ctx.fillRect(x - 16, y - 2, 32, 5);
-    if (tw.tier >= 2) {
+    if (tw.tier >= 4) {
+      // 🎯 odstřelovačka: otevřená střelecká platforma s hnízdem a dlouhou hlavní
+      const py = top - 14;
+      // cimbuří balustrády platformy
+      ctx.fillStyle = "#847d6d";
+      for (let i = -2; i <= 2; i++) ctx.fillRect(x + i * 16 - 5, py - 13, 10, 13);
+      // dřevěné sloupy lešení
+      ctx.strokeStyle = "#4a3018";
+      ctx.lineWidth = 3;
+      for (const dx of [bodyW - 10, -bodyW + 10]) {
+        ctx.beginPath();
+        ctx.moveTo(x + dx, py - 12);
+        ctx.lineTo(x + dx * 0.72, py - 40);
+        ctx.stroke();
+      }
+      // břidlicová stříška hnízda
+      ctx.fillStyle = "#3a424b";
+      ctx.beginPath();
+      ctx.moveTo(x - bodyW + 8, py - 38);
+      ctx.lineTo(x + bodyW - 8, py - 38);
+      ctx.lineTo(x + bodyW - 20, py - 56);
+      ctx.lineTo(x - bodyW + 20, py - 56);
+      ctx.closePath();
+      ctx.fill();
+      // dlouhá hlaveň s dalekohledem, laserové mířidlo k cíli
+      const aim = tw.aim;
+      const mzx = x + Math.cos(aim) * 36;
+      const mzy = py - 20 + Math.sin(aim) * 12;
+      ctx.strokeStyle = "#23282e";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x - Math.cos(aim) * 10, py - 20 - Math.sin(aim) * 4);
+      ctx.lineTo(mzx, mzy);
+      ctx.stroke();
+      ctx.lineCap = "butt";
+      ctx.fillStyle = "#9fd3e8";
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(aim) * 14, py - 27 + Math.sin(aim) * 5, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = tw.flash > 0 ? "rgba(255,120,120,0.9)" : "rgba(248,113,113,0.28)";
+      ctx.lineWidth = tw.flash > 0 ? 2.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(mzx, mzy);
+      ctx.lineTo(mzx + Math.cos(aim) * 280, mzy + Math.sin(aim) * 280);
+      ctx.stroke();
+      // záblesk z ústí hlavně
+      if (tw.flash > 0) {
+        ctx.fillStyle = "rgba(255,240,190,0.9)";
+        ctx.beginPath();
+        ctx.arc(mzx, mzy, 7 + tw.flash * 46, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (tw.tier >= 2) {
       // 🏠 kuželová střecha: T2 slaměný došek, T3 břidlicové šupiny (žádný neon)
       const roofH = 34 + tw.tier * 8;
       const slate = tw.tier >= 3;
@@ -10203,11 +10114,6 @@ function render(ctx: CanvasRenderingContext2D, g: Game, joy: Joy): void {
     ctx.restore();
   }
 
-  // 🤺 nájemní vojáci
-  for (const so of g.soldiers) {
-    if (inView(so.x, so.y, 80)) drawSoldier(ctx, g, so);
-  }
-
   // hrdina
   drawHero(ctx, g);
 
@@ -10642,11 +10548,6 @@ function render(ctx: CanvasRenderingContext2D, g: Game, joy: Joy): void {
   ctx.fillStyle = "#7dd3fc";
   for (const tu of g.turrets) {
     ctx.fillRect(mx + tu.x * kx - 1.5, my + tu.y * ky - 1.5, 3, 3);
-  }
-  // 🤺 vojáci na minimapě - svěže zelené tečky
-  ctx.fillStyle = "#a3e635";
-  for (const so of g.soldiers) {
-    ctx.fillRect(mx + so.x * kx - 1.5, my + so.y * ky - 1.5, 3, 3);
   }
   ctx.fillStyle = "#34d399";
   ctx.beginPath();
@@ -11617,10 +11518,6 @@ function LoukaTisicePriser() {
       if (e.code === "KeyF") {
         towerAct(gameRef.current);
       }
-      // 🤺 V = najmout vojáka (5 🪙)
-      if (e.code === "KeyV") {
-        buySoldier(gameRef.current);
-      }
       if (e.code === "KeyP") {
         const g = gameRef.current;
         if (g.running && !g.paused && !g.over) g.userPaused = !g.userPaused;
@@ -11740,14 +11637,6 @@ function LoukaTisicePriser() {
     if (now - twLastTap.current < 350) return;
     twLastTap.current = now;
     towerAct(gameRef.current);
-  };
-  // 🤺 v1.22: nákup vojáka z tlačítka - stejný debounce proti dvojkliku na dotyku
-  const solLastTap = useRef(0);
-  const solBtnAct = () => {
-    const now = Date.now();
-    if (now - solLastTap.current < 350) return;
-    solLastTap.current = now;
-    buySoldier(gameRef.current);
   };
   const hudDown = (id: string) => (e: React.PointerEvent) => {
     if (!hudEdit) return;
@@ -13074,17 +12963,6 @@ function LoukaTisicePriser() {
           className="ltp-btn bottom-[calc(env(safe-area-inset-bottom,0px)+108px)] left-1/2 -translate-x-1/2 rounded-2xl border border-yellow-300/60 bg-gradient-to-r from-yellow-500 to-amber-400 px-5 py-2.5 text-sm font-extrabold text-yellow-950 shadow-lg shadow-amber-500/40 transition hover:brightness-110 active:scale-95"
         >
           {ui.twLabel} <span className="opacity-70">(F)</span>
-        </button>
-      )}
-      {/* 🤺 v1.22: nájem vojáka - 5 🪙, vyrazí od brány a bije netvory (skryté v sandboxu) */}
-      {started && !over && !ui.classic && !(gameRef.current && gameRef.current.sandbox) && (
-        <button
-          onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); solBtnAct(); }}
-          onClick={solBtnAct}
-          style={{ position: "absolute", zIndex: 40 }}
-          className={"ltp-btn bottom-[calc(env(safe-area-inset-bottom,0px)+108px)] left-4 rounded-2xl border px-4 py-2.5 text-sm font-extrabold shadow-lg transition hover:brightness-110 active:scale-95 " + (ui.coins >= 5 ? "border-emerald-300/60 bg-gradient-to-r from-emerald-500 to-teal-400 text-emerald-950" : "border-stone-400/40 bg-stone-700/70 text-stone-300")}
-        >
-          🤺 Voják · 5 🪙 <span className="opacity-70">(V)</span>
         </button>
       )}
       {/* 📌 Spustit run - vlastní vrstva mimo herní scénu, přilepená ke spodku fixního rootu:

@@ -34,8 +34,8 @@ function setArenaMode(classic){
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.27.0";
-const GAME_BUILD = "1. 12. 2026";
+const GAME_VERSION = "1.28.0";
+const GAME_BUILD = "12. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
 let VW = 960;
@@ -302,6 +302,10 @@ function turretHp(g){
   n += steps(g.tcfg.dmg, 6);
   return 200 + n * 100;
 }
+
+// 👥 v1.28: hrdina jako samostatný typ - v multiplayeru má každý hráč svého hrdinu
+// 👥 vstup hosta: směr pohybu + dash/ulta/akce tlačítek (vykoná je hostitel)
+// 👥 jeden hráč v místnosti - hrdina, statistiky, zbraně i levely jsou jeho vlastní
 
 function hsla(h, s, l, a){
   // 🚀 memoizace - hsla řetězce se skládají tisíckrát za frame, cache je vrátí z paměti
@@ -948,7 +952,12 @@ function musicTick(g){
     // 💀 DANGER - čím blíž smrti (pod 45 % HP), tím větší děs: 0 = v pohodě, 1 = skoro mrtvý
     // 👹 a když je na mapě boss, běží děs na 45 % i při plném HP - „teď už to máš spočítaný"
     const bossDread = song === SONG_BOSS || song === SONG_FINAL ? 0.45 : 0;
-    const danger = Math.max(bossDread, Math.max(0, Math.min(1, 1 - g.hero.hp / (g.hero.maxHp * 0.45))));
+    // 👥 v multiplayeru děs roste s nejdůvodějším hrdinou v týmu
+    let dangerHp = g.hero.hp / (g.hero.maxHp * 0.45);
+    for (const pl of g.players) {
+      if (pl.ready && pl.alive) dangerHp = Math.min(dangerHp, pl.hero.hp / (pl.hero.maxHp * 0.45));
+    }
+    const danger = Math.max(bossDread, Math.max(0, Math.min(1, 1 - dangerHp)));
     // 🎻 při velkém strachu se celá hudba mírně rozladí (detune) - podvědomá úzkost
     const detune = danger > 0.45 ? 0.978 : 1;
     // 👹 davová tlačenice - když je louka plná nepřátel, přidávají se hi-haty v 16tinách
@@ -1143,7 +1152,7 @@ function spawnEnemy(g, forceKind = -1, px, py, noPack = false){
   // endgame křivka: po 5. minutách HP roste výrazně rychleji (obtížnost ji násobí)
   // 💪 v1.21: nepřátelé mají o 25 % míň HP než v1.20 (4,5× místo 6×) a 3× dmg
   const df = DIFFS[g.diff] || DIFFS[1];
-  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 3;
+  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 2.4;
   // 🌟 elitní varianta: po minutě 6 % šance na korunku s náhodnou vlastností (3× HP, víc dropů)
   // korunky nedostanou podpůrné druhý (květomil by dvojitě léčil, dravec by byl nezabitelný) a na mapě je jich max 4
   let eliteCount = 0;
@@ -1164,12 +1173,12 @@ function spawnEnemy(g, forceKind = -1, px, py, noPack = false){
     ex = Math.max(40, Math.min(ARENA_W - 40, px));
     ey = Math.max(40, Math.min(ARENA_H - 40, py));
   } else if (forceKind >= 0) {
-    ex = Math.max(40, Math.min(ARENA_W - 40, g.hero.x + Math.cos(a) * dd));
-    ey = Math.max(40, Math.min(ARENA_H - 40, g.hero.y + Math.sin(a) * dd));
+    ex = Math.max(40, Math.min(ARENA_W - 40, (mpAnyHero(g) || g.hero).x + Math.cos(a) * dd));
+    ey = Math.max(40, Math.min(ARENA_H - 40, (mpAnyHero(g) || g.hero).y + Math.sin(a) * dd));
   } else if (g.classic) {
     // 🌾 klasika: netvoři se rodí v kruhu kolem hrdiny, těsně mimo obrazovku (jako dřív)
-    ex = Math.max(40, Math.min(ARENA_W - 40, g.hero.x + Math.cos(a) * dd));
-    ey = Math.max(40, Math.min(ARENA_H - 40, g.hero.y + Math.sin(a) * dd));
+    ex = Math.max(40, Math.min(ARENA_W - 40, (mpAnyHero(g) || g.hero).x + Math.cos(a) * dd));
+    ey = Math.max(40, Math.min(ARENA_H - 40, (mpAnyHero(g) || g.hero).y + Math.sin(a) * dd));
   } else if (Math.random() < 0.5) {
     // 🌲 z lesa úplně vlevo - vynoří se z podrostu na západním okraji mapy
     ex = 30 + Math.random() * 90;
@@ -1223,16 +1232,16 @@ function spawnEliteWave(g){
   const t = g.time;
   const df = DIFFS[g.diff] || DIFFS[1];
   // 💪 v1.21: elitní vlna drží 4,5× HP
-  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 3;
+  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 2.4;
   // 🏰 elitní vlna vytáhne z hlubiny lesa úplně vlevo a vydá se na dlouhý pochod na východ
   // 🌾 klasika: zrodí se v kruhu kolem hrdiny, těsně mimo obrazovku
   const ea = Math.random() * Math.PI * 2;
   const edd = (Math.hypot(VW, VH) / 2) * 1.1 + 60;
   const cx = g.classic
-    ? Math.max(60, Math.min(ARENA_W - 60, g.hero.x + Math.cos(ea) * edd))
+    ? Math.max(60, Math.min(ARENA_W - 60, (mpAnyHero(g) || g.hero).x + Math.cos(ea) * edd))
     : 40 + Math.random() * 110;
   const cy = g.classic
-    ? Math.max(60, Math.min(ARENA_H - 60, g.hero.y + Math.sin(ea) * edd))
+    ? Math.max(60, Math.min(ARENA_H - 60, (mpAnyHero(g) || g.hero).y + Math.sin(ea) * edd))
     : Math.max(40, Math.min(ARENA_H - 40, 90 + Math.random() * (ARENA_H - 180)));
   addText(g, cx, cy - 34, "⚠️ ELITNÍ VLNA!", 280, 20);
   const n = Math.min(5, 2 + Math.floor(t / 300));
@@ -1291,14 +1300,14 @@ function spawnBoss(g, forceType = -1, forceFinal = false){
   const dd = (Math.hypot(VW, VH) / 2) * 1.05 + 60;
   const ba = Math.random() * Math.PI * 2;
   const x = g.classic
-    ? Math.max(80, Math.min(ARENA_W - 80, g.hero.x + Math.cos(ba) * dd))
-    : Math.max(80, Math.min(ARENA_W - 80, g.hero.x - dd));
+    ? Math.max(80, Math.min(ARENA_W - 80, (mpAnyHero(g) || g.hero).x + Math.cos(ba) * dd))
+    : Math.max(80, Math.min(ARENA_W - 80, (mpAnyHero(g) || g.hero).x - dd));
   const y = g.classic
-    ? Math.max(80, Math.min(ARENA_H - 80, g.hero.y + Math.sin(ba) * dd))
-    : Math.max(80, Math.min(ARENA_H - 80, g.hero.y + (Math.random() - 0.5) * Math.min(ARENA_H - 160, 900)));
+    ? Math.max(80, Math.min(ARENA_H - 80, (mpAnyHero(g) || g.hero).y + Math.sin(ba) * dd))
+    : Math.max(80, Math.min(ARENA_H - 80, (mpAnyHero(g) || g.hero).y + (Math.random() - 0.5) * Math.min(ARENA_H - 160, 900)));
   // ☠️ finální (ultimátní) podoba = 2.3× HP a roste s časem jako u všech bossů
   // 💪 v1.16: bossové o čtvrtinu slabší - 6× HP a 2.25× dmg, bez arény táhnou na hrad
-  const hp = (260 + t * 3 + g.bossKills * 90) * 22.5 * bt.hpMul * (isFinal ? 2.3 : 1) * (DIFFS[g.diff] || DIFFS[1]).hp * g.bossHpMul;
+  const hp = (260 + t * 3 + g.bossKills * 90) * 18 * bt.hpMul * (isFinal ? 2.3 : 1) * (DIFFS[g.diff] || DIFFS[1]).hp * g.bossHpMul;
   g.enemies.push({
     id: g.nextId++,
     x,
@@ -1335,11 +1344,11 @@ function spawnMini(g, typeIdx = -1){
   const t = g.time;
   const mt = MINI_TYPES[typeIdx >= 0 ? typeIdx : Math.floor(Math.random() * MINI_TYPES.length)];
   // 💪 i mini-boss: 4× HP a 3× dmg
-  const hp = (95 + t * 1.8 + g.bossKills * 40) * 4;
+  const hp = (95 + t * 1.8 + g.bossKills * 40) * 3.2;
   const a = Math.random() * Math.PI * 2;
   const dd = (Math.hypot(VW, VH) / 2) * 1.05 + 40;
-  const x = Math.max(40, Math.min(ARENA_W - 40, g.hero.x + Math.cos(a) * dd));
-  const y = Math.max(40, Math.min(ARENA_H - 40, g.hero.y + Math.sin(a) * dd));
+  const x = Math.max(40, Math.min(ARENA_W - 40, (mpAnyHero(g) || g.hero).x + Math.cos(a) * dd));
+  const y = Math.max(40, Math.min(ARENA_H - 40, (mpAnyHero(g) || g.hero).y + Math.sin(a) * dd));
   g.enemies.push({
     id: g.nextId++,
     x,
@@ -1708,6 +1717,25 @@ function trk(k){
 const LANG= {
   cs: {
     title: "Louka příšer",
+    tab_mp: "Hráči",
+    mp_create: "Vytvořit místnost",
+    mp_join: "Připojit se",
+    mp_code_lbl: "Kód místnosti",
+    mp_code_ph: "KÓD…",
+    mp_copy: "Zkopírovat kód",
+    mp_copied: "Zkopírováno!",
+    mp_players: "Hráči v místnosti",
+    mp_you: "ty",
+    mp_host_hint: "Pošli kód spoluhráčům (max 3 hráči, každý jiná classa) a spusť run. Peníze i hrad sdílíte, upgrady má každý svoje. Spoluhráč se připojí kódem na své obrazovce.",
+    mp_guest_hint: "Vyber si classu v záložce Classa (každý jinou!) a čekej, až hostitel spustí hru.",
+    mp_joining: "Připojuji se",
+    mp_waiting: "Připojeno! Čekám, až hostitel spustí hru",
+    mp_cls_taken: "Tuhle classu už někdo hraje — vyber si jinou",
+    mp_full: "Místnost je plná (max 3 hráči)",
+    mp_disc: "Spojení se nepovedlo nebo spadlo",
+    mp_note: "Online ko-op pro až 3 hráče přes P2P spojení (experimentální, bez serveru). Každý hraje jinou classu, peníze i hrad sdílíte, upgrady má každý vlastní.",
+    mp_respawn: "Oživení za {n} s…",
+    mp_leave: "🚪 Opustit místnost",
     tab_cls: "Classa", tab_trophy: "Trofeje", tab_sbx: "Sandbox", tab_meta: "Semínka", tab_board: "Žebříček", tab_tree: "Strom", menu_best: "Rekord",
     sbx_live: "Živé staty", sbx_sec_actions: "⚡ Akce", sbx_sec_boss: "👑 Bossové", sbx_sec_mini: "🌟 Mini-bossové", sbx_sec_enemies: "👾 Nepřátelé",
     board_title: "Žebříček nejlepších runů",
@@ -1808,6 +1836,25 @@ const LANG= {
   },
   en: {
     title: "Meadow of Monsters",
+    tab_mp: "Players",
+    mp_create: "Create room",
+    mp_join: "Join",
+    mp_code_lbl: "Room code",
+    mp_code_ph: "CODE…",
+    mp_copy: "Copy code",
+    mp_copied: "Copied!",
+    mp_players: "Players in room",
+    mp_you: "you",
+    mp_host_hint: "Send the code to your friends (max 3 players, a different class each) and start the run. Coins and castle are shared, upgrades are per player.",
+    mp_guest_hint: "Pick your class in the Class tab (each player different!) and wait for the host to start.",
+    mp_joining: "Joining",
+    mp_waiting: "Connected! Waiting for the host to start",
+    mp_cls_taken: "That class is already taken — pick another",
+    mp_full: "Room is full (max 3 players)",
+    mp_disc: "Connection failed or dropped",
+    mp_note: "Online co-op for up to 3 players over P2P (experimental, no server). Different class each, shared coins and castle, own upgrades.",
+    mp_respawn: "Reviving in {n}s…",
+    mp_leave: "🚪 Leave room",
     tab_cls: "Classes", tab_trophy: "Trophies", tab_sbx: "Sandbox", tab_meta: "Seeds", tab_board: "Leaderboard", tab_tree: "Tree", menu_best: "Best",
     sbx_live: "Live stats", sbx_sec_actions: "⚡ Actions", sbx_sec_boss: "👑 Bosses", sbx_sec_mini: "🌟 Mini-bosses", sbx_sec_enemies: "👾 Enemies",
     board_title: "Best runs leaderboard",
@@ -1908,6 +1955,25 @@ const LANG= {
   },
   pl: {
     title: "Łąka potworów",
+    tab_mp: "Gracze",
+    mp_create: "Utwórz pokój",
+    mp_join: "Dołącz",
+    mp_code_lbl: "Kod pokoju",
+    mp_code_ph: "KOD…",
+    mp_copy: "Skopiuj kod",
+    mp_copied: "Skopiowano!",
+    mp_players: "Gracze w pokoju",
+    mp_you: "ty",
+    mp_host_hint: "Wyślij kod znajomym (max 3 gracze, każda inna klasa) i rozpocznij grę. Monety i zamek są wspólne, ulepszenia ma każdy swoje.",
+    mp_guest_hint: "Wybierz klasę w zakładce Klasa (każdy inną!) i czekaj na start gospodarza.",
+    mp_joining: "Łączę się",
+    mp_waiting: "Połączono! Czekam na start gospodarza",
+    mp_cls_taken: "Ta klasa jest już zajęta — wybierz inną",
+    mp_full: "Pokój jest pełny (max 3 graczy)",
+    mp_disc: "Połączenie nie udało się lub przerwano",
+    mp_note: "Online ko-op dla do 3 graczy przez P2P (eksperymentalne, bez serwera). Każdy z inną klasą, wspólne monety i zamek, własne ulepszenia.",
+    mp_respawn: "Odrodzenie za {n}s…",
+    mp_leave: "🚪 Opuść pokój",
     tab_cls: "Klasy", tab_trophy: "Trofea", tab_sbx: "Sandbox", tab_meta: "Nasiona", tab_board: "Tablica", tab_tree: "Drzewko", menu_best: "Rekord",
     sbx_live: "Staty na żywo", sbx_sec_actions: "⚡ Akcje", sbx_sec_boss: "👑 Bossowie", sbx_sec_mini: "🌟 Mini-bossowie", sbx_sec_enemies: "👾 Wrogowie",
     board_title: "Tablica najlepszych runów",
@@ -2067,6 +2133,918 @@ const DIFFS= [
   { emoji: "😈", name: "Peklo", hp: 1.5, dmg: 1.3, seed: 1.6 },
 ];
 
+// 👥 MULTIPLAYER jádro (v1.28): kontext hráče - g.hero/g.stats/g.weapons/g.xp… se
+// za běhu přepínají mezi hráči, takže všechen stávající kód (střelba, ulta, upgrady…)
+// funguje pro každého hrdinu beze změn. V singleplayeru je hráč jen jeden.
+let MP_CTX= null;
+let MP_CUR= null;
+function mpSwapIn(g, pl){
+  if (MP_CUR === pl) return;
+  if (MP_CUR) mpSwapOut(g);
+  MP_CTX = { hero: g.hero, stats: g.stats, weapons: g.weapons, cls: g.cls, xp: g.xp, level: g.level, need: g.need, pending: g.pending, ultCd: g.ultCd, revive: g.revive, tKinds: g.tKinds, allWeapons: g.allWeapons, weaponBonus: g.weaponBonus, seedBonus: g.seedBonus };
+  MP_CUR = pl;
+  g.hero = pl.hero;
+  g.stats = pl.stats;
+  g.weapons = pl.weapons;
+  g.cls = pl.cls;
+  g.xp = pl.xp;
+  g.level = pl.level;
+  g.need = pl.need;
+  g.pending = pl.pending;
+  g.ultCd = pl.ultCd;
+  g.revive = pl.revive;
+  g.tKinds = pl.tKinds;
+  g.allWeapons = pl.allWeapons;
+  g.weaponBonus = pl.weaponBonus;
+  g.seedBonus = pl.seedBonus;
+}
+function mpSwapOut(g){
+  if (!MP_CUR) return;
+  const pl = MP_CUR;
+  pl.xp = g.xp;
+  pl.level = g.level;
+  pl.need = g.need;
+  pl.pending = g.pending;
+  pl.ultCd = g.ultCd;
+  pl.revive = g.revive;
+  pl.seedBonus = g.seedBonus;
+  const c = MP_CTX;
+  g.hero = c.hero;
+  g.stats = c.stats;
+  g.weapons = c.weapons;
+  g.cls = c.cls;
+  g.xp = c.xp;
+  g.level = c.level;
+  g.need = c.need;
+  g.pending = c.pending;
+  g.ultCd = c.ultCd;
+  g.revive = c.revive;
+  g.tKinds = c.tKinds;
+  g.allWeapons = c.allWeapons;
+  g.weaponBonus = c.weaponBonus;
+  g.seedBonus = c.seedBonus;
+  MP_CUR = null;
+  MP_CTX = null;
+}
+function mpNearHero(g, x, y){
+  let best= null;
+  let bd = Infinity;
+  for (const pl of g.players) {
+    if (!pl.ready || !pl.alive) continue;
+    const d2 = (pl.hero.x - x) * (pl.hero.x - x) + (pl.hero.y - y) * (pl.hero.y - y);
+    if (d2 < bd) {
+      bd = d2;
+      best = pl.hero;
+    }
+  }
+  return best;
+}
+function mpAnyHero(g){
+  const alive= [];
+  for (const p of g.players) {
+    if (p.ready && p.alive) alive.push(p);
+  }
+  if (!alive.length) return null;
+  return alive[Math.floor(Math.random() * alive.length)].hero;
+}
+function mpFindPl(g, hero){
+  for (const pl of g.players) {
+    if (pl.hero === hero) return pl;
+  }
+  return null;
+}
+
+// 👥 MULTIPLAYER (v1.28) — online ko-op pro až 3 hráče, každý s jinou classou.
+// Signaling: ntfy.sh (téma = kód místnosti, zprávy se posílají jen při navazování spojení),
+// samotná hra pak běží P2P přes WebRTC DataChannel (bez serveru, experimentální).
+// Hostitel je autorita: simuluje svět i hrdiny spoluhráčů; hosté posílají vstupy (20 Hz)
+// a dostávají snímky světa (10 Hz). Peníze i hrad jsou sdílené, upgrady/XP má každý vlastní.
+
+const MP_NET = "https://ntfy.sh";
+const MPNET= {
+  role: "off", // "off" | "host" | "guest"
+  code: "", myId: "", mySlot: "", myCls: "archer", myName: "",
+  es: null, pc: null, chan: null, pcs: {}, chans: {}, guests: {},
+  lobby: [], status: "", started: false,
+  snapAcc: 0, inAcc: 0, pendUlt: false, pendAct: "",
+  onUi: null, onGame: null, getGame: null, pickUpgrades: null, pickCrate: null,
+};
+
+function mpGenCode(){
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let s = "";
+  for (let i = 0; i < 5; i++) s += abc[Math.floor(Math.random() * abc.length)];
+  return s;
+}
+function mpTopic(code){
+  return "louka-mp-" + String(code || "").trim().toLowerCase();
+}
+function mpPublish(code, msg){
+  try {
+    const url = MP_NET + "/" + mpTopic(code) + "/publish?message=" + encodeURIComponent(JSON.stringify(msg));
+    fetch(url, { mode: "cors" }).catch(function () {});
+  } catch {}
+}
+function mpSubscribe(code){
+  try {
+    if (MPNET.es) {
+      MPNET.es.close();
+      MPNET.es = null;
+    }
+    const es = new EventSource(MP_NET + "/" + mpTopic(code) + "/sse");
+    es.onmessage = function (ev) {
+      let p= null;
+      try {
+        p = JSON.parse(JSON.parse(ev.data).message);
+      } catch {}
+      if (p && p.k) mpSigMsg(p);
+    };
+    MPNET.es = es;
+  } catch {}
+}
+function mpTeardown(){
+  try {
+    if (MPNET.es) MPNET.es.close();
+  } catch {}
+  for (const k in MPNET.pcs) {
+    try {
+      MPNET.pcs[k].close();
+    } catch {}
+  }
+  for (const k in MPNET.chans) {
+    try {
+      MPNET.chans[k].close();
+    } catch {}
+  }
+  try {
+    if (MPNET.pc) MPNET.pc.close();
+  } catch {}
+  MPNET.es = null;
+  MPNET.pcs = {};
+  MPNET.chans = {};
+  MPNET.guests = {};
+  MPNET.pc = null;
+  MPNET.chan = null;
+  MPNET.role = "off";
+  MPNET.code = "";
+  MPNET.started = false;
+  MPNET.lobby = [];
+  MPNET.status = "";
+  MPNET.mySlot = "";
+}
+function mpUi(){
+  if (MPNET.onUi) {
+    MPNET.onUi({
+      role: MPNET.role,
+      code: MPNET.code,
+      status: MPNET.status || "",
+      players: MPNET.lobby.map(function (p) {
+        return { id: p.id, name: p.name, cls: p.cls, local: !!p.local };
+      }),
+    });
+  }
+}
+function mpLobbySummary(){
+  return MPNET.lobby.map(function (p) {
+    return { id: p.id, name: p.name, cls: p.cls };
+  });
+}
+
+// 🏰 hostitel založí místnost
+function mpHostCreate(name, cls){
+  mpTeardown();
+  MPNET.role = "host";
+  MPNET.code = mpGenCode();
+  MPNET.myId = "h";
+  MPNET.lobby = [{ id: "h", name: name || "Hostitel", cls: cls, local: true }];
+  mpSubscribe(MPNET.code);
+  mpUi();
+}
+
+// 🗝️ host se připojí ke kódu
+function mpGuestJoin(code, name, cls){
+  mpTeardown();
+  MPNET.role = "guest";
+  MPNET.code = String(code || "").trim().toUpperCase();
+  MPNET.myId = "g" + Math.random().toString(36).slice(2, 8);
+  MPNET.myCls = cls;
+  MPNET.myName = name;
+  MPNET.status = "joining";
+  mpSubscribe(MPNET.code);
+  mpPublish(MPNET.code, { k: "join", f: MPNET.myId, name: name, cls: cls });
+  mpUi();
+}
+
+function mpRtcConfig(){
+  return { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+}
+// počká na sesbírání ICE kandidátů (celé SDP v jedné zprávě, méně šumu na ntfy)
+function mpWaitIce(pc, cb){
+  let done = false;
+  const fin = function () {
+    if (done) return;
+    done = true;
+    cb();
+  };
+  if (pc.iceGatheringState === "complete") {
+    fin();
+    return;
+  }
+  try {
+    pc.addEventListener("icegatheringstatechange", function () {
+      if (pc.iceGatheringState === "complete") fin();
+    });
+  } catch {}
+  setTimeout(fin, 2500);
+}
+
+// 📡 zprávy ze signaling kanálu (ntfy)
+function mpSigMsg(m){
+  if (MPNET.role === "host") {
+    if (m.k === "join") {
+      if (MPNET.started) {
+        mpPublish(MPNET.code, { k: "full", to: m.f });
+        return;
+      }
+      if (MPNET.lobby.length >= 3) {
+        mpPublish(MPNET.code, { k: "full", to: m.f });
+        return;
+      }
+      const taken= [];
+      for (const p of MPNET.lobby) taken.push(p.cls);
+      if (taken.indexOf(m.cls) !== -1) {
+        mpPublish(MPNET.code, { k: "clsTaken", to: m.f });
+        return;
+      }
+      const slot = "g" + MPNET.lobby.length;
+      MPNET.guests[m.f] = { slot: slot, name: m.name || "Hráč", cls: m.cls, pc: null, chan: null, load: null };
+      MPNET.lobby.push({ id: slot, name: m.name || "Hráč", cls: m.cls, local: false, sig: m.f });
+      mpPublish(MPNET.code, { k: "joined", to: m.f, slot: slot });
+      mpPublish(MPNET.code, { k: "lobby", players: mpLobbySummary() });
+      mpUi();
+    } else if (m.k === "offer" && MPNET.guests[m.f] && !MPNET.started) {
+      const gu = MPNET.guests[m.f];
+      if (gu.pc) return;
+      const pc = new RTCPeerConnection(mpRtcConfig());
+      gu.pc = pc;
+      pc.ondatachannel = function (ev) {
+        gu.chan = ev.channel;
+        MPNET.chans[gu.slot] = ev.channel;
+        ev.channel.onopen = function () {
+          mpUi();
+        };
+        ev.channel.onclose = function () {
+          mpHostDc(gu.slot);
+        };
+        ev.channel.onmessage = function (e) {
+          mpHostData(gu.slot, e.data);
+        };
+      };
+      pc.setRemoteDescription({ type: "offer", sdp: m.sdp })
+        .then(function () {
+          return pc.createAnswer();
+        })
+        .then(function (ans) {
+          return pc.setLocalDescription(ans);
+        })
+        .then(function () {
+          mpWaitIce(pc, function () {
+            mpPublish(MPNET.code, { k: "answer", to: m.f, sdp: pc.localDescription ? pc.localDescription.sdp : "" });
+          });
+        })
+        .catch(function () {
+          mpPublish(MPNET.code, { k: "full", to: m.f });
+        });
+    } else if (m.k === "cls" && MPNET.guests[m.f] && !MPNET.started) {
+      const gu = MPNET.guests[m.f];
+      const taken= [];
+      for (const p of MPNET.lobby) {
+        if (p.sig !== m.f) taken.push(p.cls);
+      }
+      if (taken.indexOf(m.cls) !== -1) {
+        mpPublish(MPNET.code, { k: "clsTaken", to: m.f });
+        return;
+      }
+      gu.cls = m.cls;
+      for (const p of MPNET.lobby) {
+        if (p.sig === m.f) p.cls = m.cls;
+      }
+      mpPublish(MPNET.code, { k: "lobby", players: mpLobbySummary() });
+      mpUi();
+    }
+  } else if (MPNET.role === "guest") {
+    if (m.k === "lobby") {
+      MPNET.lobby = m.players || [];
+      mpUi();
+      return;
+    }
+    if (m.to !== MPNET.myId) return;
+    if (m.k === "joined") {
+      MPNET.mySlot = m.slot;
+      mpGuestRtc();
+    } else if (m.k === "clsTaken") {
+      MPNET.status = "clsTaken";
+      mpUi();
+    } else if (m.k === "full") {
+      MPNET.status = "full";
+      mpUi();
+    } else if (m.k === "answer" && MPNET.pc) {
+      MPNET.pc.setRemoteDescription({ type: "answer", sdp: m.sdp }).catch(function () {});
+    }
+  }
+}
+
+// host: spoluhráč zmizel (datachannel zavřený)
+function mpHostDc(slot){
+  const g= MPNET.getGame ? MPNET.getGame() : null;
+  if (g && g.mp) {
+    const pl = mpPlById(g, slot);
+    if (pl) {
+      pl.ready = false;
+      addText(g, g.hero.x, g.hero.y - 60, "💔 " + (pl.name || "Hráč") + " se odpojil", 0, 16);
+    }
+  }
+  delete MPNET.chans[slot];
+}
+
+// 🎒 host spočte svůj loadout ze stromu dovedností (pošle ho hostiteli)
+function mpMyLoadout(){
+  try {
+    const meta = loadMeta();
+    const gl = initGame(MPNET.myCls, false, meta, 1);
+    return {
+      stats: gl.stats,
+      weapons: gl.weapons,
+      maxHp: gl.hero.maxHp,
+      weaponBonus: gl.weaponBonus,
+      allWeapons: gl.allWeapons,
+      revive: gl.revive,
+      tKinds: gl.tKinds,
+      seedBonus: gl.seedBonus || 1,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// host: guest si otevřel datachannel a hlásí se
+function mpGuestRtc(){
+  try {
+    const pc = new RTCPeerConnection(mpRtcConfig());
+    MPNET.pc = pc;
+    const dc = pc.createDataChannel("lp", { ordered: true });
+    MPNET.chan = dc;
+    dc.onopen = function () {
+      MPNET.status = "connected";
+      mpSend({ t: "join2", name: MPNET.myName, cls: MPNET.myCls, load: mpMyLoadout() });
+      mpUi();
+    };
+    dc.onclose = function () {
+      if (MPNET.status !== "lost") {
+        MPNET.status = "lost";
+        mpUi();
+        const g= MPNET.getGame ? MPNET.getGame() : null;
+        if (g && g.running && !g.over) {
+          g.over = true;
+          g.running = false;
+        }
+      }
+    };
+    dc.onmessage = function (e) {
+      mpGuestData(e.data);
+    };
+    pc.createOffer()
+      .then(function (of) {
+        return pc.setLocalDescription(of);
+      })
+      .then(function () {
+        mpWaitIce(pc, function () {
+          mpPublish(MPNET.code, { k: "offer", f: MPNET.myId, sdp: pc.localDescription ? pc.localDescription.sdp : "" });
+        });
+      })
+      .catch(function () {
+        MPNET.status = "fail";
+        mpUi();
+      });
+  } catch {
+    MPNET.status = "fail";
+    mpUi();
+  }
+}
+
+// 📤 zprávy po datovém kanálu
+function mpSend(msg){
+  if (MPNET.role === "guest" && MPNET.chan && MPNET.chan.readyState === "open") {
+    try {
+      MPNET.chan.send(JSON.stringify(msg));
+    } catch {}
+  }
+}
+function mpSendTo(pl, msg){
+  const ch = MPNET.chans[pl.id];
+  if (ch && ch.readyState === "open") {
+    try {
+      ch.send(JSON.stringify(msg));
+    } catch {}
+  }
+}
+
+function mpPlById(g, id){
+  for (const p of g.players) {
+    if (p.id === id) return p;
+  }
+  return null;
+}
+function mpEnemyById(g, id){
+  for (const e of g.enemies) {
+    if (e.id === id) return e;
+  }
+  return null;
+}
+
+// host: přidá spoluhráče do běžící hry (na startu runu)
+function mpAddGuest(g, slot, m){
+  if (mpPlById(g, slot)) return;
+  const cls = CLASSES.find(function (c) {
+    return c.id === m.cls;
+  }) || CLASSES[0];
+  const L = m.load || {};
+  const maxHp = L.maxHp || cls.hp;
+  const hero = {
+    x: g.classic ? ARENA_W / 2 : CASTLE_FRONT - 160,
+    y: ARENA_H / 2 + (g.players.length - 1) * 110,
+    hp: maxHp,
+    maxHp: maxHp,
+    invuln: 2,
+    dashCd: 0,
+    dashT: 0,
+    stillT: 0,
+    dashDir: { x: 1, y: 0 },
+    angle: 0,
+    slowT: 0,
+    poisT: 0,
+    invis: 0,
+    shieldT: 0,
+  };
+  const rec= {
+    id: slot,
+    name: m.name || "Hráč",
+    cls: m.cls || cls.id,
+    local: false,
+    ready: true,
+    hero: hero,
+    stats: L.stats || { dmgMul: 0, fireMul: 0, multishot: 0, pierce: 0, crit: 0, speedMul: 0, magnetMul: 0, armor: 0, lifesteal: 0, home: 0, regen: 0, critMul: 1, dashMul: 1, ultCdMul: 1 },
+    weapons: L.weapons || [{ id: cls.weapon, cd: 0.3, lvl: 1 }],
+    xp: 0,
+    level: 1,
+    need: xpNeed(1),
+    pending: 0,
+    ultCd: 0,
+    revive: !!L.revive,
+    tKinds: L.tKinds || ["standard"],
+    allWeapons: !!L.allWeapons,
+    weaponBonus: L.weaponBonus || 0,
+    alive: true,
+    respawnT: 0,
+    input: { mx: 0, my: 0, dash: false, ult: false, act: "" },
+    cards: null,
+    kills: 0,
+    seedBonus: L.seedBonus || 1,
+  };
+  g.players.push(rec);
+  addText(g, hero.x, hero.y - 60, "👥 " + rec.name + " (" + cls.emoji + ") je na louce!", 130, 17);
+}
+
+// host: zpráva od spoluhráče
+function mpHostData(slot, raw){
+  let m;
+  try {
+    m = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  if (m.t === "join2") {
+    for (const sig in MPNET.guests) {
+      const gu = MPNET.guests[sig];
+      if (gu.slot === slot) {
+        gu.load = m.load;
+        gu.name = m.name;
+        gu.cls = m.cls;
+      }
+    }
+    for (const p of MPNET.lobby) {
+      if (p.id === slot) {
+        p.name = m.name || p.name;
+        p.cls = m.cls || p.cls;
+      }
+    }
+    mpPublish(MPNET.code, { k: "lobby", players: mpLobbySummary() });
+    mpUi();
+    return;
+  }
+  const g= MPNET.getGame ? MPNET.getGame() : null;
+  if (!g || !g.mp) return;
+  const pl = mpPlById(g, slot);
+  if (!pl) return;
+  if (m.t === "in") {
+    pl.input.mx = m.mx || 0;
+    pl.input.my = m.my || 0;
+    if (m.dash) pl.input.dash = true;
+    if (m.ult) pl.input.ult = true;
+    if (m.act) pl.input.act = m.act;
+  } else if (m.t === "upgk") {
+    mpHostApplyCard(g, pl, m.id);
+  }
+}
+
+function mpCardNet(c){
+  return { id: c.id, emoji: c.emoji, name: c.name, desc: c.desc };
+}
+function mpMaybeUnpause(g){
+  let busy = g.pending > 0 || g.crateOpen;
+  for (const p of g.players) {
+    if (!p.local && (p.pending > 0 || p.cratePending || p.cards)) busy = true;
+  }
+  if (!busy) g.paused = false;
+}
+function mpHostApplyCard(g, pl, cardId){
+  if (!pl.cards) return;
+  let card= null;
+  for (const c of pl.cards) {
+    if (c.id === cardId) card = c;
+  }
+  if (!card) return;
+  mpSwapIn(g, pl);
+  card.apply(g);
+  pl.pending -= 1;
+  mpSwapOut(g);
+  pl.cards = null;
+  if (pl.pending > 0 && MPNET.pickUpgrades) {
+    g.paused = true;
+    mpSwapIn(g, pl);
+    pl.cards = MPNET.pickUpgrades(g);
+    mpSwapOut(g);
+    mpSendTo(pl, { t: "upg", cards: (pl.cards || []).map(mpCardNet) });
+  } else {
+    mpMaybeUnpause(g);
+  }
+}
+
+// host: každý snímek - karty pro hosty + snapshoty světa (10 Hz)
+function mpHostTick(g, dt){
+  if (MPNET.role !== "host" || !g.mp) return;
+  for (const pl of g.players) {
+    if (pl.local || !pl.ready) continue;
+    const ch = MPNET.chans[pl.id];
+    if (!ch || ch.readyState !== "open") continue;
+    if (pl.pending > 0 && !pl.cards && !g.paused && !g.over && MPNET.pickUpgrades) {
+      g.paused = true;
+      mpSwapIn(g, pl);
+      pl.cards = MPNET.pickUpgrades(g);
+      mpSwapOut(g);
+      mpSendTo(pl, { t: "upg", cards: (pl.cards || []).map(mpCardNet) });
+    }
+    if (pl.cratePending && !g.paused && !g.over && MPNET.pickCrate) {
+      g.paused = true;
+      pl.cratePending = false;
+      mpSwapIn(g, pl);
+      pl.cards = MPNET.pickCrate(g);
+      mpSwapOut(g);
+      mpSendTo(pl, { t: "upg", cards: (pl.cards || []).map(mpCardNet) });
+    }
+  }
+  MPNET.snapAcc += dt;
+  if (MPNET.snapAcc >= 0.1) {
+    MPNET.snapAcc = 0;
+    const s = mpSnap(g);
+    for (const pl of g.players) {
+      if (!pl.local && pl.ready) mpSendTo(pl, s);
+    }
+  }
+}
+
+// guest: zpráva od hostitele
+function mpGuestData(raw){
+  let m;
+  try {
+    m = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  if (m.t === "go") {
+    MPNET.started = true;
+    if (MPNET.onGame) MPNET.onGame(m);
+  } else if (m.t === "upg") {
+    if (MPNET.onGame) MPNET.onGame(m);
+  } else if (m.t === "s") {
+    const g= MPNET.getGame ? MPNET.getGame() : null;
+    if (g) mpApplySnap(g, m);
+  }
+}
+
+// 📸 snímek světa (kompaktní pole - běžný stav hry má do 30 nepřátel)
+function mpSnap(g){
+  const en= [];
+  for (const e of g.enemies) {
+    if (e.dead) continue;
+    if (en.length >= 90) break;
+    en.push([e.id, e.kind, Math.round(e.x), Math.round(e.y), e.r, Math.round(e.hp), Math.round(e.maxHp), Math.round((e.fa || 0) * 100) / 100, e.boss ? 1 : 0, e.minib ? 1 : 0, e.final ? 1 : 0, e.elite || "", e.hue, e.big ? 1 : 0, Math.round(e.flash * 100) / 100, e.phase || 1]);
+  }
+  const ps= [];
+  for (const p of g.players) {
+    ps.push([p.id, Math.round(p.hero.x), Math.round(p.hero.y), Math.round(p.hero.hp), p.hero.maxHp, p.cls, p.level, Math.round(p.ultCd * 10) / 10, p.alive ? 1 : 0, Math.round(p.hero.angle * 100) / 100, p.name, p.ready ? 1 : 0, Math.round(p.respawnT * 10) / 10, Math.round(p.xp), p.need, p.pending]);
+  }
+  const tx= [];
+  for (const t of g.texts) {
+    if (tx.length < 10) tx.push([Math.round(t.x), Math.round(t.y), t.text, t.hue, t.size]);
+  }
+  return {
+    t: "s",
+    tm: Math.round(g.time * 10) / 10,
+    ki: g.kills,
+    co: g.coins,
+    cb: g.combo,
+    ca: [Math.round(g.castle.hp), g.castle.maxHp],
+    bm: g.bloodMoon ? 1 : 0,
+    ni: g.night ? 1 : 0,
+    we: g.weather,
+    ov: g.over ? 1 : 0,
+    cw: g.crownsEarned || 0,
+    ps: ps,
+    en: en,
+    tw: g.towers.map(function (t) {
+      return [Math.round(t.x), Math.round(t.y), t.tier, t.kind];
+    }),
+    tr: g.traps.map(function (t) {
+      return [Math.round(t.x), Math.round(t.y)];
+    }),
+    or: g.orbs.slice(0, 110).map(function (o) {
+      return [Math.round(o.x), Math.round(o.y), o.xp, o.pk || 0];
+    }),
+    ar: g.arrows.slice(0, 130).map(function (a) {
+      return [Math.round(a.x), Math.round(a.y), a.kind];
+    }),
+    sl: g.slashes.map(function (s) {
+      return [Math.round(s.x), Math.round(s.y), Math.round(s.a * 100) / 100, Math.round(s.r)];
+    }),
+    cr: g.crates.map(function (c) {
+      return [Math.round(c.x), Math.round(c.y)];
+    }),
+    me: g.meteors.map(function (m) {
+      return [Math.round(m.x), Math.round(m.y), Math.round(m.tx), Math.round(m.ty), Math.round(m.t * 100) / 100, m.dur];
+    }),
+    tx: tx,
+  };
+}
+
+// guest: aplikuje snímek světa na lokální kopii hry
+function mpApplySnap(g, m){
+  g.time = m.tm;
+  g.kills = m.ki;
+  g.coins = m.co;
+  g.combo = m.cb;
+  g.castle.hp = m.ca[0];
+  g.castle.maxHp = m.ca[1];
+  g.bloodMoon = !!m.bm;
+  g.night = !!m.ni;
+  g.weather = m.we || "";
+  if (m.ov && !g.over) {
+    g.over = true;
+    g.running = false;
+  }
+  // 👑 koruna za finálního bosse se připsuje i hostovi (hostitel ji vynuluje hned po svém připsání)
+  if (m.cw > 0) g.crownsEarned = (g.crownsEarned || 0) + m.cw;
+  const seen= {};
+  for (const a of m.ps) {
+    seen[a[0]] = true;
+    let pl = mpPlById(g, a[0]);
+    if (!pl) {
+      if (a[0] === MPNET.mySlot) continue;
+      const cls = CLASSES.find(function (c) {
+        return c.id === a[5];
+      }) || CLASSES[0];
+      const hero = { x: a[1], y: a[2], hp: a[3], maxHp: a[4], invuln: 0, dashCd: 0, dashT: 0, stillT: 0, dashDir: { x: 1, y: 0 }, angle: a[9], slowT: 0, poisT: 0, invis: 0, shieldT: 0 };
+      pl = {
+        id: a[0],
+        name: a[10],
+        cls: a[5],
+        local: false,
+        ready: !!a[11],
+        hero: hero,
+        stats: { dmgMul: 0, fireMul: 0, multishot: 0, pierce: 0, crit: 0, speedMul: 0, magnetMul: 0, armor: 0, lifesteal: 0, home: 0, regen: 0, critMul: 1, dashMul: 1, ultCdMul: 1 },
+        weapons: [{ id: cls.weapon, cd: 0.3, lvl: 1 }],
+        xp: a[13],
+        level: a[6],
+        need: a[14],
+        pending: 0,
+        ultCd: a[7],
+        revive: false,
+        tKinds: ["standard"],
+        allWeapons: false,
+        weaponBonus: 0,
+        alive: true,
+        respawnT: 0,
+        input: { mx: 0, my: 0, dash: false, ult: false, act: "" },
+        cards: null,
+        kills: 0,
+        seedBonus: 1,
+      };
+      g.players.push(pl);
+    }
+    (pl).__nx = a[1];
+    (pl).__ny = a[2];
+    pl.hero.hp = a[3];
+    pl.hero.maxHp = a[4];
+    pl.cls = a[5];
+    pl.name = a[10];
+    pl.ready = !!a[11];
+    pl.alive = !!a[8];
+    pl.respawnT = a[12];
+    pl.ultCd = a[7];
+    pl.hero.angle = a[9];
+    if (!pl.alive) {
+      pl.hero.x = a[1];
+      pl.hero.y = a[2];
+    }
+    if (a[0] === MPNET.mySlot) {
+      pl.xp = a[13];
+      pl.level = a[6];
+      pl.need = a[14];
+      pl.pending = a[15];
+      // primitiva (xp/level/need) se do g.* nedostanou aliasem - doplníme ručně (HUD, konec runu)
+      g.xp = a[13];
+      g.level = a[6];
+      g.need = a[14];
+      g.pending = a[15];
+      const ddx = a[1] - pl.hero.x;
+      const ddy = a[2] - pl.hero.y;
+      const dd = Math.sqrt(ddx * ddx + ddy * ddy);
+      if (dd > 150) {
+        pl.hero.x = a[1];
+        pl.hero.y = a[2];
+      } else if (dd > 4) {
+        pl.hero.x += ddx * 0.2;
+        pl.hero.y += ddy * 0.2;
+      }
+    }
+  }
+  for (let i = g.players.length - 1; i >= 0; i--) {
+    const p = g.players[i];
+    if (!p.local && !seen[p.id]) g.players.splice(i, 1);
+  }
+  const seenE= {};
+  for (const a of m.en) {
+    seenE[a[0]] = true;
+    let e = mpEnemyById(g, a[0]);
+    if (!e) {
+      e = {
+        id: a[0],
+        kind: a[1],
+        x: a[2],
+        y: a[3],
+        r: a[4],
+        hp: a[5],
+        maxHp: a[6],
+        speed: 0,
+        dmg: 0,
+        hue: a[12],
+        big: !!a[13],
+        flash: a[14],
+        kbx: 0,
+        kby: 0,
+        dead: false,
+        slow: 0,
+        lungeCd: 0,
+        lungeT: 0,
+        shootCd: 0,
+        boss: !!a[8],
+        minib: !!a[9],
+        final: !!a[10],
+        phase: a[15],
+        fa: a[7],
+        elite: a[11] || undefined,
+        castleCd: 0,
+      };
+      (e).__nx = a[2];
+      (e).__ny = a[3];
+      g.enemies.push(e);
+    } else {
+      e.hp = a[5];
+      e.maxHp = a[6];
+      e.flash = a[14];
+      e.phase = a[15];
+      e.hue = a[12];
+      e.r = a[4];
+      (e).__nx = a[2];
+      (e).__ny = a[3];
+    }
+  }
+  for (let i = g.enemies.length - 1; i >= 0; i--) {
+    if (!seenE[g.enemies[i].id]) g.enemies.splice(i, 1);
+  }
+  g.towers = m.tw.map(function (a) {
+    return { x: a[0], y: a[1], r: 74, tier: a[2], hp: a[2] > 0 ? 1 : 0, maxHp: 1, cd: 0, flash: 0, hitT: 0, rise: 1, aim: Math.PI, kind: a[3] };
+  });
+  g.traps = m.tr.map(function (a) {
+    return { x: a[0], y: a[1], t: 0 };
+  });
+  g.orbs = m.or.map(function (a) {
+    return { x: a[0], y: a[1], vx: 0, vy: 0, r: a[2] > 8 ? 12 : 7, xp: a[2], hue: Math.max(0, 55 - (55 * Math.min(a[2], 8)) / 8), pk: a[3] };
+  });
+  g.arrows = m.ar.map(function (a) {
+    return { x: a[0], y: a[1], vx: 0, vy: 0, dmg: 0, pierce: 0, crit: false, life: 0.2, hits: [], kind: a[2], knock: 0, chain: 0, expl: false, frost: false, lvl: 1 };
+  });
+  g.slashes = m.sl.map(function (a) {
+    return { x: a[0], y: a[1], a: a[2], r: a[3], t: 0, dur: 0.22 };
+  });
+  g.crates = m.cr.map(function (a) {
+    return { x: a[0], y: a[1], t: 0 };
+  });
+  g.meteors = m.me.map(function (a) {
+    return { sx: a[0], sy: a[1], x: a[0], y: a[1], tx: a[2], ty: a[3], t: a[4], dur: a[5], dmg: 0 };
+  });
+  for (const a of m.tx) {
+    let have = false;
+    for (const t of g.texts) {
+      if (t.x === a[0] && t.y === a[1] && t.text === a[2]) {
+        have = true;
+        break;
+      }
+    }
+    if (!have) g.texts.push({ x: a[0], y: a[1], text: a[2], hue: a[3], size: a[4], life: 1.6, maxLife: 1.6 });
+  }
+}
+
+// guest: predikce vlastního pohybu + interpolace světa + odeslání vstupu
+function mpGuestTick(g, dt, move, wantDash){
+  g.time += dt;
+  g.gtime += dt;
+  const me = g.players.find(function (p) {
+    return p.local;
+  });
+  if (me && me.alive) {
+    const h = g.hero;
+    h.dashCd = Math.max(0, h.dashCd - dt);
+    h.invuln = Math.max(0, h.invuln - dt);
+    h.slowT = Math.max(0, h.slowT - dt);
+    h.shieldT = Math.max(0, h.shieldT - dt);
+    const mlen = Math.sqrt(move.x * move.x + move.y * move.y);
+    if (mlen > 0.01) h.angle = Math.atan2(move.y, move.x);
+    let vx = 0;
+    let vy = 0;
+    if (wantDash && h.dashCd <= 0) {
+      h.dashCd = HERO.dashCd * g.stats.dashMul;
+      h.invuln = Math.max(h.invuln, 0.3);
+      vx = (mlen > 0.01 ? move.x : Math.cos(h.angle)) * HERO.dashSpeed;
+      vy = (mlen > 0.01 ? move.y : Math.sin(h.angle)) * HERO.dashSpeed;
+    } else {
+      const sp = HERO.speed * (1 + g.stats.speedMul) * (h.slowT > 0 ? 0.55 : 1) * (h.shieldT > 0 ? 0.5 : 1);
+      vx = move.x * sp;
+      vy = move.y * sp;
+    }
+    h.x = Math.max(20, Math.min(ARENA_W - 20, h.x + vx * dt));
+    h.y = Math.max(MEADOW_TOP, Math.min(MEADOW_BOT, h.y + vy * dt));
+    if (h.x > CASTLE_FRONT - 18) h.x = CASTLE_FRONT - 18;
+    me.ultCd = Math.max(0, me.ultCd - dt);
+    g.ultCd = me.ultCd;
+    me.hero.x = h.x;
+    me.hero.y = h.y;
+    me.hero.hp = h.hp;
+    me.hero.angle = h.angle;
+  }
+  for (const e of g.enemies) {
+    const nx = (e).__nx;
+    if (nx !== undefined && nx !== null) {
+      e.x += (nx - e.x) * Math.min(1, dt * 10);
+      e.y += ((e).__ny - e.y) * Math.min(1, dt * 10);
+    }
+  }
+  for (const pl of g.players) {
+    if (pl.local) continue;
+    const nx = (pl).__nx;
+    if (nx !== undefined && nx !== null) {
+      pl.hero.x += (nx - pl.hero.x) * Math.min(1, dt * 10);
+      pl.hero.y += ((pl).__ny - pl.hero.y) * Math.min(1, dt * 10);
+    }
+  }
+  MPNET.inAcc += dt;
+  if (MPNET.inAcc >= 0.05) {
+    MPNET.inAcc = 0;
+    const ult = MPNET.pendUlt;
+    const act = MPNET.pendAct;
+    MPNET.pendUlt = false;
+    MPNET.pendAct = "";
+    mpSend({ t: "in", mx: Math.round(move.x * 100) / 100, my: Math.round(move.y * 100) / 100, dash: wantDash ? 1 : 0, ult: ult ? 1 : 0, act: act });
+  }
+}
+
+// guest chce ultimátum / akci (provede je hostitel)
+function mpGuestUlt(){
+  MPNET.pendUlt = true;
+}
+function mpGuestAct(act){
+  MPNET.pendAct = act;
+}
 function initGame(clsId = "archer", sandbox = false, meta= null, diff = 1, daily = false){
   const cls = CLASSES.find((c) => c.id === clsId) || CLASSES[0];
   // 🔄 v1.24: režim mapy z mety - 🏰 hrad (výchozí) nebo 🌾 klasika bez hradu.
@@ -2212,6 +3190,9 @@ function initGame(clsId = "archer", sandbox = false, meta= null, diff = 1, daily
     evolvedN: 0,
     towers4: 0,
     towerKindsArr: [],
+    mp: false,
+    mpRole: "off",
+    players: [],
   };
   for (let i = 0; i < 2160; i++) {
     g.stars.push({ x: Math.random() * ARENA_W, y: Math.random() * ARENA_H, r: 0.6 + Math.random() * 1.4 });
@@ -2254,6 +3235,37 @@ function initGame(clsId = "archer", sandbox = false, meta= null, diff = 1, daily
     }
     if (meta.ach) g.achToast = Object.keys(meta.ach);
   }
+  // 👥 v1.28: místní hráč = první záznam v seznamu hráčů. Objekty (hero/stats/weapons)
+  // aliasují g.*, takže všechen singleplayer kód běží beze změn; primitiva drží
+  // v synchronu mpSwapIn/mpSwapOut. Na guestovi se id přepíše na jeho slot ("go").
+  g.players = [
+    {
+      id: "h",
+      name: "",
+      cls: cls.id,
+      local: true,
+      ready: true,
+      hero: g.hero,
+      stats: g.stats,
+      weapons: g.weapons,
+      xp: g.xp,
+      level: g.level,
+      need: g.need,
+      pending: g.pending,
+      ultCd: g.ultCd,
+      revive: g.revive,
+      tKinds: g.tKinds,
+      allWeapons: g.allWeapons,
+      weaponBonus: g.weaponBonus,
+      alive: true,
+      respawnT: 0,
+      input: { mx: 0, my: 0, dash: false, ult: false, act: "" },
+      cards: null,
+      cratePending: false,
+      kills: 0,
+      seedBonus: g.seedBonus || 1,
+    },
+  ];
   return g;
 }
 
@@ -3018,7 +4030,8 @@ function killEnemy(g, e){
   if (e.elite === "boom" && !e.boss && !e.minib) {
     burst(g, e.x, e.y, 18, 25, 240);
     playSfx(g, "boom");
-    if (dist2(e.x, e.y, g.hero.x, g.hero.y) < 130 * 130 && g.hero.invuln <= 0) damageHero(g, Math.round(e.dmg * 0.8));
+    const boomH = mpNearHero(g, e.x, e.y) || g.hero;
+    if (dist2(e.x, e.y, boomH.x, boomH.y) < 130 * 130 && boomH.invuln <= 0) damageHero(g, Math.round(e.dmg * 0.8), boomH);
   }
   // 🫧 rozpuk: po smrti se rozpadne na tři menší kopie - ale už jen JEDNOU generaci
   // (děti i princové dostanou noSplit, ať se lavina nerozmnoží exponenciálně)
@@ -3079,7 +4092,7 @@ function killEnemy(g, e){
     }
     addText(g, e.x, e.y - 44, e.final ? "☠️ FINÁLNÍ BOSS PADL! 2× 📦" : "📦 BEDNA!", 48, e.final ? 24 : 20);
     for (let i = 0; i < (e.final ? 12 : 8); i++) {
-      spawnOrb(g, e.x + (Math.random() - 0.5) * 70, e.y + (Math.random() - 0.5) * 70, Math.round((3 + Math.floor(e.maxHp / 500)) * 1.25));
+      spawnOrb(g, e.x + (Math.random() - 0.5) * 70, e.y + (Math.random() - 0.5) * 70, Math.round((3 + Math.floor(e.maxHp / 500)) * 1.5625));
     }
     spawnOrb(g, e.x, e.y, 0, 1);
     // bossové občas upustí i bombu či magnet
@@ -3141,7 +4154,7 @@ function killEnemy(g, e){
     playSfx(g, "kill");
     addText(g, e.x, e.y - 40, "✨ MINI-BOSS!", 48, 18);
     for (let i = 0; i < 6; i++) {
-      spawnOrb(g, e.x + (Math.random() - 0.5) * 60, e.y + (Math.random() - 0.5) * 60, Math.round((2 + Math.floor(e.maxHp / 40)) * 1.25));
+      spawnOrb(g, e.x + (Math.random() - 0.5) * 60, e.y + (Math.random() - 0.5) * 60, Math.round((2 + Math.floor(e.maxHp / 40)) * 1.5625));
     }
     spawnOrb(g, e.x, e.y, 0, 1);
     // mini-boss občas upustí bombu či magnet
@@ -3188,7 +4201,7 @@ function killEnemy(g, e){
   }
   const drops = e.big ? 4 : 1 + (Math.random() < 0.5 ? 1 : 0);
   // 💡 silnější nepřítel = víc XP (POZOR: maxHp roste s časem, takže pozdější vlny vydělávají víc)
-  const orbXp = Math.round((1 + Math.floor(e.maxHp / 20)) * 1.25); // v1.23: +25 % XP
+  const orbXp = Math.round((1 + Math.floor(e.maxHp / 20)) * 1.5625); // v1.23: +25 % XP · v1.28: dalších +25 %
   for (let i = 0; i < drops; i++) {
     spawnOrb(g, e.x + (Math.random() - 0.5) * 24, e.y + (Math.random() - 0.5) * 24, orbXp);
   }
@@ -3204,8 +4217,13 @@ function killEnemy(g, e){
 }
 
 // poškození hrdiny se zbrojí, fénixem a smrtí
-function damageHero(g, dmg){
-  const h = g.hero;
+function damageHero(g, dmg, hh){
+  // 👥 v multiplayeru může rána zasáhnout i hrdinu spoluhráče: kontext se na něj
+  // přepne, projede stávající kód a pak se vrátí zpět (funguje i zanořeně)
+  const prevCur = MP_CUR;
+  const tgtPl = hh && hh !== g.hero ? mpFindPl(g, hh) : null;
+  if (tgtPl) mpSwapIn(g, tgtPl);
+  const h = hh || g.hero;
   // 🌙 v noci útočí nepřátelé o polovinu silněji
   const real = dmg * (g.night ? 1.5 : 1);
   // 🛡️ Železná disciplína (rytíř) - vestoj přes 0,25 s: rány přichází o 40 % slabší
@@ -3231,11 +4249,25 @@ function damageHero(g, dmg){
       burst(g, h.x, h.y, 16, 48, 180);
     } else {
       h.hp = 0;
-      g.over = true;
-      g.running = false;
-      g.shake = 16;
-      burst(g, h.x, h.y, 30, 140, 240);
+      const dpl = MP_CUR || mpFindPl(g, h);
+      if (g.mp && dpl) {
+        // 👥 v multiplayeru smrt neznamená konec - hráč se za 12 s probudí u brány
+        dpl.alive = false;
+        dpl.respawnT = 12;
+        addText(g, h.x, h.y - 40, `💀 ${dpl.name || "Hráč"} padl!`, 0, 18);
+        g.shake = 16;
+        burst(g, h.x, h.y, 30, 140, 240);
+      } else {
+        g.over = true;
+        g.running = false;
+        g.shake = 16;
+        burst(g, h.x, h.y, 30, 140, 240);
+      }
     }
+  }
+  if (tgtPl) {
+    mpSwapOut(g);
+    if (prevCur && prevCur !== tgtPl) mpSwapIn(g, prevCur);
   }
 }
 
@@ -3578,9 +4610,9 @@ function weaponLvl(g, id){
   return 0;
 }
 
-// 🎒 kolik zbraní smíš nést: 1 základní + extra sloty ze stromu dovedností (sandbox = neomezeně)
+// 🎒 kolik zbraní smíš nést: v1.28 základ 2 zbraně + extra sloty ze stromu dovedností (sandbox = neomezeně)
 function maxWeapons(g){
-  return g.sandbox ? 99 : 1 + (g.weaponBonus || 0);
+  return g.sandbox ? 99 : 2 + (g.weaponBonus || 0);
 }
 
 // zbraň lze vzít, jen když je nevlastněná (volný slot) nebo levelovaná (< 5)
@@ -3802,16 +4834,10 @@ function fireWeapon(g, w, tgt){
 }
 
 function updateGame(g, dt, move, wantDash){
-  const h = g.hero;
+  let h = g.hero;
   g.time += dt;
   g.gtime += dt;
   g.magT = Math.max(0, g.magT - dt);
-  h.invuln = Math.max(0, h.invuln - dt);
-  h.dashCd = Math.max(0, h.dashCd - dt);
-  // 🌿 regenerace ze stromu dovedností - pomalé doplňování HP každý snímek
-  if (g.stats.regen > 0) h.hp = Math.min(h.maxHp, h.hp + g.stats.regen * dt);
-  // ⏱ časovače nových systémů: ultimátum, combo
-  g.ultCd = Math.max(0, g.ultCd - dt);
   if (g.comboT > 0) {
     g.comboT -= dt;
     if (g.comboT <= 0) g.combo = 0;
@@ -3825,31 +4851,73 @@ function updateGame(g, dt, move, wantDash){
     playSfx(g, night ? "night" : "day");
     burst(g, h.x, h.y, night ? 20 : 14, night ? 270 : 45, 200);
   }
-  // ❄️🤢 statusy hrdiny - zpomalení od ledovce a jed od vosy
-  h.slowT = Math.max(0, h.slowT - dt);
-  h.invis = Math.max(0, h.invis - dt);
-  h.shieldT = Math.max(0, h.shieldT - dt);
-
   // 🏰 hrad: rány do hradeb se zahojí jen s Královským donjonem (regen), indikátor útoku
   g.castle.flash = Math.max(0, g.castle.flash - dt);
   g.castle.hitT = Math.max(0, g.castle.hitT - dt);
   if (g.castle.regen > 0 && g.castle.hp > 0) g.castle.hp = Math.min(g.castle.maxHp, g.castle.hp + g.castle.regen * dt);
-  if (h.poisT > 0) {
-    h.poisT = Math.max(0, h.poisT - dt);
-    h.hp -= 3.5 * dt;
-    if (Math.random() < dt * 1.2) addText(g, h.x + (Math.random() - 0.5) * 18, h.y - 16, "🤢", 100, 12);
-    if (h.hp <= 0) damageHero(g, 1);
-  }
+  // 👥 v1.28: každý hráč se hýbe, střílí a leveluje sám. Hosté řídí své hrdiny
+  // podle vstupů poslaných po síti; místní hráč používá klávesnici/joystick.
+  for (const pl of g.players) {
+    if (!pl.ready) continue;
+    if (!pl.alive) {
+      // 💀 padlý hráč se za 12 s probudí u brány (klasika: uprostřed louky)
+      if (pl.respawnT > 0) {
+        pl.respawnT -= dt;
+        if (pl.respawnT <= 0) {
+          pl.alive = true;
+          pl.hero.hp = pl.hero.maxHp;
+          pl.hero.x = g.classic ? ARENA_W / 2 : CASTLE_FRONT - 70;
+          pl.hero.y = ARENA_H / 2;
+          pl.hero.invuln = 2.5;
+          if (pl.local) addText(g, pl.hero.x, pl.hero.y - 60, "✨ OŽIVEN!", 130, 18);
+        }
+      }
+      continue;
+    }
+    mpSwapIn(g, pl);
+    h = g.hero;
+    const mv = pl.local ? move : { x: pl.input.mx, y: pl.input.my };
+    const wd = pl.local ? wantDash : pl.input.dash;
+    // hostova ulta a tlačítka (věž/past/oprava/druh věže) vykoná hostitel
+    if (!pl.local) {
+      if (pl.input.ult) {
+        pl.input.ult = false;
+        castUlt(g);
+      }
+      if (pl.input.act) {
+        const act = pl.input.act;
+        pl.input.act = "";
+        if (act === "trap") trapAct(g);
+        else if (act === "repair") repairCastle(g);
+        else if (act === "tower") towerAct(g);
+        else if (act === "twkind") cycleTowerSel(g);
+      }
+    }
+    // ⏱ časovače hrdiny: invuln, dash, regenerace ze stromu, ultimátum
+    h.invuln = Math.max(0, h.invuln - dt);
+    h.dashCd = Math.max(0, h.dashCd - dt);
+    if (g.stats.regen > 0) h.hp = Math.min(h.maxHp, h.hp + g.stats.regen * dt);
+    g.ultCd = Math.max(0, g.ultCd - dt);
+    // ❄️🤢 statusy hrdiny - zpomalení od ledovce a jed od vosy
+    h.slowT = Math.max(0, h.slowT - dt);
+    h.invis = Math.max(0, h.invis - dt);
+    h.shieldT = Math.max(0, h.shieldT - dt);
+    if (h.poisT > 0) {
+      h.poisT = Math.max(0, h.poisT - dt);
+      h.hp -= 3.5 * dt;
+      if (Math.random() < dt * 1.2) addText(g, h.x + (Math.random() - 0.5) * 18, h.y - 16, "🤢", 100, 12);
+      if (h.hp <= 0) damageHero(g, 1);
+    }
 
   // pohyb / dash
-  const mlen = Math.sqrt(move.x * move.x + move.y * move.y);
+  const mlen = Math.sqrt(mv.x * mv.x + mv.y * mv.y);
   if (mlen > 0.01) {
-    h.angle = Math.atan2(move.y, move.x);
-    h.dashDir = { x: move.x / mlen, y: move.y / mlen };
+    h.angle = Math.atan2(mv.y, mv.x);
+    h.dashDir = { x: mv.x / mlen, y: mv.y / mlen };
   }
   // 🛡️ Železná disciplína (rytíř) - vestoj se počítá jako pevný postoj
   h.stillT = mlen > 0.01 || h.dashT > 0 ? 0 : h.stillT + dt;
-  if (wantDash && h.dashCd <= 0 && h.dashT <= 0) {
+  if (wd && h.dashCd <= 0 && h.dashT <= 0) {
     h.dashT = HERO.dashDur;
     h.dashCd = HERO.dashCd * g.stats.dashMul;
     // 🌫️ Stínový úhyb (ninja) - po úhybu zůstaneš půl vteřiny v kouřovém stínu
@@ -3870,8 +4938,8 @@ function updateGame(g, dt, move, wantDash){
   } else {
     // 🐢 rytíř se vztyčeným štítem se valí jen poloviční rychlostí (dash zůstává plný)
     const sp = HERO.speed * (1 + g.stats.speedMul) * (h.slowT > 0 ? 0.55 : 1) * (h.shieldT > 0 ? 0.5 : 1);
-    vx = move.x * sp;
-    vy = move.y * sp;
+    vx = mv.x * sp;
+    vy = mv.y * sp;
   }
   h.x = Math.max(20, Math.min(ARENA_W - 20, h.x + vx * dt));
   h.y = Math.max(MEADOW_TOP, Math.min(MEADOW_BOT, h.y + vy * dt)); // 🌳 v1.20: jen po louce
@@ -3941,6 +5009,24 @@ function updateGame(g, dt, move, wantDash){
       fireWeapon(g, w, target);
     }
   }
+
+  // levely (👥 per hráč - každý sbírá vlastní XP z orbů, které načechrá)
+  while (g.xp >= g.need) {
+    g.xp -= g.need;
+    g.level += 1;
+    g.need = xpNeed(g.level);
+    g.pending += 1;
+    // 🌟 level-up záblesk - zlatý gejzír, vlna světla a doušek adrenalinu
+    burst(g, h.x, h.y, 22, 48, 230);
+    shock(g, h.x, h.y, 180, 48, 0.55, 8, 0.22);
+    addText(g, h.x, h.y - 44, "⭐ LEVEL UP!", 90, 19);
+    playSfx(g, "levelup");
+    g.shake = Math.max(g.shake, 2);
+  }
+
+  mpSwapOut(g);
+  }
+  h = g.hero;
 
   // ⚙️ turetky inženýra - každý druh střílí jinak, normální upgrady (kadence/crit/multishot/průraznost) fungují i na ně
   for (const tu of g.turrets) {
@@ -4284,8 +5370,9 @@ function updateGame(g, dt, move, wantDash){
     }
     // 🛡️ imunita bosse mezi fázemi
     if (e.immT && e.immT > 0) e.immT -= dt;
-    const dx = h.x - e.x;
-    const dy = h.y - e.y;
+    const th = mpNearHero(g, e.x, e.y) || h;
+    const dx = th.x - e.x;
+    const dy = th.y - e.y;
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
     // déšť nepřátel zdržuje, pakt sběratele a noční tempo je zrychlují, korunka "swift" dvojnásobně
     let sp = e.speed * (e.slow > 0 ? 0.45 : 1) * (g.night ? 1.6 : 1) * g.enemySpdMul * (g.weather === "rain" ? 0.85 : 1) * (e.elite === "swift" ? 1.5 : 1);
@@ -4530,8 +5617,8 @@ function updateGame(g, dt, move, wantDash){
         if (e.kind === 5) {
           e.shootCd = 0.28 * (e.final ? 0.75 : 1) * phMul; // v1.13.x: o 50 % rychleji než v1.13 (×5→×7,5 původní)
           for (let k = 0; k < (e.final ? 5 : 3); k++) {
-            const tx = h.x + (Math.random() - 0.5) * 150;
-            const ty = h.y + (Math.random() - 0.5) * 150;
+            const tx = th.x + (Math.random() - 0.5) * 150;
+            const ty = th.y + (Math.random() - 0.5) * 150;
             g.telegraphs.push({ x: tx, y: ty, r: 46, t: 0, dur: 0.7, dmg: e.dmg * 0.7 });
           }
           // arcišaman navíc vystřelí koule do tří stran
@@ -4543,16 +5630,16 @@ function updateGame(g, dt, move, wantDash){
           // král duchů - rychlé drobné zóny
           e.shootCd = 0.23 * (e.final ? 0.75 : 1) * phMul; // v1.13.x: o 50 % rychleji než v1.13
           for (let k = 0; k < (e.final ? 7 : 4); k++) {
-            const tx = h.x + (Math.random() - 0.5) * 170;
-            const ty = h.y + (Math.random() - 0.5) * 170;
+            const tx = th.x + (Math.random() - 0.5) * 170;
+            const ty = th.y + (Math.random() - 0.5) * 170;
             g.telegraphs.push({ x: tx, y: ty, r: 40, t: 0, dur: 0.6, dmg: e.dmg * 0.7 });
           }
         } else if (e.kind === 7) {
           // kanón obr - obří zóny, ale pomaleji
           e.shootCd = 0.37 * (e.final ? 0.75 : 1) * phMul; // v1.13.x: o 50 % rychleji než v1.13
           for (let k = 0; k < (e.final ? 4 : 2); k++) {
-            const tx = h.x + (Math.random() - 0.5) * 120;
-            const ty = h.y + (Math.random() - 0.5) * 120;
+            const tx = th.x + (Math.random() - 0.5) * 120;
+            const ty = th.y + (Math.random() - 0.5) * 120;
             g.telegraphs.push({ x: tx, y: ty, r: 92, t: 0, dur: 0.95, dmg: e.dmg * 0.7 });
           }
         } else if (e.kind === 8) {
@@ -4560,16 +5647,16 @@ function updateGame(g, dt, move, wantDash){
           e.shootCd = 0.32 * (e.final ? 0.75 : 1) * phMul; // v1.13.x: o 50 % rychleji než v1.13
           const n = (e.final ? 4 : 2) + (Math.random() < 0.5 ? 1 : 0);
           for (let k = 0; k < n; k++) {
-            const tx = h.x + (Math.random() - 0.5) * 150;
-            const ty = h.y + (Math.random() - 0.5) * 150;
+            const tx = th.x + (Math.random() - 0.5) * 150;
+            const ty = th.y + (Math.random() - 0.5) * 150;
             g.telegraphs.push({ x: tx, y: ty, r: 55, t: 0, dur: 0.75, dmg: e.dmg * 0.7 });
           }
         } else {
           e.shootCd = 0.35 * (e.final ? 0.75 : 1) * phMul; // v1.13.x: o 50 % rychleji než v1.13
           const n = (e.final ? 4 : 2) + (Math.random() < 0.4 ? 1 : 0);
           for (let k = 0; k < n; k++) {
-            const tx = h.x + (Math.random() - 0.5) * 140;
-            const ty = h.y + (Math.random() - 0.5) * 140;
+            const tx = th.x + (Math.random() - 0.5) * 140;
+            const ty = th.y + (Math.random() - 0.5) * 140;
             g.telegraphs.push({ x: tx, y: ty, r: 60, t: 0, dur: 0.8, dmg: e.dmg * 0.7 });
           }
         }
@@ -4618,7 +5705,7 @@ function updateGame(g, dt, move, wantDash){
       e.shootCd -= dt;
       if (e.shootCd <= 0 && d < 520) {
         e.shootCd = 1.7;
-        const ba2 = Math.atan2(h.y - e.y, h.x - e.x);
+        const ba2 = Math.atan2(th.y - e.y, th.x - e.x);
         for (let s2 = -1; s2 <= 1; s2++) {
           g.eBolts.push({ x: e.x, y: e.y, vx: Math.cos(ba2 + s2 * 0.16) * 300, vy: Math.sin(ba2 + s2 * 0.16) * 300, life: 4, dmg: e.dmg });
         }
@@ -4638,7 +5725,7 @@ function updateGame(g, dt, move, wantDash){
         g.shake = Math.max(g.shake, 5);
         burst(g, e.x, e.y, 16, e.hue, 200);
         addText(g, e.x, e.y - e.r - 12, "💢", 70, 17);
-        if (d < 150 && h.invuln <= 0) damageHero(g, Math.round(e.dmg * 0.7));
+        if (d < 150 && th.invuln <= 0) damageHero(g, Math.round(e.dmg * 0.7), th);
       }
     }
     // 👻 duch: fáze - prolnul skrze hrdinu i střely
@@ -4658,7 +5745,7 @@ function updateGame(g, dt, move, wantDash){
       e.shootCd -= dt;
       if (e.shootCd <= 0 && d < 520) {
         e.shootCd = 4;
-        const ra = Math.atan2(h.y - e.y, h.x - e.x);
+        const ra = Math.atan2(th.y - e.y, th.x - e.x);
         g.eBolts.push({ x: e.x, y: e.y, vx: Math.cos(ra) * 240, vy: Math.sin(ra) * 240, life: 4, dmg: Math.round(e.dmg * 0.6) });
         burst(g, e.x, e.y, 7, e.hue, 130);
         addText(g, e.x, e.y - e.r - 12, "🪨", 60, 15);
@@ -4672,8 +5759,8 @@ function updateGame(g, dt, move, wantDash){
         burst(g, e.x, e.y, 9, 300, 150);
         const ta = Math.random() * Math.PI * 2;
         const td = 130 + Math.random() * 70;
-        e.x = Math.max(e.r, Math.min(ARENA_W - e.r, h.x + Math.cos(ta) * td));
-        e.y = Math.max(e.r, Math.min(ARENA_H - e.r, h.y + Math.sin(ta) * td));
+        e.x = Math.max(e.r, Math.min(ARENA_W - e.r, th.x + Math.cos(ta) * td));
+        e.y = Math.max(e.r, Math.min(ARENA_H - e.r, th.y + Math.sin(ta) * td));
         burst(g, e.x, e.y, 9, 300, 150);
         addText(g, e.x, e.y - e.r - 10, "✨", 60, 15);
       }
@@ -4694,7 +5781,7 @@ function updateGame(g, dt, move, wantDash){
       if (e.shootCd <= 0 && d < 620) {
         e.shootCd = 3.2;
         // 💣 zóna dopadu: rudá → zežloutne těsně před výbuchem, dmg = polovina max HP
-        g.telegraphs.push({ x: h.x + (Math.random() - 0.5) * 40, y: h.y + (Math.random() - 0.5) * 40, r: 58, t: 0, dur: 1.1, dmg: h.maxHp * 0.5, dyn: true });
+        g.telegraphs.push({ x: th.x + (Math.random() - 0.5) * 40, y: th.y + (Math.random() - 0.5) * 40, r: 58, t: 0, dur: 1.1, dmg: th.maxHp * 0.5, dyn: true });
         addText(g, e.x, e.y - e.r - 10, "💣", 20, 15);
       }
     }
@@ -4806,8 +5893,8 @@ function updateGame(g, dt, move, wantDash){
     const rr = e.r + 13;
     const phased6 = e.kind === 6 && !e.boss && e.lungeT > 0;
     const subbed13 = (e.subT ?? 0) > 0;
-    if (!phased6 && !subbed13 && dist2(e.x, e.y, h.x, h.y) < rr * rr && h.invuln <= 0) {
-      damageHero(g, e.dmg);
+    if (!phased6 && !subbed13 && dist2(e.x, e.y, th.x, th.y) < rr * rr && th.invuln <= 0) {
+      damageHero(g, e.dmg, th);
       // 🩸 netopýr-upír: při kousnutí se napije a vzpamatuje se
       if (e.kind === 1 && !e.dead) {
         e.hp = Math.min(e.maxHp, e.hp + 6);
@@ -4816,8 +5903,8 @@ function updateGame(g, dt, move, wantDash){
       }
       // 🐝 vosa: žihadlo otráví - jed tická pár sekund
       if (e.kind === 12) {
-        h.poisT = 3;
-        addText(g, h.x, h.y - 34, "🤢 OTRAVEN!", 100, 14);
+        th.poisT = 3;
+        addText(g, th.x, th.y - 34, "🤢 OTRAVEN!", 100, 14);
       }
     }
     // ⚙️ nepřátelé ničí turetky dotykem (v noci dvakrát rychleji)
@@ -4861,8 +5948,13 @@ function updateGame(g, dt, move, wantDash){
           }
         });
       } else {
-        if (h.invuln <= 0 && dist2(h.x, h.y, tl.x, tl.y) < (tl.r + 13) * (tl.r + 13)) {
-          damageHero(g, tl.dmg);
+        for (const pl of g.players) {
+          if (!pl.ready || !pl.alive) continue;
+          mpSwapIn(g, pl);
+          if (g.hero.invuln <= 0 && dist2(g.hero.x, g.hero.y, tl.x, tl.y) < (tl.r + 13) * (tl.r + 13)) {
+            damageHero(g, tl.dmg);
+          }
+          mpSwapOut(g);
         }
         // ⚙️ výbuch zóny rozstřílí i turetky v dosahu
         for (const tu of g.turrets) {
@@ -4899,9 +5991,10 @@ function updateGame(g, dt, move, wantDash){
     }
     // lehce naváděný projektil - pomalé přitáčení k hrdinovi (uhýbat jde)
     if (b.home) {
-      const hd = Math.hypot(h.x - b.x, h.y - b.y) || 1;
+      const bh = mpNearHero(g, b.x, b.y) || h;
+      const hd = Math.hypot(bh.x - b.x, bh.y - b.y) || 1;
       const sp = Math.hypot(b.vx, b.vy) || 1;
-      const tA = Math.atan2(h.y - b.y, h.x - b.x);
+      const tA = Math.atan2(bh.y - b.y, bh.x - b.x);
       const cA = Math.atan2(b.vy, b.vx);
       let dA = tA - cA;
       while (dA > Math.PI) dA -= Math.PI * 2;
@@ -4915,16 +6008,24 @@ function updateGame(g, dt, move, wantDash){
     b.y += b.vy * dt;
     b.life -= dt;
     let remove = b.life <= 0 || b.x < 0 || b.x > ARENA_W || b.y < 0 || b.y > ARENA_H;
-    if (!remove && h.invuln <= 0 && dist2(b.x, b.y, h.x, h.y) < 17 * 17) {
-      damageHero(g, b.dmg);
-      // ❄️ mrazivá koule ledovce - hrdinu na chvíli zpomalí
-      if (b.slow) {
-        h.slowT = Math.max(h.slowT, 2.4);
-        burst(g, b.x, b.y, 8, 195, 130);
-        addText(g, h.x, h.y - 34, "❄️ ZPOMALEN!", 195, 14);
+    if (!remove) {
+      for (const pl of g.players) {
+        if (!pl.ready || !pl.alive) continue;
+        mpSwapIn(g, pl);
+        if (g.hero.invuln <= 0 && dist2(b.x, b.y, g.hero.x, g.hero.y) < 17 * 17) {
+          damageHero(g, b.dmg);
+          // ❄️ mrazivá koule ledovce - hrdinu na chvíli zpomalí
+          if (b.slow) {
+            g.hero.slowT = Math.max(g.hero.slowT, 2.4);
+            burst(g, b.x, b.y, 8, 195, 130);
+            addText(g, g.hero.x, g.hero.y - 34, "❄️ ZPOMALEN!", 195, 14);
+          }
+          burst(g, b.x, b.y, 8, 195, 150);
+          remove = true;
+        }
+        mpSwapOut(g);
+        if (remove) break;
       }
-      burst(g, b.x, b.y, 8, 195, 150);
-      remove = true;
     }
     // 🏰 koule, které přeletí hrdinu, naráz do hradby (🌾 v klasice jen zmizí na okraji mapy)
     if (!remove && b.x + 10 > CASTLE_FRONT) {
@@ -4993,14 +6094,17 @@ function updateGame(g, dt, move, wantDash){
     }
   }
 
-  // orby: magnet + sběr
-  const magnetR = HERO.magnet * (1 + g.stats.magnetMul);
-  const m2 = magnetR * magnetR;
-  const magAll = g.magT > 0;
+  // orby: magnet + sběr (👥 v multiplayeru každou kouli přitahuje a sbírá nejbližší živý hrdina)
   for (let i = g.orbs.length - 1; i >= 0; i--) {
     const o = g.orbs[i];
-    const dx = h.x - o.x;
-    const dy = h.y - o.y;
+    const oh = mpNearHero(g, o.x, o.y) || h;
+    const oPl = oh !== h ? mpFindPl(g, oh) : null;
+    if (oPl) mpSwapIn(g, oPl);
+    const magnetR = HERO.magnet * (1 + g.stats.magnetMul);
+    const m2 = magnetR * magnetR;
+    const magAll = g.magT > 0;
+    const dx = oh.x - o.x;
+    const dy = oh.y - o.y;
     const d2 = dx * dx + dy * dy;
     if (magAll || d2 < m2) {
       const d = Math.sqrt(d2) || 1;
@@ -5016,8 +6120,8 @@ function updateGame(g, dt, move, wantDash){
     if (d2 < takeR * takeR) {
       if (o.pk === 1) {
         // ❤️ srdíčko
-        h.hp = Math.min(h.maxHp, h.hp + 35);
-        addText(g, h.x, h.y - 26, "+35 HP", 130, 16);
+        oh.hp = Math.min(oh.maxHp, oh.hp + 35);
+        addText(g, oh.x, oh.y - 26, "+35 HP", 130, 16);
         burst(g, o.x, o.y, 6, 130, 90);
         playSfx(g, "ding");
       } else if (o.pk === 2) {
@@ -5026,14 +6130,14 @@ function updateGame(g, dt, move, wantDash){
         const bdmg = 50 + g.level * 8;
         g.shake = Math.max(g.shake, 12);
         playSfx(g, "boom");
-        burst(g, h.x, h.y, 20, 25, 280);
-        burst(g, h.x, h.y, 12, 48, 220);
+        burst(g, oh.x, oh.y, 20, 25, 280);
+        burst(g, oh.x, oh.y, 12, 48, 220);
         // okruh ohně kolem hrdiny vymezuje celý dosah výbuchu
         for (let p = 0; p < 36; p++) {
           const pa = (p / 36) * Math.PI * 2;
           g.particles.push({
-            x: h.x + Math.cos(pa) * (br - 8),
-            y: h.y + Math.sin(pa) * (br - 8),
+            x: oh.x + Math.cos(pa) * (br - 8),
+            y: oh.y + Math.sin(pa) * (br - 8),
             vx: Math.cos(pa) * 140,
             vy: Math.sin(pa) * 140,
             life: 0.55,
@@ -5042,15 +6146,15 @@ function updateGame(g, dt, move, wantDash){
             hue: 25,
           });
         }
-        addText(g, h.x, h.y - 28, "💣 BUM!", 25, 18);
+        addText(g, oh.x, oh.y - 28, "💣 BUM!", 25, 18);
         // 💥 mohutná dvojitá rázová vlna výbuchu
-        shock(g, h.x, h.y, br + 40, 25, 0.6, 12, 0.3);
-        shock(g, h.x, h.y, br * 0.55, 40, 0.45, 7, 0.2);
+        shock(g, oh.x, oh.y, br + 40, 25, 0.6, 12, 0.3);
+        shock(g, oh.x, oh.y, br * 0.55, 40, 0.45, 7, 0.2);
         // 🕸️ výbuch zasáhne jen nepřátele v dosahu (mřížka místo celé mapy)
-        gridEach(h.x, h.y, br + 100, (e) => {
+        gridEach(oh.x, oh.y, br + 100, (e) => {
           if (e.dead) return;
           if (e.immT && e.immT > 0) return;
-          const dd = dist2(e.x, e.y, h.x, h.y);
+          const dd = dist2(e.x, e.y, oh.x, oh.y);
           if (dd < br * br) {
             e.hp -= bdmg * (1 - Math.sqrt(dd) / (br * 1.4));
             e.flash = 0.09;
@@ -5060,11 +6164,11 @@ function updateGame(g, dt, move, wantDash){
       } else if (o.pk === 3) {
         // 🧲 magnet - vysaje všechny koule z celé mapy
         g.magT = 2.2;
-        addText(g, h.x, h.y - 28, "🧲 MAGNET!", 210, 18);
-        burst(g, h.x, h.y, 14, 210, 160);
+        addText(g, oh.x, oh.y - 28, "🧲 MAGNET!", 210, 18);
+        burst(g, oh.x, oh.y, 14, 210, 160);
         playSfx(g, "magnet");
         // modrá pulzující vlna přitahuje koule k hrdinovi
-        shock(g, h.x, h.y, 420, 210, 0.7, 6, 0.1);
+        shock(g, oh.x, oh.y, 420, 210, 0.7, 6, 0.1);
       } else {
         // 🔥 XP s combo bonusem
         g.xp += o.xp * g.xpMul * comboXpMul(g) * (g.bloodMoon ? 2 : 1);
@@ -5073,6 +6177,7 @@ function updateGame(g, dt, move, wantDash){
       }
       g.orbs.splice(i, 1);
     }
+    if (oPl) mpSwapOut(g);
   }
 
   // endgame: nepřátelé na mapě sílí - +2 % životů i rychlosti každých 14 s
@@ -5131,14 +6236,15 @@ function updateGame(g, dt, move, wantDash){
     spawnMini(g);
   }
 
-  // bedny z bosse: přitahují se a sbírají
+  // bedny z bosse: přitahují se a sbírají (👥 sebere je nejbližší živý hrdina)
   const crateMagR = HERO.magnet * (1 + g.stats.magnetMul);
   const cmr2 = crateMagR * crateMagR;
   for (let i = g.crates.length - 1; i >= 0; i--) {
     const c = g.crates[i];
     c.t += dt;
-    const cdx = h.x - c.x;
-    const cdy = h.y - c.y;
+    const ch = mpNearHero(g, c.x, c.y) || h;
+    const cdx = ch.x - c.x;
+    const cdy = ch.y - c.y;
     const cd2 = cdx * cdx + cdy * cdy;
     if (cd2 < cmr2 && cd2 > 1) {
       const cd = Math.sqrt(cd2);
@@ -5147,26 +6253,15 @@ function updateGame(g, dt, move, wantDash){
     }
     if (cd2 < 26 * 26) {
       g.crates.splice(i, 1);
-      g.crateOpen = true;
+      // 👥 bednu otevře ten, kdo ji sebral - hostovi pošle karty hostitel po síti
+      const cPl = ch !== h ? mpFindPl(g, ch) : null;
+      if (cPl) cPl.cratePending = true;
+      else g.crateOpen = true;
       playSfx(g, "crate");
       burst(g, c.x, c.y, 16, 48, 190);
       shock(g, c.x, c.y, 140, 48, 0.45, 6, 0.18);
       addText(g, c.x, c.y - 30, "📦 +5 upgradů!", 48, 17);
     }
-  }
-
-  // levely
-  while (g.xp >= g.need) {
-    g.xp -= g.need;
-    g.level += 1;
-    g.need = xpNeed(g.level);
-    g.pending += 1;
-    // 🌟 level-up záblesk - zlatý gejzír, vlna světla a doušek adrenalinu
-    burst(g, h.x, h.y, 22, 48, 230);
-    shock(g, h.x, h.y, 180, 48, 0.55, 8, 0.22);
-    addText(g, h.x, h.y - 44, "⭐ LEVEL UP!", 90, 19);
-    playSfx(g, "levelup");
-    g.shake = Math.max(g.shake, 2);
   }
 
   // 🪤 v1.27 pasti - netvor šlápne a vybouchne (AoE + zpomalení), vydrží 45 s
@@ -5282,14 +6377,19 @@ function updateGame(g, dt, move, wantDash){
     g.windT -= dt;
     if (g.windT <= 0) {
       g.windT = 1.3;
-      const bx = Math.max(30, Math.min(ARENA_W - 30, h.x + (Math.random() - 0.5) * 560));
-      const by = Math.max(30, Math.min(ARENA_H - 30, h.y + (Math.random() - 0.5) * 560));
+      const mh = mpAnyHero(g) || h;
+      const bx = Math.max(30, Math.min(ARENA_W - 30, mh.x + (Math.random() - 0.5) * 560));
+      const by = Math.max(30, Math.min(ARENA_H - 30, mh.y + (Math.random() - 0.5) * 560));
       g.telegraphs.push({ x: bx, y: by, r: 36, t: 0, dur: 0.7, dmg: Math.round(12 + g.time * 0.02) });
       burst(g, bx, by, 5, 280, 160);
     }
   }
 
-
+  // 👥 v multiplayeru klasika končí, až padnou všichni hráči najednou
+  if (g.mp && g.classic && g.running && g.players.length > 1 && g.players.every((p) => !p.ready || !p.alive)) {
+    g.over = true;
+    g.running = false;
+  }
 }
 
 function updateFx(g, dt){
@@ -10194,6 +11294,19 @@ function render(ctx, g, joy){
     ctx.restore();
   }
 
+  // 👥 spoluhráči - nakreslí se se svou classou a se jménem nad hlavou
+  for (const pl of g.players) {
+    if (pl.local || !pl.ready || !pl.alive) continue;
+    mpSwapIn(g, pl);
+    drawHero(ctx, g);
+    mpSwapOut(g);
+    ctx.font = "bold 13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.fillText((pl.name || "Hráč").slice(0, 12), pl.hero.x + 1, pl.hero.y - 47);
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillText((pl.name || "Hráč").slice(0, 12), pl.hero.x, pl.hero.y - 48);
+  }
   // hrdina
   drawHero(ctx, g);
 
@@ -10644,6 +11757,14 @@ function render(ctx, g, joy){
   for (const tu of g.turrets) {
     ctx.fillRect(mx + tu.x * kx - 1.5, my + tu.y * ky - 1.5, 3, 3);
   }
+  // 👥 spoluhráči na minimapě (žlutí živí, šedí padlí)
+  for (const pl of g.players) {
+    if (pl.local || !pl.ready) continue;
+    ctx.fillStyle = pl.alive ? "#fbbf24" : "#666";
+    ctx.beginPath();
+    ctx.arc(mx + pl.hero.x * kx, my + pl.hero.y * ky, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.fillStyle = "#34d399";
   ctx.beginPath();
   ctx.arc(mx + h.x * kx, my + h.y * ky, 3.5, 0, Math.PI * 2);
@@ -10805,6 +11926,7 @@ function LoukaTisicePriser() {
     cmax: 900,
     classic: false,
     coins: 0,
+    dead: 0,
     twLabel: "",
     twKind: "",
     dash: 0,
@@ -10862,6 +11984,11 @@ function LoukaTisicePriser() {
   const [sbx, setSbx] = useState(null);
   const [sbxMsg, setSbxMsg] = useState("");
   const [meta, setMeta] = useState(() => loadMeta());
+  // 👥 MULTIPLAYER: UI místnosti, kód pro připojení a callback herních zpráv
+  const [mpUiState, setMpUi] = useState({ role: "off", code: "", status: "", players: [] });
+  const [mpJoinCode, setMpJoinCode] = useState("");
+  const [mpCopied, setMpCopied] = useState(false);
+  const mpGameCbRef = useRef((m) => {});
   const [shop, setShop] = useState(false);
   // ⚖️ obtížnost, 🐾 mazlíček, 📅 denní výzva, 💰 otevřený obchod
   const [diffSel, setDiffSel] = useState(1);
@@ -10931,6 +12058,8 @@ function LoukaTisicePriser() {
     const g = gameRef.current;
     playSfx(g, "click");
     u.apply(g);
+    // 👥 host aplikuje kartu lokálně (ať změnu vidí hned) a potvrdí ji hostiteli
+    if (MPNET.role === "guest") mpSend({ t: "upgk", id: u.id });
     g.pending -= 1;
     if (g.pending > 0) {
       setUpgrades(pickUpgrades(g));
@@ -10947,6 +12076,50 @@ function LoukaTisicePriser() {
     setCrate(null);
     g.paused = false;
   };
+
+  // 👥 MULTIPLAYER: přepojení síťových zpráv do React stavu
+  const mpNetToCards = (list)=> {
+    const g = gameRef.current;
+    return (list || []).map((c) => {
+      const base = UPGRADE_POOL.find((u) => u.id === c.id);
+      if (!base) return { id: c.id, emoji: c.emoji || "❓", name: c.name || "?", desc: c.desc || "", rarity: 0, apply: () => {} };
+      if (c.id.startsWith("w_")) return describeWeapon(g, c.id.slice(2), base);
+      return base;
+    });
+  };
+  const mpOnGameMsg = (m) => {
+    if (m.t === "go") {
+      // 🚀 hostitel spustil run - host si postaví zrcadlovou kopii světa
+      const g0 = initGame(m.cls || clsSel, false, { ...meta, classic: !!m.classic }, m.diff || 1);
+      g0.mp = true;
+      g0.mpRole = "guest";
+      g0.players[0].id = MPNET.mySlot || "h";
+      g0.players[0].name = meta.lastName || "Hráč";
+      g0.running = true;
+      gameRef.current = g0;
+      joyRef.current = { id: null, active: false, ax: 0, ay: 0, x: 0, y: 0 };
+      setOver(null);
+      setUpgrades(null);
+      setCrate(null);
+      setSbx(null);
+      setNewAch([]);
+      setConfirmQuit(false);
+      setStarted(true);
+      addText(g0, g0.hero.x, g0.hero.y - 60, "👥 Multiplayer — přežijte spolu!", 130, 18);
+    } else if (m.t === "upg") {
+      const g = gameRef.current;
+      if (g) g.paused = true;
+      setUpgrades(mpNetToCards(m.cards));
+    }
+  };
+  mpGameCbRef.current = mpOnGameMsg;
+  useEffect(() => {
+    MPNET.getGame = () => gameRef.current;
+    MPNET.onUi = (u) => setMpUi(u);
+    MPNET.onGame = (m) => mpGameCbRef.current(m);
+    MPNET.pickUpgrades = (g) => pickUpgrades(g);
+    MPNET.pickCrate = (g) => pickCrateUpgrades(g);
+  }, []);
 
 
   // ⚙️ nastavení zvuku / třesení / čísel poškození - perzistuje se do mety
@@ -11149,11 +12322,31 @@ function LoukaTisicePriser() {
   };
 
   const startRun = () => {
+    // 👥 v multiplayeru bez sandboxu a denní výzvy (hostitel by je nesdílel)
+    const mpHost = MPNET.role === "host";
+    const daily = dailyRun && !mpHost;
+    const sbx = sandboxSel && !mpHost;
     // 📅 denní výzva - obtížnost vylosovaná podle data (celý den stejná pro všechny)
-    const dd = dailyRun ? (new Date().getDate() + new Date().getMonth()) % 3 : diffSel;
-    const g0 = initGame(clsSel, sandboxSel, meta, dd, dailyRun);
+    const dd = daily ? (new Date().getDate() + new Date().getMonth()) % 3 : diffSel;
+    const g0 = initGame(clsSel, sbx, meta, dd, daily);
     gameRef.current = g0;
     gameRef.current.running = true;
+    if (mpHost) {
+      // 🚀 hostitel spustí run pro sebe i všechny připojené spoluhráče
+      g0.mp = true;
+      g0.mpRole = "host";
+      g0.players[0].name = meta.lastName || "Hostitel";
+      MPNET.started = true;
+      for (const sig in MPNET.guests) {
+        const gu = MPNET.guests[sig];
+        const ch = MPNET.chans[gu.slot];
+        if (ch && ch.readyState === "open") {
+          mpAddGuest(g0, gu.slot, { name: gu.name, cls: gu.cls, load: gu.load });
+          const npl = g0.players[g0.players.length - 1];
+          mpSendTo(npl, { t: "go", classic: g0.classic, diff: dd, cls: gu.cls });
+        }
+      }
+    }
     joyRef.current = { id: null, active: false, ax: 0, ay: 0, x: 0, y: 0 };
     setOver(null);
     setUpgrades(null);
@@ -11163,15 +12356,15 @@ function LoukaTisicePriser() {
     setConfirmQuit(false);
     setStarted(true);
     // 📣 hlásatel - úvodní pokřik nového runu
-    const intro = dailyRun
+    const intro = daily
       ? "📅 DENNÍ VÝZVA! Dnešní louka je zlá…"
-      : sandboxSel
+      : sbx
         ? "🧪 Sandbox — jen si hraj!"
         : g0.classic
           ? "🌾 Louka příšer — původní louka bez hradu!"
           : "🌾 Louka příšer — přežij ten dlouhý den!";
     addText(g0, g0.hero.x, g0.hero.y - 60, intro, 120, 18);
-    if (dailyRun) addText(g0, g0.hero.x, g0.hero.y - 84, `🎭 ${CLASSES.find((c) => c.id === clsSel)?.name ?? "?"} · ${(DIFFS[dd] || DIFFS[1]).name}`, 200, 13);
+    if (daily) addText(g0, g0.hero.x, g0.hero.y - 84, `🎭 ${CLASSES.find((c) => c.id === clsSel)?.name ?? "?"} · ${(DIFFS[dd] || DIFFS[1]).name}`, 200, 13);
   };
 
   // 🌍 online žebříček - při otevření tabu stáhneme globální top ze serveru;
@@ -11292,8 +12485,15 @@ function LoukaTisicePriser() {
       // ⏸ hit-stop - na zabití bosse / ult svět na zlomek vteřiny ztuhne (render běží dál)
       if (g.hitStop > 0) {
         g.hitStop -= dt;
-      } else if (!blocked) {
+      } else if (!blocked && MPNET.role !== "guest") {
         updateGame(g, dt, move, wantDash);
+      }
+      // 👥 host predikuje vlastní pohyb a posílá vstupy; hostitel rozesílá snímky světa
+      if (MPNET.role === "guest" && !g.over) {
+        mpGuestTick(g, dt, move, wantDash);
+      }
+      if (MPNET.role === "host" && g.mp) {
+        mpHostTick(g, dt);
       }
       // 🏆 zlatý záblesk po bossovi plynule vyprchá
       if (g.goldFlash > 0) g.goldFlash = Math.max(0, g.goldFlash - dt * 2.2);
@@ -11342,7 +12542,7 @@ function LoukaTisicePriser() {
         });
       }
 
-      if (g.running && !g.over && g.pending > 0 && !g.paused) {
+      if (g.running && !g.over && g.pending > 0 && !g.paused && MPNET.role !== "guest") {
         g.paused = true;
         setUpgrades(pickUpgrades(g));
       }
@@ -11398,6 +12598,7 @@ function LoukaTisicePriser() {
           cmax: g.castle.maxHp,
           classic: g.classic,
           coins: g.coins,
+          dead: g.mp ? Math.ceil(g.players[0].respawnT || 0) : 0,
           twLabel: (() => { const tg0 = towerNear(g); if (!tg0) return ""; const p0 = towerPlan(tg0); return p0 ? p0.label : ""; })(),
           twKind: (() => { const tg1 = towerNear(g); return tg1 && tg1.tier > 0 && tg1.tier < 4 ? trk("twk_" + tg1.kind) : ""; })(),
           dash: 1 - g.hero.dashCd / (HERO.dashCd * g.stats.dashMul),
@@ -11440,21 +12641,26 @@ function LoukaTisicePriser() {
       }
       // ⚡ E = ultimátum třídy (až po odpočtu)
       if (e.code === "KeyE") {
-        castUlt(gameRef.current);
+        if (MPNET.role === "guest") mpGuestUlt();
+        else castUlt(gameRef.current);
       }
       // 🗼 F = postavit / opravit / vylepšit strážní věž, u které stojíš
       if (e.code === "KeyF") {
-        towerAct(gameRef.current);
+        if (MPNET.role === "guest") mpGuestAct("tower");
+        else towerAct(gameRef.current);
       }
       // 🪤 G = položit past · 🧱 R = opravit hrad · 🗼 V = přepnout druh věže
       if (e.code === "KeyG") {
-        trapAct(gameRef.current);
+        if (MPNET.role === "guest") mpGuestAct("trap");
+        else trapAct(gameRef.current);
       }
       if (e.code === "KeyR") {
-        repairCastle(gameRef.current);
+        if (MPNET.role === "guest") mpGuestAct("repair");
+        else repairCastle(gameRef.current);
       }
       if (e.code === "KeyV") {
-        cycleTowerSel(gameRef.current);
+        if (MPNET.role === "guest") mpGuestAct("twkind");
+        else cycleTowerSel(gameRef.current);
       }
       if (e.code === "KeyP") {
         const g = gameRef.current;
@@ -11574,12 +12780,34 @@ function LoukaTisicePriser() {
     const now = Date.now();
     if (now - twLastTap.current < 350) return;
     twLastTap.current = now;
+    if (MPNET.role === "guest") {
+      mpGuestAct("tower");
+      return;
+    }
     towerAct(gameRef.current);
   };
   // 🪤🧱🗼 v1.27: mobilní tlačítka pro past, opravu hradu a druh věže
-  const trapBtnAct = () => trapAct(gameRef.current);
-  const repairBtnAct = () => repairCastle(gameRef.current);
-  const twKindBtnAct = () => cycleTowerSel(gameRef.current);
+  const trapBtnAct = () => {
+    if (MPNET.role === "guest") {
+      mpGuestAct("trap");
+      return;
+    }
+    trapAct(gameRef.current);
+  };
+  const repairBtnAct = () => {
+    if (MPNET.role === "guest") {
+      mpGuestAct("repair");
+      return;
+    }
+    repairCastle(gameRef.current);
+  };
+  const twKindBtnAct = () => {
+    if (MPNET.role === "guest") {
+      mpGuestAct("twkind");
+      return;
+    }
+    cycleTowerSel(gameRef.current);
+  };
   const hudDown = (id) => (e) => {
     if (!hudEdit) return;
     e.preventDefault();
@@ -11846,7 +13074,10 @@ function LoukaTisicePriser() {
                   opacity: ui.ult <= 0 ? 1 : 0.6,
                 }),onPointerDown:((e) => {
                   e.preventDefault();
-                  if (!hudEdit) castUlt(gameRef.current);
+                  if (!hudEdit) {
+                    if (MPNET.role === "guest") mpGuestUlt();
+                    else castUlt(gameRef.current);
+                  }
                 }),onContextMenu:((e) => e.preventDefault())},(ui.ult > 0 ? `⏳${Math.ceil(ui.ult)}` : ULTS[gameRef.current.cls]?.emoji || "⚡"),React.createElement("span",{className:"absolute bottom-1 left-2 right-2 h-1 overflow-hidden rounded-full bg-black/50"},React.createElement("span",{className:"block h-full rounded-full bg-gradient-to-r from-fuchsia-400 to-violet-400",style:({ width: `${Math.min(100, (1 - ui.ult / ui.ultMax) * 100)}%` })}))))
           ))),React.createElement("div",{className:("absolute bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] right-[calc(env(safe-area-inset-right,0px)+12px)] flex w-[46%] max-w-[280px] select-none flex-col items-end gap-2" + (hudEdit ? " ltp-hud-el" + (hudSel === "xp" ? " is-sel" : "") : "")),style:(hudWrapStyle("xp")),onPointerDown:(hudDown("xp")),onPointerMove:(hudMove),onPointerUp:(hudUp),onPointerCancel:(hudUp)},(started && !over && !upgrades && !crate && !sbx && gameRef.current.sandbox && (
             React.createElement("button",{"aria-label":"Sandbox",className:"ltp-sbxbtn pointer-events-auto flex h-11 w-11 touch-none select-none items-center justify-center rounded-full border-2 border-fuchsia-300/70 bg-fuchsia-500/35 text-xl transition active:scale-95",onClick:(hudEdit ? undefined : sbxOpen),onContextMenu:((e) => e.preventDefault())},"🧪")
@@ -11885,6 +13116,7 @@ function LoukaTisicePriser() {
                 }),className:"rounded-xl border-2 border-sky-400/50 bg-sky-500/20 px-2.5 py-1 text-[10px] font-bold text-sky-100 transition active:scale-95 sm:text-xs"},"🎨")),React.createElement("div",{className:"ltp-glass relative z-10 flex w-full max-w-2xl shrink-0 items-center justify-center gap-1.5 rounded-2xl p-1.5"},((
                 [
                   { id: "cls", emoji: "🎭", label: "Classa" },
+                  { id: "mp", emoji: "👥", label: "Hráči" },
                   { id: "trophy", emoji: "🏆", label: "Trofeje" },
                   { id: "board", emoji: "🥇", label: "Žebříček" },
                   { id: "sbx", emoji: "🧪", label: "Sandbox" },
@@ -11904,6 +13136,12 @@ function LoukaTisicePriser() {
                         React.createElement("button",{key:(c.id),onClick:(() => {
                             if (open) {
                               setClsSel(c.id);
+                              // 👥 host si může classu přepnout i po připojení - hostitele to notifikuje
+                              if (MPNET.role === "guest") {
+                                MPNET.myCls = c.id;
+                                mpPublish(MPNET.code, { k: "cls", f: MPNET.myId, cls: c.id });
+                                mpSend({ t: "join2", name: MPNET.myName, cls: c.id, load: mpMyLoadout() });
+                              }
                             } else if (meta.pts >= CLS_UNLOCK_COST) {
                               setMeta((m) => {
                                 const nm = { ...m, pts: m.pts - CLS_UNLOCK_COST, unlock: { ...m.unlock, [c.id]: true } };
@@ -11945,6 +13183,40 @@ function LoukaTisicePriser() {
                       React.createElement("p",{className:"max-w-md rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-2 text-[10px] text-fuchsia-200"},(trk("daily_note").replace("{d}", `${d.emoji} ${trk("diff_" + dd)}`)))
                     );
                   })()),React.createElement("p",{className:"max-w-md text-[10px] text-white/60 sm:text-[11px]"},(isTouch ? trk("hint_touch") : trk("hint_kbd"))),React.createElement("p",{className:"max-w-md rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70 sm:text-[11px]"},(trk("legend"))))
+              )),(menuTab === "mp" && (
+                React.createElement("div",{className:"flex w-full max-w-2xl flex-col items-center gap-2.5"},(mpUiState.role === "off" && (
+                    React.createElement(React.Fragment,null,React.createElement("button",{onClick:(() => mpHostCreate(meta.lastName || "Hostitel", clsSel)),className:"ltp-btn w-full max-w-sm rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 px-6 py-3 text-sm font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95"},"👪",(trk("mp_create"))),React.createElement("div",{className:"flex w-full max-w-sm items-center gap-2"},React.createElement("input",{value:(mpJoinCode),onChange:((e) => setMpJoinCode(e.target.value.toUpperCase())),placeholder:(trk("mp_code_ph")),maxLength:(5),className:"ltp-glass w-full rounded-2xl border-2 border-white/15 bg-black/30 px-4 py-2.5 text-center text-lg font-black tracking-[0.3em] text-white placeholder:tracking-normal placeholder:text-sm placeholder:font-normal placeholder:text-white/35"}),React.createElement("button",{onClick:(() => {
+                            if (mpJoinCode.trim().length >= 4) mpGuestJoin(mpJoinCode.trim(), meta.lastName || "Hráč", clsSel);
+                          }),className:"ltp-btn shrink-0 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-300 px-4 py-2.5 text-sm font-extrabold text-amber-950 transition hover:brightness-110 active:scale-95"},"🔑",(trk("mp_join")))),React.createElement("p",{className:"max-w-md rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70 sm:text-[11px]"},(trk("mp_note"))))
+                  )),(mpUiState.role !== "off" && (
+                    React.createElement(React.Fragment,null,(mpUiState.role === "host" ? (
+                        React.createElement(React.Fragment,null,React.createElement("div",{className:"ltp-glass flex flex-col items-center gap-1 rounded-2xl border-2 border-emerald-300/40 px-8 py-3"},React.createElement("span",{className:"text-[10px] font-bold uppercase tracking-widest text-emerald-200/70"},(trk("mp_code_lbl"))),React.createElement("span",{className:"text-3xl font-black tracking-[0.35em] text-emerald-100"},(mpUiState.code))),React.createElement("button",{onClick:(() => {
+                              try {
+                                navigator.clipboard.writeText(mpUiState.code);
+                              } catch {}
+                              setMpCopied(true);
+                              setTimeout(() => setMpCopied(false), 1500);
+                            }),className:"ltp-btn rounded-xl border border-white/15 bg-white/10 px-4 py-1.5 text-[11px] font-bold text-white/80 active:scale-95"},(mpCopied ? "✅ " + trk("mp_copied") : "📋 " + trk("mp_copy"))))
+                      ) : (
+                        React.createElement("div",{className:("ltp-glass rounded-2xl border-2 px-6 py-3 text-center text-sm font-bold " + (mpUiState.status === "connected" ? "border-emerald-300/40 text-emerald-100" : "border-white/15 text-white/75"))},(mpUiState.status === "connected"
+                            ? "✅ " + trk("mp_waiting")
+                            : mpUiState.status === "clsTaken"
+                              ? "⚠️ " + trk("mp_cls_taken")
+                              : mpUiState.status === "full"
+                                ? "🚫 " + trk("mp_full")
+                                : mpUiState.status === "lost" || mpUiState.status === "fail"
+                                  ? "💔 " + trk("mp_disc")
+                                  : "⏳ " + trk("mp_joining") + "…"))
+                      )),React.createElement("div",{className:"ltp-glass flex w-full max-w-sm flex-col gap-1.5 rounded-2xl border border-white/12 bg-black/25 p-3"},React.createElement("span",{className:"text-[10px] font-bold uppercase tracking-widest text-white/50"},(trk("mp_players"))),((mpUiState.players || []).map((p) => {
+                          const pc = CLASSES.find((c) => c.id === p.cls);
+                          return (
+                            React.createElement("div",{key:(p.id),className:"flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-white/85"},React.createElement("span",{className:"text-base"},(pc ? pc.emoji : "❓")),React.createElement("span",null,(p.name || "Hráč")),React.createElement("span",{className:"ml-auto text-[10px] font-semibold text-white/40"},(pc ? trk("cls_" + p.cls) : "")," ",(p.local ? "· " + trk("mp_you") : "")))
+                          );
+                        }))),React.createElement("p",{className:"max-w-md text-[10px] leading-relaxed text-white/60 sm:text-[11px]"},(mpUiState.role === "host" ? trk("mp_host_hint") : trk("mp_guest_hint"))),React.createElement("button",{onClick:(() => {
+                          mpTeardown();
+                          setMpUi({ role: "off", code: "", status: "", players: [] });
+                        }),className:"ltp-btn rounded-xl border border-red-300/30 bg-red-500/15 px-4 py-1.5 text-[11px] font-bold text-red-200 active:scale-95"},(trk("mp_leave"))))
+                  )))
               )),(menuTab === "trophy" && (
                 React.createElement("div",{className:"grid w-full max-w-2xl grid-cols-1 gap-1.5 sm:grid-cols-2"},(ACHIEVEMENTS.map((a) => {
                     const got = !!meta.ach?.[a.id];
@@ -12187,6 +13459,8 @@ function LoukaTisicePriser() {
         ))),(started && !over && !ui.classic && (
         React.createElement("div",{style:({ position: "absolute", zIndex: 40 }),className:"bottom-[calc(env(safe-area-inset-bottom,0px)+108px)] left-1/2 flex -translate-x-1/2 gap-2"},React.createElement("button",{onPointerDown:((e) => { e.stopPropagation(); e.preventDefault(); trapBtnAct(); }),onClick:(trapBtnAct),className:"rounded-2xl border border-orange-300/60 bg-gradient-to-r from-orange-500 to-amber-500 px-3.5 py-2.5 text-sm font-extrabold text-orange-950 shadow-lg shadow-orange-500/40 transition hover:brightness-110 active:scale-95"},"🪤",React.createElement("span",{className:"opacity-70"},"(G)")),(ui.chp < ui.cmax && (
             React.createElement("button",{onPointerDown:((e) => { e.stopPropagation(); e.preventDefault(); repairBtnAct(); }),onClick:(repairBtnAct),className:"rounded-2xl border border-stone-300/60 bg-gradient-to-r from-stone-500 to-stone-400 px-3.5 py-2.5 text-sm font-extrabold text-stone-950 shadow-lg shadow-stone-500/40 transition hover:brightness-110 active:scale-95"},"🧱",React.createElement("span",{className:"opacity-70"},"(R)"))
+          )),(ui.dead > 0 && (
+            React.createElement("div",{style:({ position: "absolute", left: "50%", bottom: "46%", transform: "translateX(-50%)", zIndex: 30 }),className:"pointer-events-none rounded-2xl border border-white/15 bg-black/70 px-6 py-3 text-center"},React.createElement("div",{className:"text-2xl"},"👻"),React.createElement("div",{className:"text-xs font-extrabold text-white/85"},(trk("mp_respawn").replace("{n}", String(ui.dead)))))
           )),(ui.twKind && (
             React.createElement("button",{onPointerDown:((e) => { e.stopPropagation(); e.preventDefault(); twKindBtnAct(); }),onClick:(twKindBtnAct),className:"rounded-2xl border border-sky-300/60 bg-gradient-to-r from-sky-500 to-cyan-400 px-3.5 py-2.5 text-sm font-extrabold text-sky-950 shadow-lg shadow-sky-500/40 transition hover:brightness-110 active:scale-95"},(ui.twKind)," ",React.createElement("span",{className:"opacity-70"},"(V)"))
           )),(ui.twLabel && (
@@ -12197,6 +13471,20 @@ function LoukaTisicePriser() {
       )))
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 if (window.ltpWatch) clearTimeout(window.ltpWatch);
 // 🏁 hra stojí na nohou - od teď žádná chybová obrazovka nepřekrývá hraní

@@ -2,8 +2,9 @@ const { useCallback, useEffect, useRef, useState } = React;
 
 // 🗺️ 🏰 HRADOVÝ REŽIM (výchozí): louka je široká stezka lesem 8000 × 2000 -
 // netvoři vyrážejí zcela zleva ze spáleného západu, hrdina startuje před hradbou.
-// 🌾 KLASICKÝ REŽIM (v1.24): původní čtvercová louka 6000 × 6000 bez hradu,
-// věží a peněz - rozměry mapy se přepínají podle režimu, který vybereš v menu
+// 🌾 KLASICKÝ REŽIM (v1.24): původní čtvercová louka 6000 × 6000 bez hradu -
+// rozměry mapy se přepínají podle režimu, který vybereš v menu
+// 🪙 v1.31: peníze, věže, pasti i oprava hradu jsou pryž - hra je čistě akční
 let ARENA_W = 8000;
 let ARENA_H = 2000;
 // 🏰 hrad zakrývá celou pravou stranu mapy - zeď stojí u zadní východní hranice,
@@ -15,7 +16,7 @@ let BURN_X = Math.round(ARENA_W * 0.5);
 let MEADOW_TOP = 330;
 let MEADOW_BOT = ARENA_H - 330;
 // 🔄 v1.24: přepnutí rozměrů mapy podle režimu - 🏰 hrad (8000×2000) nebo 🌾 klasika (6000×6000)
-function setArenaMode(classic )  {
+function setArenaMode(classic){
   if (classic) {
     ARENA_W = 6000;
     ARENA_H = 6000;
@@ -34,7 +35,7 @@ function setArenaMode(classic )  {
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.30.0";
+const GAME_VERSION = "1.31.0";
 const GAME_BUILD = "13. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
@@ -43,7 +44,7 @@ let VH = 620;
 let DPR = 1;
 let DPR_CAP = 2; // strop DPR z rozlišení obrazovky - adaptivní scaler pod něj může klesnout (až na 0.55)
 let MM_Y = 58; // aktuální spodek HUD lišty + odsazení (měří se z DOM, ať minimapa nikdy nesedí pod ní)
-let vigCache           = null; // filmová vinjeta (v1.19)
+let vigCache= null; // filmová vinjeta (v1.19)
 let mmFC = 0;
 const JOY_R = 46;
 
@@ -59,31 +60,9 @@ const HERO = {
 // --- zbraně ---
 // kind: 0=šíp 1=točená hvězdice 2=nůž 3=brok 4=kulka 5=ohnivá koule 6=ledová koule 7=blesk 8=plamen 9=pistole
 // 10=šuriken 11=meč (melee) 12=turetka (deploy) 14=plazmová koule 15=laser 16=dřevěné třísky
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
 
 
-const WEAPONS   = {
+const WEAPONS= {
   bow: { id: "bow", emoji: "🏹", name: "Luk", rate: 1.4, dmg: 8, speed: 640, range: 620, count: 1, per: 1, spread: 0.13, inacc: 0.05, pierceBase: 0, knock: 1, kind: 0, life: 1.0 },
   darts: { id: "darts", emoji: "🎯", name: "Vrhač šipek", rate: 2.6, dmg: 5, speed: 760, range: 520, count: 1, per: 1, spread: 0.22, inacc: 0.09, pierceBase: 0, knock: 0.7, kind: 1, life: 0.85 },
   knives: { id: "knives", emoji: "🔪", name: "Vrhací nože", rate: 1.8, dmg: 13, speed: 520, range: 460, count: 1, per: 1, spread: 0.16, inacc: 0.06, pierceBase: 1, knock: 1.7, kind: 2, life: 1.0 },
@@ -124,7 +103,6 @@ const ENEMY_DEFS = [
   { hue: 145, r: 17, hp: 30, speed: 60, dmg: 8, big: false, lunge: false, ranged: false },    // 17 květomil - léčí okolní nepřátele, musíš ho priorizovat
   { hue: 300, r: 26, hp: 60, speed: 52, dmg: 14, big: true, lunge: false, ranged: false },    // 18 rozpuk - po smrti se rozpadne na 3 menší kopie
   { hue: 100, r: 17, hp: 26, speed: 0, dmg: 16, big: false, lunge: true, ranged: false },     // 19 dravec - schovaný v trávě, skočí telegrafovaný výpad
-  { hue: 120, r: 14, hp: 30, speed: 215, dmg: 1, big: false, lunge: false, ranged: false },   // 20 pokladní skřítek - pádí s mincema, chyť ho dřív!
 ];
 
 // 🧪 katalog běžných nepřátel pro sandbox
@@ -174,99 +152,41 @@ const MINI_TYPES = [
   { name: "Kamenný strážce", hue: 15, kind: 7, speed: 44, r: 35 }, // tank s krunýřem
 ];
 
-        
-                    
-// 💥 rázová vlna - expandující dvojitý prstenec se vnitřní září (cool efekt pro ultimáta, bomby, bosse)
-                    
-                  
-                    
-          
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-           // 🏰 směr pochodu - podle něj se orientuje silueta
-     // 🏰 kadence úderů do hradby
 
-                                    
-                        
+
+// 💥 rázová vlna - expandující dvojitý prstenec se vnitřní září (cool efekt pro ultimáta, bomby, bosse)
+
+
+
+
+
+
+
 // ⚙️ turetka inženýra - položená na zem, střílí sama na nepřátele
-                        
-                
+
+
 // ☄️ létající vrstva: meteor mága, bombardér a bomby vojákova náletku
-                      
-              
-                    
-          
-                    
-            
-                            
-                            
-// 🗼 strážní věže: rozpadliny podél cesty na hrad - postavíš je za peníze přímo v runu
-const TOWER_BUILD_COST = 3; // 🪙 z rozpadliny na plnohodnotnou věž 1. úrovně
-const TOWER_UP_COST   = { 1: 5, 2: 8 }; // 🪙 upgrade na T2 / T3 (index = cílová úroveň - 1)
-const SNIPER_COST = 15; // 🪙 T3 → 🎯 odstřelovačka: nezničitelná, daleký dosah, obří průrazná rána
-const TOWER_MAX_TIER = 4;
-function towerMaxHp(tier )  {
-  return 380 + tier * 170;
-}
+
+
+
+
+
+
+
 
 // 🎨 v1.27 GFX: stébla vlnící se trávy + stíny přelétajících mraků (lazy, kreslí se jen výřez v dohledu)
-let GRASS_TUFTS         = [];
-let CLOUD_SHADES           = [];
-let cloudCv    = null;
+let GRASS_TUFTS= [];
+let CLOUD_SHADES= [];
+let cloudCv= null;
 
-                  
 
-            
+
+
 
 // --- classy hrdiny ---
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
 
 
-const CLASSES  = [
+const CLASSES= [
   {
     id: "archer",
     emoji: "🏹",
@@ -356,30 +276,15 @@ const CLASSES  = [
 // 🔓 classy se odemykají za semínka - všechny jsou teď zadarmo, ať si každou vyzkoušíš hned
 const CLS_FREE = ["archer", "soldier", "ninja", "knight", "mage", "engineer"];
 const CLS_UNLOCK_COST = 600;
-function clsUnlocked(meta , id )  {
+function clsUnlocked(meta, id){
   return CLS_FREE.includes(id) || !!meta.unlock?.[id];
 }
 
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
 
 
 // --- rarity upgradů ---
 // 0=common 1=rare 2=super rare 3=epic 4=mythic 5=legendary 6=ultra legendary
-const RARITY_INFO       = [
+const RARITY_INFO= [
   { label: "COMMON", color: "#94a3b8" },
   { label: "RARE", color: "#38bdf8" },
   { label: "SUPER RARE", color: "#a78bfa" },
@@ -392,7 +297,7 @@ const RARITY_WEIGHTS = [100, 55, 30, 14, 6, 2.5, 1];
 
 // ⚙️ druhy turetek - každý druh má vlastní způsob střelby (odemykají se kartami)
 // rate = násobek základní kadence, dmg = násobek základní ráže
-const TURRET_TYPES                                = {
+const TURRET_TYPES= {
   standard: { emoji: "🔫", rng: 380, rate: 1, dmg: 1, sp: 640, life: 1, kind: 9, knock: 0.8, barrel: "#d6d3d1" },
   tesla: { emoji: "⚡", rng: 430, rate: 0.55, dmg: 1.15, sp: 900, life: 0.7, kind: 7, knock: 0.4, chain: 2, barrel: "#facc15" },
   sniper: { emoji: "🎯", rng: 680, rate: 0.16, dmg: 4.6, sp: 950, life: 1.1, kind: 1, knock: 2.6, pierce: 2, barrel: "#94a3b8" },
@@ -404,191 +309,32 @@ const TURRET_TYPES                                = {
 
 // 🧮 výdrž turetek inženýra: 200 základ + 100 za KAŽDÝ odebraný upgrade turetek
 // (nový druh, plameny/vítr/mráz, kadence, ráže - vše se počítá)
-function turretHp(g )  {
+function turretHp(g){
   let n = g.tKinds.length - 1; // počet odemčených druhů nad standard
   if (g.tcfg.flame) n += 1;
   if (g.tcfg.wind) n += 1;
   if (g.tcfg.frost) n += 1;
   // opakovatelné upgrady kadence/ráže: každé z nich násobí hodnotu 1,6× od základu
   // počet kroků = kolikkrát se od základu 1,6 násobilo (řešeno pomocí logaritmu)
-  const steps = (cur , base )  => Math.max(0, Math.round(Math.log(cur / base) / Math.log(1.6)));
+  const steps = (cur, base)=> Math.max(0, Math.round(Math.log(cur / base) / Math.log(1.6)));
   n += steps(g.tcfg.fire, 2.2);
   n += steps(g.tcfg.dmg, 6);
   return 200 + n * 100;
 }
 
-   
-   
-   
-   
-   
-   
-   
-      
-      
 
 
 // 👥 v1.28: hrdina jako samostatný typ - v multiplayeru má každý hráč svého hrdinu
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
 
 // 👥 vstup hosta: směr pohybu + dash/ulta/akce tlačítek (vykoná je hostitel)
-              
+
 // 👥 jeden hráč v místnosti - hrdina, statistiky, zbraně i levely jsou jeho vlastní
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-     
-   
-   
-   
-
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-    // 🏰 hrad na východě mapy (tower-defense cíl nepřátel)
-    // 🗼 strážní věže podél cesty - staví se za peníze přímo v runu
-    // 🪙 peníze: 1 za každé druhé zabití - platí se jimi za stavbu a opravu věží
-    // 🌾 v1.24: klasický režim bez hradu - původní čtvercová louka 6000 × 6000
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-              
-   
-   
-    // 👑 koruny připsané během runu (čekají na zápis do mety)
-    // 🎒 extra sloty zbraní ze stromu dovedností (základ = 1 zbraň)
-    // 🔓 speciál stromu: zrušené třídní omezení zbraní (fyz vs. magie)
-      // 👑 Koruna louky - násobitel výdělku semínek
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-  // 🆕 nové systémy: hit-stop, combo, ultimáta, počasí, rázové vlny, hudba, obtížnost
-   
-  // 🏆 zlatý záblesk obrazovky po položení bosse (1 → 0)
-   
-  // 👹 červený děsivý záblesk při spawnu bosse (1 → 0)
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-    
-          
-   
-  // ✨ v1.27: pasti, eventy, typy věží, evoluce, statistiky trofejí
-          
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-    // 👥 v1.28: běží multiplayer (hostitel simuluje i hrdiny spoluhráčů)
-    // "off" | "host" | "guest"
-    // 👥 všichni hráči v runu (players[0] = místní hráč)
 
 
-                  
 
-function hsla(h , s , l , a )  {
+
+
+function hsla(h, s, l, a){
   // 🚀 memoizace - hsla řetězce se skládají tisíckrát za frame, cache je vrátí z paměti
   const key = `${h}|${s}|${l}|${a}`;
   let v = HSLA_CACHE[key];
@@ -598,14 +344,14 @@ function hsla(h , s , l , a )  {
   }
   return v;
 }
-const HSLA_CACHE   = {};
+const HSLA_CACHE= {};
 
 // --- sprite cache pro orby ---
 
 const ORB_SPRITE_R = 12;
-let orbSprites     = null;
+let orbSprites= null;
 
-function getOrbSprite(hue )  {
+function getOrbSprite(hue){
   if (!orbSprites) orbSprites = new Map();
   // 🌈 krok 15° - jemnější přechody žlutá→červená u XP orbů (dřív hrubé 30°)
   const bucket = (((Math.round(hue / 15) * 15) % 360) + 360) % 360;
@@ -634,14 +380,14 @@ function getOrbSprite(hue )  {
   return c;
 }
 
-let fxCache                   = {};
+let fxCache= {};
 // 🎨 cache gradientů, které se nemění mezi snímky (pozadí podle výšky, světlo hrdiny)
-let bgCache         = null;
-let hlgCache    = null;
+let bgCache= null;
+let hlgCache= null;
 // 🚀 vinětace předrenderovaná do offscreen plátna - každý snímek pak jen blit místo drahého gradient fillu
-let vigCv           = { cv: null, w: 0, h: 0 };
+let vigCv= { cv: null, w: 0, h: 0 };
 
-function dist2(ax , ay , bx , by )  {
+function dist2(ax, ay, bx, by){
   const dx = ax - bx;
   const dy = ay - by;
   return dx * dx + dy * dy;
@@ -649,7 +395,7 @@ function dist2(ax , ay , bx , by )  {
 
 // 🧙‍♂️ úsečka (x1,y1)-(x2,y2) vs kruh (cx,cy,r) - swept kolize projektilů proti tunelování:
 // při větším dt projektil nesmí nepřátela přeskočit jen proto, že testujeme koncový bod
-function segHit(x1 , y1 , x2 , y2 , cx , cy , r )  {
+function segHit(x1, y1, x2, y2, cx, cy, r){
   const dx = x2 - x1;
   const dy = y2 - y1;
   const len2 = dx * dx + dy * dy;
@@ -666,13 +412,13 @@ function segHit(x1 , y1 , x2 , y2 , cx , cy , r )  {
 const GRID_CELL = 160;
 const GRID_N = Math.ceil(ARENA_W / GRID_CELL) + 1; // počet buněk na osu (šířka pokryje i výšku)
 const GRID_STRIDE = GRID_N + 1;
-const GRID   = new Map();
-function gridKey(x , y )  {
+const GRID= new Map();
+function gridKey(x, y){
   const cx = Math.min(GRID_N - 1, Math.max(0, Math.floor(x / GRID_CELL)));
   const cy = Math.min(GRID_N - 1, Math.max(0, Math.floor(y / GRID_CELL)));
   return cx * GRID_STRIDE + cy;
 }
-function buildGrid(g )  {
+function buildGrid(g){
   GRID.clear();
   for (const e of g.enemies) {
     if (e.dead) continue;
@@ -683,7 +429,7 @@ function buildGrid(g )  {
   }
 }
 // projde všechny nepřátele v okruhu r kolem (x, y) - včetně sousedních buněk
-function gridEach(x , y , r , cb    )  {
+function gridEach(x, y, r, cb){
   const c = GRID_CELL;
   const x0 = Math.max(0, Math.floor((x - r) / c));
   const x1 = Math.min(GRID_N - 1, Math.floor((x + r) / c));
@@ -698,23 +444,23 @@ function gridEach(x , y , r , cb    )  {
   }
 }
 
-function xpNeed(level )  {
+function xpNeed(level){
   return Math.round(24 * Math.pow(1.24, level - 1));
 }
 
 // ♻️ bazén částic - burst recykluje objekty, aby GC nedusilo hru při explozích
-const PART_POOL  = [];
+const PART_POOL= [];
 
 // ♻️ bazén projektilů - každá salva si recykluje šípy, místo aby rodila stovky objektů za vteřinu
-const ARROW_POOL  = [];
+const ARROW_POOL= [];
 
-function arrowNew()  {
+function arrowNew(){
   const a = ARROW_POOL.pop() || { x: 0, y: 0, vx: 0, vy: 0, dmg: 0, pierce: 0, crit: false, life: 0, hits: [], kind: 0, knock: 0, chain: 0, expl: false, frost: false, lvl: 1 };
   a.hits.length = 0;
   return a;
 }
 
-function burst(g , x , y , n , hue , speed = 130)  {
+function burst(g, x, y, n, hue, speed = 130){
   if (g.particles.length > 140) return;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
@@ -734,18 +480,18 @@ function burst(g , x , y , n , hue , speed = 130)  {
 }
 
 // 💥 spuštění rázové vlny - dvojitý prstenec + vnitřní záře, max 24 najednou (perf)
-function shock(g , x , y , maxR , hue , dur = 0.45, w = 6, fill = 0.16)  {
+function shock(g, x, y, maxR, hue, dur = 0.45, w = 6, fill = 0.16){
   if (g.shocks.length > 24) return;
   g.shocks.push({ x, y, maxR, t: 0, dur, hue, w, fill });
 }
 
-function addText(g , x , y , text , hue , size = 15)  {
+function addText(g, x, y, text, hue, size = 15){
   if (g.texts.length > 24) return;
   g.texts.push({ x, y, text, life: 0.9, maxLife: 0.9, hue, size });
 }
 
 // ⚙️ poškození turetky - nepřátelé je ničí dotykem, zóny je rozstřílí
-function damageTurret(g , tu , dmg )  {
+function damageTurret(g, tu, dmg){
   tu.hp -= dmg;
   if (tu.hp <= 0) {
     const idx = g.turrets.indexOf(tu);
@@ -757,21 +503,21 @@ function damageTurret(g , tu , dmg )  {
 }
 
 // 🔊 ZVUKOVÝ ENGINE - vše syntetizované přes Web Audio API, žádné soubory, tlačítko mute v pauze
-let AC    = null;
-let noiseBuf    = null;
-let ambBuf    = null;
-let masterOut    = null;
+let AC= null;
+let noiseBuf= null;
+let ambBuf= null;
+let masterOut= null;
 // 🎚 hlasitost master kanálu (0–1) - posuvník v pauze, ukládá se do mety
 let masterVol = 1;
-function setMasterVol(v01 )  {
+function setMasterVol(v01){
   masterVol = Math.max(0, Math.min(1, v01));
   if (masterOut) masterOut.gain.value = 0.9 * masterVol;
 }
 // 🚦 každý častý zvuk má vlastní branku, ať se překrývání neslepí v kakofonii
-const sfxGateOf   = {};
+const sfxGateOf= {};
 
 // 🎚 společný master kanál s kompresorem - exploze a salvy nepřefleknou výstup
-function audioOut()  {
+function audioOut(){
   if (!masterOut) {
     masterOut = AC.createGain();
     masterOut.gain.value = 0.9 * masterVol;
@@ -784,14 +530,14 @@ function audioOut()  {
   return masterOut;
 }
 
-function playSfx(g , name )  {
+function playSfx(g, name){
   if (!g.opts.snd) return;
   try {
     if (typeof AudioContext === "undefined") return;
     if (!AC) AC = new AudioContext();
     if (AC.state === "suspended") void AC.resume();
     // frekventované zvuky se tlumí per název (výstřely, zásahy, exploze, kombo...)
-    const gateMs   = { shoot: 70, hit: 70, crit: 90, swing: 110, freeze: 130, boom: 190, combo: 140, elite: 260, orb: 60, hurt: 90, whistle: 110, plane: 500, meteor: 250, meteor_hit: 220, castle: 220, tower: 240, snipe: 240, coin: 90, heart: 900, goblin: 400, moon: 500 };
+    const gateMs= { shoot: 70, hit: 70, crit: 90, swing: 110, freeze: 130, boom: 190, combo: 140, elite: 260, orb: 60, hurt: 90, whistle: 110, plane: 500, meteor: 250, meteor_hit: 220, castle: 220, heart: 900, moon: 500 };
     const gm = gateMs[name];
     const nw = performance.now();
     if (gm !== undefined) {
@@ -799,7 +545,7 @@ function playSfx(g , name )  {
       sfxGateOf[name] = nw;
     }
     const t0 = AC.currentTime;
-    const tone = (type , f0 , f1 , dur , delay = 0, peak = 0.12) => {
+    const tone = (type, f0, f1, dur, delay = 0, peak = 0.12) => {
       const o = AC.createOscillator();
       const gg = AC.createGain();
       o.type = type;
@@ -813,7 +559,7 @@ function playSfx(g , name )  {
       o.start(t0 + delay);
       o.stop(t0 + delay + dur + 0.02);
     };
-    const noise = (dur , peak = 0.1, f = 800) => {
+    const noise = (dur, peak = 0.1, f = 800) => {
       if (!noiseBuf) {
         noiseBuf = AC.createBuffer(1, 4410, 44100);
         const dch = noiseBuf.getChannelData(0);
@@ -835,9 +581,7 @@ function playSfx(g , name )  {
     };
     switch (name) {
       case "shoot": tone("triangle", 660, 220, 0.07, 0, 0.05); break;
-      case "coin": tone("sine", 988, 988, 0.07, 0, 0.09); tone("sine", 1319, 1319, 0.12, 0.07, 0.09); break;
       case "heart": tone("sine", 62, 40, 0.1, 0, 0.17); tone("sine", 55, 38, 0.09, 0.15, 0.13); break;
-      case "goblin": tone("triangle", 620, 900, 0.09, 0, 0.09); tone("triangle", 900, 640, 0.09, 0.1, 0.08); tone("triangle", 700, 980, 0.09, 0.2, 0.08); break;
       case "moon": tone("sawtooth", 220, 55, 0.7, 0, 0.14); tone("sine", 110, 45, 0.8, 0.1, 0.12); break;
       case "swing": noise(0.11, 0.06, 1900); tone("sine", 230, 90, 0.09, 0, 0.035); break;
       case "magnet": tone("square", 180, 420, 0.1, 0, 0.055); tone("square", 300, 520, 0.09, 0.08, 0.045); break;
@@ -859,8 +603,6 @@ function playSfx(g , name )  {
       case "whistle": tone("sine", 2100, 620, 0.5, 0, 0.035); break;
       case "turret": tone("square", 330, 330, 0.06, 0, 0.05); tone("square", 494, 494, 0.08, 0.06, 0.05); break;
     case "castle": tone("square", 110, 70, 0.12, 0, 0.06); tone("triangle", 70, 44, 0.1, 0.04, 0.05); break;
-    case "tower": tone("square", 230, 95, 0.08, 0, 0.05); tone("triangle", 155, 75, 0.09, 0.03, 0.04); break;
-      case "snipe": noise(0.1, 0.08, 3000); tone("square", 1600, 180, 0.09, 0, 0.06); tone("sine", 130, 40, 0.16, 0.02, 0.08); break;
       case "weather": tone("sine", 233, 466, 0.4, 0, 0.08); break;
       case "dash": noise(0.14, 0.07, 1400); tone("sine", 300, 700, 0.1, 0, 0.05); break;
       case "orb": tone("sine", 740, 988, 0.07, 0, 0.045); break;
@@ -899,7 +641,7 @@ function playSfx(g , name )  {
 // a hi-haty v šestnáctinách - čím větší peklo, tím větší banger
 let musNext = 0;
 let musStep = 0;
-let musSong    = null;
+let musSong= null;
 // 📣 toast s názvem skladby + ⏱ čas posledního kopáku (kvůli beat pulsu ve vizuálu)
 let musToast = "";
 let musToastAt = -1e9;
@@ -911,26 +653,10 @@ let musFever = false;
 let musDangerSting = false;
 
 // jedna skladba jukeboxu - pattern (0 = pauza), výchozí délka 16 kroků
-  
-   
-   
-   
-   
-   
-   
-    // 🎸 arpeggio vrstva - u rave vždy, jinde při fever kombu
-    // 🎹 pomalé polštářkové kvinty, střídají se po osmi krocích
-    // 🥁 kroky s kopákem
-    // kroky se snárou
-    // kroky s hi-hatem
-   
-    // 🎺 fanfárové brass stabs - power akordy v bitevním rytmu
-    // 🎻 smyčcový orchestrální pad držící harmonii
-    // 🧭 délka patternu v krocích (výchozí 16)
 
 
 // 🌅 „Jitro na louce" - klidné pastoralní téma na začátek (C dur pentatonika)
-const SONG_CALM  = {
+const SONG_CALM= {
   name: "Jitro na louce",
   step: 0.33,
   bassWave: "triangle",
@@ -945,7 +671,7 @@ const SONG_CALM  = {
   arpAlways: false,
 };
 // 🌼 „Kvítková polka" -veselá oom-pah polka, až se louka rozezní (C dur)
-const SONG_POLKA  = {
+const SONG_POLKA= {
   name: "Kvítková polka",
   step: 0.21,
   bassWave: "triangle",
@@ -960,7 +686,7 @@ const SONG_POLKA  = {
   arpAlways: false,
 };
 // 🐝 „Bzučivý funk" - synkopovaný groove, když se na louce hemží (e moll)
-const SONG_FUNK  = {
+const SONG_FUNK= {
   name: "Bzučivý funk",
   step: 0.22,
   bassWave: "sawtooth",
@@ -975,7 +701,7 @@ const SONG_FUNK  = {
   arpAlways: false,
 };
 // ⚡ „Rozpukový rave" - four-on-the-floor EDM prásknutí na pozdní vlny (a moll)
-const SONG_RAVE  = {
+const SONG_RAVE= {
   name: "Rozpukový rave",
   step: 0.175,
   bassWave: "sawtooth",
@@ -990,7 +716,7 @@ const SONG_RAVE  = {
   arpAlways: true,
 };
 // 💀 „Mumie v rytmu" - tvrdé mollové boss téma s plnou sadou bubnů (c moll)
-const SONG_BOSS  = {
+const SONG_BOSS= {
   name: "Mumie v rytmu",
   step: 0.214,
   bassWave: "sawtooth",
@@ -1006,7 +732,7 @@ const SONG_BOSS  = {
 };
 // ⚔️ „Bitva o louku" - epické bitevní téma v d moll (Minas Tirith vibes): gallopovací osminový bas
 // (dum-dum-DUM jako jízda rohatéků), brass fanfáry, smyčcový pad, timpani a crash - žádný chill
-const SONG_EPIC  = {
+const SONG_EPIC= {
   name: "⚔️ Bitva o louku",
   step: 0.15,
   bassWave: "sawtooth",
@@ -1023,7 +749,7 @@ const SONG_EPIC  = {
   strings: true,
 };
 // 👑 „Koruna záhrobí" - finální boss: nejrychlejší a nejtemnější banger (16tinové hi-haty)
-const SONG_FINAL  = {
+const SONG_FINAL= {
   name: "Koruna záhrobí",
   step: 0.165,
   bassWave: "sawtooth",
@@ -1039,15 +765,15 @@ const SONG_FINAL  = {
 };
 
 // ✂️ rejstřík živých hudebních hlasů - při přepnutí tracku se tvrdě střihnou, nic nedoznívá do nové skladby
-let musLive    = [];
-function musTrackVoice(node   )  {
+let musLive= [];
+function musTrackVoice(node){
   musLive.push(node);
   node.onended = () => {
     const i = musLive.indexOf(node);
     if (i >= 0) musLive.splice(i, 1);
   };
 }
-function cutMusic()  {
+function cutMusic(){
   for (const n of musLive) {
     try {
       n.stop();
@@ -1057,7 +783,7 @@ function cutMusic()  {
   }
   musLive.length = 0;
 }
-function musicNote(type , f , t , dur , peak , vib = 0)  {
+function musicNote(type, f, t, dur, peak, vib = 0){
   const o = AC.createOscillator();
   musTrackVoice(o);
   const gg = AC.createGain();
@@ -1085,7 +811,7 @@ function musicNote(type , f , t , dur , peak , vib = 0)  {
   o.stop(t + dur + 0.02);
 }
 
-function musicDrum(t , dur , peak , f )  {
+function musicDrum(t, dur, peak, f){
   if (!noiseBuf) {
     noiseBuf = AC.createBuffer(1, 4410, 44100);
     const dch = noiseBuf.getChannelData(0);
@@ -1108,7 +834,7 @@ function musicDrum(t , dur , peak , f )  {
 }
 
 // 💓 tlukot srdce - hluboký buch (sine propad frekvence), sílí s klesajícím HP
-function musicThump(t , peak )  {
+function musicThump(t, peak){
   const o = AC.createOscillator();
   musTrackVoice(o);
   const gg = AC.createGain();
@@ -1124,12 +850,12 @@ function musicThump(t , peak )  {
 }
 
 // 🌦️ AMBIENT POČASÍ - tichá šumová smyčka deště/bouře, vítr se pravidelně rozvíjí a ztiší
-let ambSrc    = null;
-let ambGain    = null;
+let ambSrc= null;
+let ambGain= null;
 let ambKind = "";
-let ambLfo    = null;
+let ambLfo= null;
 
-function ambTick(g )  {
+function ambTick(g){
   const want = g.opts.snd && g.running && !g.over && !g.paused && !g.userPaused && g.weather !== "" && typeof AudioContext !== "undefined" ? g.weather : "";
   if (want === ambKind) return;
   ambKind = want;
@@ -1183,7 +909,7 @@ function ambTick(g )  {
 }
 
 // 🎚 normálně hraje bitevní téma, jen boss si vezme svá vlastní témata
-function pickSong(g )  {
+function pickSong(g){
   let finalBoss = false;
   let boss = false;
   for (const e of g.enemies) {
@@ -1198,7 +924,7 @@ function pickSong(g )  {
 }
 
 // volá se každý snímek - noty se plánují ~0,35 s dopředu, takže hudba nezapráská
-function musicTick(g )  {
+function musicTick(g){
   // 🎵 hudba hraje i v menu (dokud běží zvuk a nejsi po smrti) - výchozí track je bitevní
   if (!g.opts.snd || g.over || typeof AudioContext === "undefined") {
     return;
@@ -1229,7 +955,7 @@ function musicTick(g )  {
       cutMusic();
       if ((want === SONG_BOSS || want === SONG_FINAL) && prev !== SONG_BOSS && prev !== SONG_FINAL) playSfx(g, "riser");
     }
-    const song = musSong  ;
+    const song = musSong ;
     const epic = song === SONG_EPIC;
     let bossPhase = 1;
     if (song === SONG_BOSS || song === SONG_FINAL) {
@@ -1365,7 +1091,7 @@ function musicTick(g )  {
 }
 
 // 🔢 sčítaná čísla poškození - rychlé rány na jednoho nepřítele se spojí do jednoho součtu
-function dmgText(g , e , dmg , crit , src )  {
+function dmgText(g, e, dmg, crit, src){
   if (src) g.dmgSrc[src] = (g.dmgSrc[src] || 0) + dmg;
   // ✨ crit rány vyhodí zlaté jiskry - čísla ne, jiskry vždy
   if (crit && Math.random() < 0.4) burst(g, e.x + (Math.random() - 0.5) * 16, e.y + (Math.random() - 0.5) * 16, 4, 45, 95);
@@ -1385,7 +1111,7 @@ const ORB_RED_XP = 64;
 const ORB_BLUE_XP = ORB_RED_XP * 256;
 
 // ☀️ tvar XP orbu podle nahromaděných XP - vrátí poloměr + barevný odstín
-function orbStyle(xp )       {
+function orbStyle(xp){
   if (xp < ORB_RED_XP) return { r: 6 + 12 * (Math.min(xp, ORB_RED_XP) / ORB_RED_XP), hue: 55 };
   if (xp < ORB_BLUE_XP) {
     // červená roste po třetí odmocnině postupu k modré - ať je růst vidět i u malých červených
@@ -1396,7 +1122,7 @@ function orbStyle(xp )       {
   return { r: 18 * Math.cbrt(xp / ORB_BLUE_XP), hue: 215 };
 }
 
-function spawnOrb(g , x , y , xp , pk = 0)  {
+function spawnOrb(g, x, y, xp, pk = 0){
   const st = pk > 0 ? { r: 9, hue: pk === 1 ? 350 : pk === 2 ? 25 : 210 } : orbStyle(xp);
   g.orbs.push({
     x,
@@ -1410,11 +1136,11 @@ function spawnOrb(g , x , y , xp , pk = 0)  {
   });
 }
 
-function spawnEnemy(g , forceKind = -1, px , py , noPack = false)  {
+function spawnEnemy(g, forceKind = -1, px, py, noPack = false){
   const t = g.time;
   // výběr typu podle času s váhami - odemykají se dřív, od začátku je živo
-  const opts  = [0];
-  const w  = [10];
+  const opts= [0];
+  const w= [10];
   if (t > 12) { opts.push(1); w.push(8); }
   if (t > 25) { opts.push(2); w.push(5); }
   if (t > 40) { opts.push(3); w.push(5); }
@@ -1457,7 +1183,7 @@ function spawnEnemy(g , forceKind = -1, px , py , noPack = false)  {
   for (const en of g.enemies) {
     if (!en.dead && en.elite) eliteCount++;
   }
-  const elite = !g.sandbox && t > 60 && kind !== 9 && kind !== 17 && kind !== 19 && kind !== 20 && eliteCount < 4 && Math.random() < 0.06 ? ["swift", "boom", "vamp", "shield"][Math.floor(Math.random() * 4)] : undefined;
+  const elite = !g.sandbox && t > 60 && kind !== 9 && kind !== 17 && kind !== 19 && eliteCount < 4 && Math.random() < 0.06 ? ["swift", "boom", "vamp", "shield"][Math.floor(Math.random() * 4)] : undefined;
   const eMul = elite ? 3 : 1;
   // 🏰 pochod na hrad: netvoři vyrážejí VŽDY ZE ZÁPADU (les úplně vlevo NEBO
   // hluboko ve spáleništi) - nikdy se nespawnou u hrdiny ani u hradby;
@@ -1465,8 +1191,8 @@ function spawnEnemy(g , forceKind = -1, px , py , noPack = false)  {
   const laneH = ARENA_H - 160;
   const a = Math.random() * Math.PI * 2;
   const dd = forceKind >= 0 ? 150 : (Math.hypot(VW, VH) / 2) * 1.1 + 60;
-  let ex ;
-  let ey ;
+  let ex;
+  let ey;
   if (px !== undefined) {
     ex = Math.max(40, Math.min(ARENA_W - 40, px));
     ey = Math.max(40, Math.min(ARENA_H - 40, py));
@@ -1491,8 +1217,8 @@ function spawnEnemy(g , forceKind = -1, px , py , noPack = false)  {
     x: ex,
     y: ey,
     r: d.r,
-    hp: d.hp * (kind === 20 ? 1 : hpMul) * eMul,
-    maxHp: d.hp * (kind === 20 ? 1 : hpMul) * eMul,
+    hp: d.hp * hpMul * eMul,
+    maxHp: d.hp * hpMul * eMul,
     speed: d.speed,
     dmg: Math.round(d.dmg * (1 + t / 700) * (elite ? 1.3 : 1) * df.dmg * 1.4 * 3),
     hue: d.hue,
@@ -1526,7 +1252,7 @@ function spawnEnemy(g , forceKind = -1, px , py , noPack = false)  {
 }
 
 // 🌟 elitní vlna - skupina extra silných střílejících nepřátel (kind 9)
-function spawnEliteWave(g )  {
+function spawnEliteWave(g){
   const t = g.time;
   const df = DIFFS[g.diff] || DIFFS[1];
   // 💪 v1.21: elitní vlna drží 4,5× HP
@@ -1574,7 +1300,7 @@ function spawnEliteWave(g )  {
 }
 
 // 💀 finální boss - každý třetí boss je posílená finální podoba (nebo na přání v sandboxu)
-function spawnBoss(g , forceType = -1, forceFinal = false)  {
+function spawnBoss(g, forceType = -1, forceFinal = false){
   const t = g.time;
   // druh bosse se střídá podle počtu zabiték (v sandboxu lze vynutit konkrétní druh)
   const isFinal = forceFinal || g.bossKills % 3 === 2;
@@ -1638,7 +1364,7 @@ function spawnBoss(g , forceType = -1, forceFinal = false)  {
 }
 
 // 🌟 mini-boss: bez arény, 5 variant se specializacemi - spawnuje se během hry
-function spawnMini(g , typeIdx = -1)  {
+function spawnMini(g, typeIdx = -1){
   const t = g.time;
   const mt = MINI_TYPES[typeIdx >= 0 ? typeIdx : Math.floor(Math.random() * MINI_TYPES.length)];
   // 💪 i mini-boss: 4× HP a 3× dmg
@@ -1680,34 +1406,14 @@ function spawnMini(g , typeIdx = -1)  {
 // 🌱 META PROGRES - semínka za runy → nekonečné trvalé upgrady (localStorage)
 const META_KEY = "louka_meta_v1";
 // 🏆 jeden zápis v žebříčku nejlepších runů
-                      
-   
-   
-    
-    
-    
-    
-          
-   
-   
-        
-  // 🥇 žebříček top 10 + naposledy použité jméno hráče
-   
-   
-  // 🌳 strom dovedností: { id uzlu: úroveň } + 👑 koruny za finální bosse
-    
-   
-  // 🔄 v1.24: režim mapy - true = 🌾 klasika (bez hradu), výchozí 🏰 hradový režim
-   
-  // 💾 v1.27: tutoriál (false = už ho viděl, ukládá se po prvním runu)
-   
 
 
-function loadMeta()  {
+
+function loadMeta(){
   try {
     const s = localStorage.getItem(META_KEY);
     if (s) {
-      const p = JSON.parse(s)  ;
+      const p = JSON.parse(s) ;
       if (p && typeof p.pts === "number" && p.lvl) {
         if (p.vol !== undefined) setMasterVol(p.vol / 100);
         if (p.lang) CUR_LANG = p.lang;
@@ -1735,7 +1441,7 @@ function loadMeta()  {
   return { pts: 0, lvl: {}, ach: {}, best: {}, unlock: {}, opts: { snd: true, shk: true, nums: true }, daily: { key: "", best: 0 }, board: [], lastName: "", tree: {}, crowns: 0, classic: false };
 }
 
-function saveMeta(m )  {
+function saveMeta(m){
   try {
     localStorage.setItem(META_KEY, JSON.stringify(m));
   } catch {
@@ -1745,11 +1451,11 @@ function saveMeta(m )  {
 
 // 🎨 v1.19 EDITOR HUD - pozice a velikosti prvků rozhraní (minimapa, životy, abilitky…).
 // Žije mimo metu, aby restart hry nerozbil tvoje rozložení obrazovky.
-          
+
 const HUD_KEY = "louka_hud_v1";
 // HUD_LIVE čte kreslicí smyčka (minimapa + boss bar na canvasu), React do ní přihrává stav
-let HUD_LIVE   = {};
-function loadHud()   {
+let HUD_LIVE= {};
+function loadHud(){
   try {
     const s = localStorage.getItem(HUD_KEY);
     if (s) {
@@ -1764,7 +1470,7 @@ function loadHud()   {
   }
   return {};
 }
-function saveHud(cfg  )  {
+function saveHud(cfg){
   HUD_LIVE = cfg;
   try {
     localStorage.setItem(HUD_KEY, JSON.stringify(cfg));
@@ -1784,18 +1490,18 @@ const LB_SYNC_KEY = "louka_lb_sync_v1"; // poznámka "staré lokální rekordy u
 // 🥇 ŽEBŘÍČEK - arcade styl: top 10 runů uložených v prohlížeči
 const BOARD_MAX = 10;
 // dostane se skóre mezi top 10? (sandbox se nezapočítává)
-function boardQualifies(m , score )  {
+function boardQualifies(m, score){
   const b = m.board || [];
   return score > 0 && (b.length < BOARD_MAX || score > b[b.length - 1].score);
 }
 // zápis do žebříčku - setřídí sestupně a uřízne na top 10; jméno si zapamatuje
-function pushBoard(m , e )  {
+function pushBoard(m, e){
   const b = [...(m.board || []), e].sort((x, y) => y.score - x.score).slice(0, BOARD_MAX);
   return { ...m, board: b, lastName: e.name };
 }
 
 // 📡 text ze serveru s bezpečným timeoutem - při výpadku prostě použijeme lokální data
-async function lbTxt(url )    {
+async function lbTxt(url){
   try {
     const ctrl = new AbortController();
     const to = setTimeout(() => ctrl.abort(), 6000);
@@ -1812,13 +1518,13 @@ async function lbTxt(url )    {
   }
 }
 // 📤 zapsat zprávu do kanálu - GET = simple request, žádný CORS preflight ani POST
-async function lbPublish(payload )  {
+async function lbPublish(payload){
   const t = await lbTxt(LB_SERVER + "/" + LB_TOPIC + "/publish?message=" + encodeURIComponent(payload));
   return !!(t && t.indexOf("message") >= 0); // odpověď serveru potvrdí přijetí
 }
 // 🦟 normalizace řádku ze serveru - nikdy nevěř vstupu, čísla musí být čísla
-function lbRow(r  )  {
-  const nn = (v )  => {
+function lbRow(r){
+  const nn = (v)=> {
     const x = Number(v);
     return isFinite(x) && x >= 0 ? x : 0;
   };
@@ -1836,12 +1542,12 @@ function lbRow(r  )  {
 }
 // 🌍 stažení globálního top listu z kanálu - přečteme celou cache (posledních 12 h),
 // sloučíme běžné záznamy se SNAPSHOTem, každému necháme jen jeho nejlepší skóre
-async function lbTop()    {
+async function lbTop(){
   const txt = await lbTxt(LB_SERVER + "/" + LB_TOPIC + "/json?poll=1&since=all");
   if (txt === null) return null;
-  const best = new Map ();
+  const best = new Map();
   for (const line of txt.split("\n")) {
-    let m    = null;
+    let m= null;
     try {
       const j = JSON.parse(line);
       if (j && j.event === "message" && typeof j.message === "string") m = j.message;
@@ -1861,18 +1567,18 @@ async function lbTop()    {
   return rows;
 }
 // 📦 záznam na drátu = krátké pole [jméno, skóre, level, zabité, čas, postava, obtížnost, datum, combo]
-           
-function lbPack(e )  {
+
+function lbPack(e){
   return [e.name, e.score, e.level, e.kills, e.time, e.cls, e.diff, e.date, e.combo];
 }
 // 🦟 zpráva z kanálu rozbalená do řádků - nikdy nevěř vstupu, vše zkontrolujeme
-function lbParse(m )  {
+function lbParse(m){
   try {
     const isSnap = m.indexOf("SNAP:") === 0;
     if (!isSnap && m.indexOf("ROW:") !== 0) return []; // cizí zpráva v kanálu - ignorujeme
     const arr = JSON.parse(isSnap ? m.slice(5) : m.slice(4));
     const rowsIn = isSnap && Array.isArray(arr) ? arr : [arr];
-    return (rowsIn  )
+    return (rowsIn )
       .map((a) => lbRow({ name: a[0], score: a[1], level: a[2], kills: a[3], time: a[4], cls: a[5], diff: a[6], date: a[7], combo: a[8] }))
       .filter((e) => e.score > 0);
   } catch {
@@ -1880,7 +1586,7 @@ function lbParse(m )  {
   }
 }
 // 📤 upload skóre do kanálu - GET = simple request, žádný CORS preflight ani POST
-async function lbSubmit(e )  {
+async function lbSubmit(e){
   if (e.score <= 0) return false;
   return await lbPublish("ROW:" + JSON.stringify(lbPack(e)));
 }
@@ -1888,24 +1594,11 @@ async function lbSubmit(e )  {
 // 🌳 STROM DOVEDNOSTÍ - začíná u Síly, každý normální uzel se dá koupit 5×,
 // speciální uzly (až po dokoupení předchůdce) stojí 👑 korunu a jen 1×.
 // 👑 korunu dostaneš za každého zabitého FINÁLNÍHO bosse (každý třetí boss).
-   
-   
-   
-   
-   
-   
-      // odkud vede čára - musí být aspoň Lv 1
-    // true = stojí 👑 korunu místo semínek, jen 1×
-    // kolik 👑 korun speciál stojí (výchozí 1)
-         // cena v semíncích (první level), každý další + growth
-   
-     // pozice ve stromu v % (x, y), střed boxu
-        
 
 
 // 🌳 v1.14: strom roste zdola nahoru - ze Síly 💪 vyrůstá kmen a větve,
 // nové uzly: Kalich krve 🩸, Průraznost 🏹, Dvojúder 🔱 (poloha v % = střed orbu)
-const TREE_NODES  = [
+const TREE_NODES= [
   // kmen a kořenové ratolesti
   { id: "t_str", emoji: "💪", name: "Síla", per: "+20 % dmg", max: 5, base: 400, growth: 400, pos: [50, 80], apply: (g, l) => { g.stats.dmgMul += 0.2 * l; } },
   { id: "t_arm", emoji: "🛡️", name: "Tvrdá kůže", per: "+20 % zbroje", max: 5, parent: "t_str", base: 400, growth: 350, pos: [26, 80], apply: (g, l) => { g.stats.armor += 0.2 * l; } },
@@ -1933,42 +1626,40 @@ const TREE_NODES  = [
 ];
 
 // ✨ speciální upgrady (jen 1×) - stojí 👑 korunu z finálních bossů, koupíš je ve stromu
-const TREE_SPECIALS  = [
+const TREE_SPECIALS= [
   { id: "t_home", emoji: "🧿", name: "Vládce střel", per: "+30 % navádění", max: 1, special: true, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.stats.home = Math.min(1, g.stats.home + 0.3); } },
   { id: "t_phoenix", emoji: "🕊️", name: "Fénixovo srdce", per: "1× oživení za run", max: 1, special: true, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.revive = true; } },
   { id: "t_crown", emoji: "👑", name: "Koruna louky", per: "+15 % semínek za run", max: 1, special: true, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.seedBonus = (g.seedBonus || 1) * 1.15; } },
   { id: "t_allwpn", emoji: "🔓", name: "Všechny zbraně", per: "zruší třídní omezení zbraní (ne pro inženýra)", max: 1, special: true, crownCost: 3, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.allWeapons = true; } },
   { id: "t_titan", emoji: "❤️‍🔥", name: "Titánské srdce", per: "+30 max HP", max: 1, special: true, crownCost: 2, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.hero.maxHp += 30; g.hero.hp = Math.min(g.hero.maxHp, g.hero.hp + 30); } },
   { id: "t_castle", emoji: "🏰", name: "Hradní nadace", per: "+250 HP hradu", max: 1, special: true, crownCost: 1, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.castle.maxHp += 250; g.castle.hp += 250; } },
-  { id: "t_towmas", emoji: "🗼", name: "Věžmistr", per: "věže střílí o 25 % rychleji", max: 1, special: true, crownCost: 2, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.towerCdMul = Math.min(g.towerCdMul, 0.75); } },
-  { id: "t_gold", emoji: "🪙", name: "Zlatý důl", per: "+50 % šance na peníz za kill", max: 1, special: true, crownCost: 1, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.coinLuck = 1.5; } },
 ];
 
-const TREE_ALL  = [...TREE_NODES, ...TREE_SPECIALS];
+const TREE_ALL= [...TREE_NODES, ...TREE_SPECIALS];
 
 // 🌳 v1.18: dřevěný strom - geometrie větví, kmene a koruny se počítá jednou při načtení (svg 480×640)
 const TREE_GW = 480;
 const TREE_GH = 640;
-const TREE_KIDS   = {};
+const TREE_KIDS= {};
 for (const tn of TREE_NODES) {
   const key = tn.parent ?? "";
   if (!TREE_KIDS[key]) TREE_KIDS[key] = [];
   TREE_KIDS[key].push(tn.id);
 }
-const TREE_DEP   = {};
-const treeDepWalk = (id , d ) => {
+const TREE_DEP= {};
+const treeDepWalk = (id, d) => {
   TREE_DEP[id] = d;
   for (const c of TREE_KIDS[id] ?? []) treeDepWalk(c, d + 1);
 };
 treeDepWalk("t_str", 0);
 // tloušťka dřeva podle hloubky větve: kmen je nejmohutnější, výhonky tenoulinké
-const treeWoodW = (id ) => Math.max(2.6, 10 * Math.pow(0.74, TREE_DEP[id] ?? 2));
+const treeWoodW = (id) => Math.max(2.6, 10 * Math.pow(0.74, TREE_DEP[id] ?? 2));
 // kuželová dřevěná větev: kvadratická bezier s prohnutím + kolmové ofsety = vyplněný polygon (širší u rodiče)
-const treeWood = (ax , ay , bx , by , w0 , w1 , bow ) => {
+const treeWood = (ax, ay, bx, by, w0, w1, bow) => {
   const cx = (ax + bx) / 2 + (by - ay) * bow;
   const cy = (ay + by) / 2 - (bx - ax) * bow;
-  const lft  = [];
-  const rgt  = [];
+  const lft= [];
+  const rgt= [];
   for (let i = 0; i <= 14; i++) {
     const s = i / 14;
     const u = 1 - s;
@@ -1986,9 +1677,9 @@ const treeWood = (ax , ay , bx , by , w0 , w1 , bow ) => {
   rgt.reverse();
   return lft.join("") + rgt.join("") + "Z";
 };
-            
-const TREE_EDGES  = TREE_NODES.filter((tn) => tn.parent).map((tn) => {
-  const p = TREE_NODES.find((x) => x.id === tn.parent)  ;
+
+const TREE_EDGES= TREE_NODES.filter((tn) => tn.parent).map((tn) => {
+  const p = TREE_NODES.find((x) => x.id === tn.parent) ;
   const ax = (p.pos[0] / 100) * TREE_GW;
   const ay = (p.pos[1] / 100) * TREE_GH;
   const bx = (tn.pos[0] / 100) * TREE_GW;
@@ -2011,26 +1702,26 @@ const TREE_TOPS = TREE_NODES.filter((tn) => !(TREE_KIDS[tn.id] ?? []).length).ma
   return { x: px + (tn.pos[0] < 50 ? -16 : tn.pos[0] > 50 ? 16 : 0), y: py - 24, rx: 40 + (TREE_DEP[tn.id] ?? 3) * 3, g: tn.id.length % 2 === 0 };
 });
 // rozptýlené listí a světlušky - deterministický generátor (stejný obraz na každém zařízení)
-const TREE_FLECKS    = (() => {
+const TREE_FLECKS= (() => {
   let sd = 20261122;
   const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const out    = [];
+  const out= [];
   for (let i = 0; i < 26; i++) out.push([34 + rnd() * 412, 54 + rnd() * 430, 1.5 + rnd() * 2.4]);
   return out;
 })();
-const TREE_FLIES   = [[86, 148], [151, 236], [309, 168], [402, 262], [235, 336], [322, 420], [132, 396]];
+const TREE_FLIES= [[86, 148], [151, 236], [309, 168], [402, 262], [235, 336], [322, 420], [132, 396]];
 
 // 🌱 cena normálního uzlu stromu (semínka); speciály stojí 1 👑 korunu
-const treeCost = (tn , lvl ) => Math.round(tn.base + tn.growth * lvl);
+const treeCost = (tn, lvl) => Math.round(tn.base + tn.growth * lvl);
 
 // 🏰 HP hradu: základ 900, každá hradba +100 HP, Královský donjon +200 HP (v1.16 ploché přírůstky)
-function castleMaxHp(g )  {
+function castleMaxHp(g){
   g.castle.maxHp = 900 + g.castle.walls * 100 + (g.castle.keep ? 200 : 0); // v1.16: nizsi zaklad + plocho +100 HP za hradbu, +200 za donjon
   g.castle.hp = g.castle.maxHp;
 }
 
 // ⚡ ULTIMÁTNÍ SCHOPNOSTI - každá classa má jednu (klávesa E), cooldown 26-38 s
-const ULTS            = {
+const ULTS= {
   archer: { emoji: "🏹", name: "Déšť šípů", desc: "~20 šípů padá z nebe na netvory kolem tebe", cd: 30 },
   soldier: { emoji: "🎖️", name: "Náletek", desc: "bombardér přeletí louku a shodí 6 bomb kolem tebe", cd: 30 },
   ninja: { emoji: "🥷", name: "Stínová záměna", desc: "3 s neviditelnosti - nepřátelé tě nenajdou, ale ty útočíš 3× silněji", cd: 26 },
@@ -2048,10 +1739,10 @@ const LANGS = [
 // aktuální jazyk (modulová proměnná - čte ji trk() i v komponentách)
 let CUR_LANG = "cs";
 // překlad klíče; chybějící překlad spadne do češtiny, chybějící klíč zůstane textem klíče
-function trk(k )  {
+function trk(k){
   return (LANG[CUR_LANG] && LANG[CUR_LANG][k]) || LANG.cs[k] || k;
 }
-const LANG    = {
+const LANG= {
   cs: {
     title: "Louka příšer",
     tab_mp: "Ko-op",
@@ -2063,14 +1754,14 @@ const LANG    = {
     mp_copied: "Zkopírováno!",
     mp_players: "Hráči v místnosti",
     mp_you: "ty",
-    mp_host_hint: "Pošli kód spoluhráčům (max 3 hráči, každý jiná classa) a spusť run. Peníze i hrad sdílíte, upgrady má každý svoje. Spoluhráč se připojí kódem na své obrazovce.",
+    mp_host_hint: "Pošli kód spoluhráčům (max 3 hráči, každý jiná classa) a spusť run. Hrad sdílíte, upgrady má každý svoje. Spoluhráč se připojí kódem na své obrazovce.",
     mp_guest_hint: "Vyber si classu v záložce Classa (každý jinou!) a čekej, až hostitel spustí hru.",
     mp_joining: "Připojuji se",
     mp_waiting: "Připojeno! Čekám, až hostitel spustí hru",
     mp_cls_taken: "Tuhle classu už někdo hraje — vyber si jinou",
     mp_full: "Místnost je plná (max 3 hráči)",
     mp_disc: "Spojení se nepovedlo nebo spadlo",
-    mp_note: "Online ko-op pro až 3 hráče přes P2P spojení (experimentální, bez serveru). Každý hraje jinou classu, peníze i hrad sdílíte, upgrady má každý vlastní.",
+    mp_note: "Online ko-op pro až 3 hráče přes P2P spojení (experimentální, bez serveru). Každý hraje jinou classu, hrad sdílíte, upgrady má každý vlastní.",
     mp_respawn: "Oživení za {n} s…",
     mp_leave: "🚪 Opustit místnost",
     mp_host_desc: "Vytvoříš místnost a kód pošleš kamarádům. Jsi hostitel — ty spouštíš run.",
@@ -2138,7 +1829,7 @@ const LANG    = {
     records: "🏅 Rekordy za classy", daily_best: "📅 Nejlepší denní výzva:",
     daily_btn: "📅 Denní výzva", daily_on: "ZAP",
     mode_castle: "🏰 Hradový režim", mode_classic: "🌾 Klasický režim",
-    mode_note: "🔄 Režim mapy: 🏰 Hrad = stezka lesem 8000 × 2000, netvoři míří na hrad, věže 🗼 za 🪙. 🌾 Klasika = původní čtvercová louka 6000 × 6000 bez hradu, věží a peněz - jen ty proti příšerám. Přepnutí platí od dalšího runu.",
+    mode_note: "🔄 Režim mapy: 🏰 Hrad = stezka lesem 8000 × 2000, netvoři míří na hrad. 🌾 Klasika = původní čtvercová louka 6000 × 6000 bez hradu - jen ty proti příšerám. Přepnutí platí od dalšího runu.",
     daily_note: "📅 Dnes {d} — obtížnost vylosovaná podle data, denní rekord se ukládá zvlášť. Kdo přístroj nepodvádí, ten má čistý měsíc!",
     sbx_on: "🧪 Sandbox ZAPNUTÝ", sbx_off: "🧪 Sandbox VYPNUTÝ",
     sbx_click_on: "Klikni pro vypnutí", sbx_click_off: "Klikni pro zapnutí",
@@ -2168,8 +1859,6 @@ const LANG    = {
     dsc_engineer: "🛡️ Turetky bojují za něj (běžně max 3 na mapě) - každá ulta postaví 3 nové, na mapě neomezeně. Karty odemykají nové druhy",
     wpn_bow: "Luk", wpn_darts: "Šipky", wpn_knives: "Nože", wpn_shotgun: "Brokovnice", wpn_mg: "Kulomet", wpn_pistol: "Pistole", wpn_fireball: "Ohnivá koule", wpn_frost: "Mrazík", wpn_lightning: "Blesk", wpn_flamethrower: "Plamenomet", wpn_shuriken: "Šurikeny", wpn_sword: "Meč", wpn_splinters: "Třísky", wpn_turret: "Turetka",
     tab_save: "Postava",
-    tw_build: "🔧 Postavit věž", tw_up: "⬆️ Vylepšit věž", tw_sniper: "🎯 Odstřelovačka",
-    twk_guard: "🛡️ Stráž", twk_mortar: "💣 Minomet", twk_frost: "❄️ Mrazák", twk_tesla: "⚡ Tesla",
     save_title: "💾 Tvoje postava",
     save_note: "Zkopíruj si kód postavy a schovej ho. Na jiném zařízení ho vlož níže a dostaneš semínka, strom, koruny i žebříček.",
     save_copy: "📋 Zkopírovat", save_paste: "📥 Načíst kód", save_copied: "✅ Zkopírováno!",
@@ -2187,14 +1876,14 @@ const LANG    = {
     mp_copied: "Copied!",
     mp_players: "Players in room",
     mp_you: "you",
-    mp_host_hint: "Send the code to your friends (max 3 players, a different class each) and start the run. Coins and castle are shared, upgrades are per player.",
+    mp_host_hint: "Send the code to your friends (max 3 players, a different class each) and start the run. The castle is shared, upgrades are per player.",
     mp_guest_hint: "Pick your class in the Class tab (each player different!) and wait for the host to start.",
     mp_joining: "Joining",
     mp_waiting: "Connected! Waiting for the host to start",
     mp_cls_taken: "That class is already taken — pick another",
     mp_full: "Room is full (max 3 players)",
     mp_disc: "Connection failed or dropped",
-    mp_note: "Online co-op for up to 3 players over P2P (experimental, no server). Different class each, shared coins and castle, own upgrades.",
+    mp_note: "Online co-op for up to 3 players over P2P (experimental, no server). Different class each, shared castle, own upgrades.",
     mp_respawn: "Reviving in {n}s…",
     mp_leave: "🚪 Leave room",
     mp_host_desc: "You create the room and share the code with friends. You are the host — you start the run.",
@@ -2262,7 +1951,7 @@ const LANG    = {
     records: "🏅 Records per class", daily_best: "📅 Best daily challenge:",
     daily_btn: "📅 Daily challenge", daily_on: "ON",
     mode_castle: "🏰 Castle mode", mode_classic: "🌾 Classic mode",
-    mode_note: "🔄 Map mode: 🏰 Castle = forest trail 8000 × 2000, monsters march on the castle, towers 🗼 cost 🪙. 🌾 Classic = the original square meadow 6000 × 6000 with no castle, towers or coins - just you against the monsters. Applies from the next run.",
+    mode_note: "🔄 Map mode: 🏰 Castle = forest trail 8000 × 2000, monsters march on the castle. 🌾 Classic = the original square meadow 6000 × 6000 with no castle - just you against the monsters. Applies from the next run.",
     daily_note: "📅 Today {d} — difficulty drawn from the date, the daily record is stored separately. Who doesn't cheat has a clean month!",
     sbx_on: "🧪 Sandbox ON", sbx_off: "🧪 Sandbox OFF",
     sbx_click_on: "Click to turn off", sbx_click_off: "Click to turn on",
@@ -2292,8 +1981,6 @@ const LANG    = {
     dsc_engineer: "🛡️ Turrets fight for him (max 3 built normally) — each ult deploys 3 new ones, no cap on the map. Cards unlock new kinds",
     wpn_bow: "Bow", wpn_darts: "Darts", wpn_knives: "Knives", wpn_shotgun: "Shotgun", wpn_mg: "Machine gun", wpn_pistol: "Pistol", wpn_fireball: "Fireball", wpn_frost: "Frost bolt", wpn_lightning: "Lightning", wpn_flamethrower: "Flamethrower", wpn_shuriken: "Shurikens", wpn_sword: "Sword", wpn_splinters: "Splinters", wpn_turret: "Turret",
     tab_save: "Save",
-    tw_build: "🔧 Build tower", tw_up: "⬆️ Upgrade tower", tw_sniper: "🎯 Sniper",
-    twk_guard: "🛡️ Guard", twk_mortar: "💣 Mortar", twk_frost: "❄️ Frost", twk_tesla: "⚡ Tesla",
     save_title: "💾 Your hero",
     save_note: "Copy your hero code and keep it safe. Paste it on another device to restore seeds, the skill tree, crowns and the leaderboard.",
     save_copy: "📋 Copy", save_paste: "📥 Load code", save_copied: "✅ Copied!",
@@ -2311,14 +1998,14 @@ const LANG    = {
     mp_copied: "Skopiowano!",
     mp_players: "Gracze w pokoju",
     mp_you: "ty",
-    mp_host_hint: "Wyślij kod znajomym (max 3 gracze, każda inna klasa) i rozpocznij grę. Monety i zamek są wspólne, ulepszenia ma każdy swoje.",
+    mp_host_hint: "Wyślij kod znajomym (max 3 gracze, każda inna klasa) i rozpocznij grę. Zamek jest wspólny, ulepszenia ma każdy swoje.",
     mp_guest_hint: "Wybierz klasę w zakładce Klasa (każdy inną!) i czekaj na start gospodarza.",
     mp_joining: "Łączę się",
     mp_waiting: "Połączono! Czekam na start gospodarza",
     mp_cls_taken: "Ta klasa jest już zajęta — wybierz inną",
     mp_full: "Pokój jest pełny (max 3 graczy)",
     mp_disc: "Połączenie nie udało się lub przerwano",
-    mp_note: "Online ko-op dla do 3 graczy przez P2P (eksperymentalne, bez serwera). Każdy z inną klasą, wspólne monety i zamek, własne ulepszenia.",
+    mp_note: "Online ko-op dla do 3 graczy przez P2P (eksperymentalne, bez serwera). Każdy z inną klasą, wspólny zamek, własne ulepszenia.",
     mp_respawn: "Odrodzenie za {n}s…",
     mp_leave: "🚪 Opuść pokój",
     mp_host_desc: "Tworzysz pokój i wysyłasz kod znajomym. Jesteś hostem — to ty startujesz grę.",
@@ -2386,7 +2073,7 @@ const LANG    = {
     records: "🏅 Rekordy według klas", daily_best: "📅 Najlepsze dzienne wyzwanie:",
     daily_btn: "📅 Dzienne wyzwanie", daily_on: "WŁ.",
     mode_castle: "🏰 Tryb zamkowy", mode_classic: "🌾 Tryb klasyczny",
-    mode_note: "🔄 Tryb mapy: 🏰 Zamek = leśna ścieżka 8000 × 2000, potwory maszerują na zamek, wieże 🗼 za 🪙. 🌾 Klasyka = pierwotna kwadratowa łąka 6000 × 6000 bez zamku, wież i monet - tylko ty kontra potwory. Obowiązuje od następnego runu.",
+    mode_note: "🔄 Tryb mapy: 🏰 Zamek = leśna ścieżka 8000 × 2000, potwory maszerują na zamek. 🌾 Klasyka = pierwotna kwadratowa łąka 6000 × 6000 bez zamku - tylko ty kontra potwory. Obowiązuje od następnego runu.",
     daily_note: "📅 Dziś {d} — trudność losowana z daty, dzienny rekord zapisuje się osobno. Kto nie oszukuje, ma czysty miesiąc!",
     sbx_on: "🧪 Sandbox WŁĄCZONY", sbx_off: "🧪 Sandbox WYŁĄCZONY",
     sbx_click_on: "Kliknij, aby wyłączyć", sbx_click_off: "Kliknij, aby włączyć",
@@ -2416,8 +2103,6 @@ const LANG    = {
     dsc_engineer: "🛡️ Wieżyczki walczą za niego (maks. 3 normalnie) — każdy ult stawia 3 nowe, bez limitu na mapie. Karty odblokowują nowe rodzaje",
     wpn_bow: "Łuk", wpn_darts: "Lotki", wpn_knives: "Noże", wpn_shotgun: "Strzelba", wpn_mg: "Karabin maszynowy", wpn_pistol: "Pistolet", wpn_fireball: "Kula ognia", wpn_frost: "Mroźny pocisk", wpn_lightning: "Błyskawica", wpn_flamethrower: "Miotacz ognia", wpn_shuriken: "Shurikeny", wpn_sword: "Miecz", wpn_splinters: "Drewniane drzazgi", wpn_turret: "Wieżyczka",
     tab_save: "Zapis",
-    tw_build: "🔧 Postaw wieżę", tw_up: "⬆️ Ulepsz wieżę", tw_sniper: "🎯 Snajper",
-    twk_guard: "🛡️ Straż", twk_mortar: "💣 Moździerz", twk_frost: "❄️ Mroźak", twk_tesla: "⚡ Tesla",
     save_title: "💾 Twój bohater",
     save_note: "Skopiuj kod bohatera i zachowaj go. Wklej go na innym urządzeniu, aby odzyskać nasiona, drzewko, korony i tablicę wyników.",
     save_copy: "📋 Kopiuj", save_paste: "📥 Wczytaj kod", save_copied: "✅ Skopiowano!",
@@ -2427,23 +2112,23 @@ const LANG    = {
 };
 
 // 🌦️ POČASÍ - náhodné epizody se zvláštními pravidly
-const WEATHERS        = {
+const WEATHERS= {
   rain: { emoji: "🌧️", name: "Déšť" },
   storm: { emoji: "⛈️", name: "Bouřka" },
   wind: { emoji: "🌬️", name: "Silný vítr" },
 };
 // 🧮 combo bonusy: dmg i XP rostou s řetězem killů (rozpadá se po 3 s bez zabití)
-function heroDmgMul(g )  {
+function heroDmgMul(g){
   // 🥷 stínová záměna: dokud je ninja zneviditelněný, útočí z stínu trojnásobnou silou
   const shadow = g.cls === "ninja" && g.hero.invis > 0 ? 3 : 1;
   return (1 + g.stats.dmgMul + Math.min(0.5, g.combo * 0.01)) * shadow;
 }
-function comboXpMul(g )  {
+function comboXpMul(g){
   return 1 + Math.min(1, g.combo * 0.03);
 }
 
 // ⚖️ OBTÍŽNOSTI: multiplikátory HP/dmg nepřátel a výnosu semínek
-const DIFFS             = [
+const DIFFS= [
   { emoji: "🌿", name: "Procházka", hp: 0.8, dmg: 0.8, seed: 0.8 },
   { emoji: "⚔️", name: "Normál", hp: 1, dmg: 1, seed: 1 },
   { emoji: "😈", name: "Peklo", hp: 1.5, dmg: 1.3, seed: 1.6 },
@@ -2452,9 +2137,9 @@ const DIFFS             = [
 // 👥 MULTIPLAYER jádro (v1.28): kontext hráče - g.hero/g.stats/g.weapons/g.xp… se
 // za běhu přepínají mezi hráči, takže všechen stávající kód (střelba, ulta, upgrady…)
 // funguje pro každého hrdinu beze změn. V singleplayeru je hráč jen jeden.
-let MP_CTX  = null;
-let MP_CUR    = null;
-function mpSwapIn(g , pl )  {
+let MP_CTX= null;
+let MP_CUR= null;
+function mpSwapIn(g, pl){
   if (MP_CUR === pl) return;
   if (MP_CUR) mpSwapOut(g);
   MP_CTX = { hero: g.hero, stats: g.stats, weapons: g.weapons, cls: g.cls, xp: g.xp, level: g.level, need: g.need, pending: g.pending, ultCd: g.ultCd, revive: g.revive, tKinds: g.tKinds, allWeapons: g.allWeapons, weaponBonus: g.weaponBonus, seedBonus: g.seedBonus };
@@ -2474,7 +2159,7 @@ function mpSwapIn(g , pl )  {
   g.weaponBonus = pl.weaponBonus;
   g.seedBonus = pl.seedBonus;
 }
-function mpSwapOut(g )  {
+function mpSwapOut(g){
   if (!MP_CUR) return;
   const pl = MP_CUR;
   pl.xp = g.xp;
@@ -2502,8 +2187,8 @@ function mpSwapOut(g )  {
   MP_CUR = null;
   MP_CTX = null;
 }
-function mpNearHero(g , x , y )    {
-  let best    = null;
+function mpNearHero(g, x, y){
+  let best= null;
   let bd = Infinity;
   for (const pl of g.players) {
     if (!pl.ready || !pl.alive) continue;
@@ -2515,15 +2200,15 @@ function mpNearHero(g , x , y )    {
   }
   return best;
 }
-function mpAnyHero(g )    {
-  const alive  = [];
+function mpAnyHero(g){
+  const alive= [];
   for (const p of g.players) {
     if (p.ready && p.alive) alive.push(p);
   }
   if (!alive.length) return null;
   return alive[Math.floor(Math.random() * alive.length)].hero;
 }
-function mpFindPl(g , hero )    {
+function mpFindPl(g, hero){
   for (const pl of g.players) {
     if (pl.hero === hero) return pl;
   }
@@ -2534,10 +2219,10 @@ function mpFindPl(g , hero )    {
 // Signaling: ntfy.sh (téma = kód místnosti, zprávy se posílají jen při navazování spojení),
 // samotná hra pak běží P2P přes WebRTC DataChannel (bez serveru, experimentální).
 // Hostitel je autorita: simuluje svět i hrdiny spoluhráčů; hosté posílají vstupy (20 Hz)
-// a dostávají snímky světa (10 Hz). Peníze i hrad jsou sdílené, upgrady/XP má každý vlastní.
+// a dostávají snímky světa (10 Hz). Hrad je sdílený, upgrady/XP má každý vlastní.
 
 const MP_NET = "https://ntfy.sh";
-const MPNET  = {
+const MPNET= {
   role: "off", // "off" | "host" | "guest"
   code: "", myId: "", mySlot: "", myCls: "archer", myName: "",
   es: null, pc: null, chan: null, pcs: {}, chans: {}, guests: {},
@@ -2546,30 +2231,30 @@ const MPNET  = {
   onUi: null, onGame: null, getGame: null, pickUpgrades: null, pickCrate: null,
 };
 
-function mpGenCode()  {
+function mpGenCode(){
   const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let s = "";
   for (let i = 0; i < 5; i++) s += abc[Math.floor(Math.random() * abc.length)];
   return s;
 }
-function mpTopic(code )  {
+function mpTopic(code){
   return "louka-mp-" + String(code || "").trim().toLowerCase();
 }
-function mpPublish(code , msg )  {
+function mpPublish(code, msg){
   try {
     const url = MP_NET + "/" + mpTopic(code) + "/publish?message=" + encodeURIComponent(JSON.stringify(msg));
     fetch(url, { mode: "cors" }).catch(function () {});
   } catch {}
 }
-function mpSubscribe(code )  {
+function mpSubscribe(code){
   try {
     if (MPNET.es) {
       MPNET.es.close();
       MPNET.es = null;
     }
     const es = new EventSource(MP_NET + "/" + mpTopic(code) + "/sse");
-    es.onmessage = function (ev ) {
-      let p  = null;
+    es.onmessage = function (ev) {
+      let p= null;
       try {
         p = JSON.parse(JSON.parse(ev.data).message);
       } catch {}
@@ -2578,7 +2263,7 @@ function mpSubscribe(code )  {
     MPNET.es = es;
   } catch {}
 }
-function mpTeardown()  {
+function mpTeardown(){
   try {
     if (MPNET.es) MPNET.es.close();
   } catch {}
@@ -2608,26 +2293,26 @@ function mpTeardown()  {
   MPNET.status = "";
   MPNET.mySlot = "";
 }
-function mpUi()  {
+function mpUi(){
   if (MPNET.onUi) {
     MPNET.onUi({
       role: MPNET.role,
       code: MPNET.code,
       status: MPNET.status || "",
-      players: MPNET.lobby.map(function (p ) {
+      players: MPNET.lobby.map(function (p) {
         return { id: p.id, name: p.name, cls: p.cls, local: !!p.local };
       }),
     });
   }
 }
-function mpLobbySummary()  {
-  return MPNET.lobby.map(function (p ) {
+function mpLobbySummary(){
+  return MPNET.lobby.map(function (p) {
     return { id: p.id, name: p.name, cls: p.cls };
   });
 }
 
 // 🏰 hostitel založí místnost
-function mpHostCreate(name , cls )  {
+function mpHostCreate(name, cls){
   mpTeardown();
   MPNET.role = "host";
   MPNET.code = mpGenCode();
@@ -2638,7 +2323,7 @@ function mpHostCreate(name , cls )  {
 }
 
 // 🗝️ host se připojí ke kódu
-function mpGuestJoin(code , name , cls )  {
+function mpGuestJoin(code, name, cls){
   mpTeardown();
   MPNET.role = "guest";
   MPNET.code = String(code || "").trim().toUpperCase();
@@ -2651,11 +2336,11 @@ function mpGuestJoin(code , name , cls )  {
   mpUi();
 }
 
-function mpRtcConfig()  {
+function mpRtcConfig(){
   return { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 }
 // počká na sesbírání ICE kandidátů (celé SDP v jedné zprávě, méně šumu na ntfy)
-function mpWaitIce(pc , cb   )  {
+function mpWaitIce(pc, cb){
   let done = false;
   const fin = function () {
     if (done) return;
@@ -2675,7 +2360,7 @@ function mpWaitIce(pc , cb   )  {
 }
 
 // 📡 zprávy ze signaling kanálu (ntfy)
-function mpSigMsg(m )  {
+function mpSigMsg(m){
   if (MPNET.role === "host") {
     if (m.k === "join") {
       if (MPNET.started) {
@@ -2686,7 +2371,7 @@ function mpSigMsg(m )  {
         mpPublish(MPNET.code, { k: "full", to: m.f });
         return;
       }
-      const taken  = [];
+      const taken= [];
       for (const p of MPNET.lobby) taken.push(p.cls);
       if (taken.indexOf(m.cls) !== -1) {
         mpPublish(MPNET.code, { k: "clsTaken", to: m.f });
@@ -2703,7 +2388,7 @@ function mpSigMsg(m )  {
       if (gu.pc) return;
       const pc = new RTCPeerConnection(mpRtcConfig());
       gu.pc = pc;
-      pc.ondatachannel = function (ev ) {
+      pc.ondatachannel = function (ev) {
         gu.chan = ev.channel;
         MPNET.chans[gu.slot] = ev.channel;
         ev.channel.onopen = function () {
@@ -2712,7 +2397,7 @@ function mpSigMsg(m )  {
         ev.channel.onclose = function () {
           mpHostDc(gu.slot);
         };
-        ev.channel.onmessage = function (e ) {
+        ev.channel.onmessage = function (e) {
           mpHostData(gu.slot, e.data);
         };
       };
@@ -2720,7 +2405,7 @@ function mpSigMsg(m )  {
         .then(function () {
           return pc.createAnswer();
         })
-        .then(function (ans ) {
+        .then(function (ans) {
           return pc.setLocalDescription(ans);
         })
         .then(function () {
@@ -2733,7 +2418,7 @@ function mpSigMsg(m )  {
         });
     } else if (m.k === "cls" && MPNET.guests[m.f] && !MPNET.started) {
       const gu = MPNET.guests[m.f];
-      const taken  = [];
+      const taken= [];
       for (const p of MPNET.lobby) {
         if (p.sig !== m.f) taken.push(p.cls);
       }
@@ -2771,8 +2456,8 @@ function mpSigMsg(m )  {
 }
 
 // host: spoluhráč zmizel (datachannel zavřený)
-function mpHostDc(slot )  {
-  const g    = MPNET.getGame ? MPNET.getGame() : null;
+function mpHostDc(slot){
+  const g= MPNET.getGame ? MPNET.getGame() : null;
   if (g && g.mp) {
     const pl = mpPlById(g, slot);
     if (pl) {
@@ -2784,7 +2469,7 @@ function mpHostDc(slot )  {
 }
 
 // 🎒 host spočte svůj loadout ze stromu dovedností (pošle ho hostiteli)
-function mpMyLoadout()  {
+function mpMyLoadout(){
   try {
     const meta = loadMeta();
     const gl = initGame(MPNET.myCls, false, meta, 1);
@@ -2804,7 +2489,7 @@ function mpMyLoadout()  {
 }
 
 // host: guest si otevřel datachannel a hlásí se
-function mpGuestRtc()  {
+function mpGuestRtc(){
   try {
     const pc = new RTCPeerConnection(mpRtcConfig());
     MPNET.pc = pc;
@@ -2819,18 +2504,18 @@ function mpGuestRtc()  {
       if (MPNET.status !== "lost") {
         MPNET.status = "lost";
         mpUi();
-        const g    = MPNET.getGame ? MPNET.getGame() : null;
+        const g= MPNET.getGame ? MPNET.getGame() : null;
         if (g && g.running && !g.over) {
           g.over = true;
           g.running = false;
         }
       }
     };
-    dc.onmessage = function (e ) {
+    dc.onmessage = function (e) {
       mpGuestData(e.data);
     };
     pc.createOffer()
-      .then(function (of ) {
+      .then(function (of) {
         return pc.setLocalDescription(of);
       })
       .then(function () {
@@ -2849,14 +2534,14 @@ function mpGuestRtc()  {
 }
 
 // 📤 zprávy po datovém kanálu
-function mpSend(msg )  {
+function mpSend(msg){
   if (MPNET.role === "guest" && MPNET.chan && MPNET.chan.readyState === "open") {
     try {
       MPNET.chan.send(JSON.stringify(msg));
     } catch {}
   }
 }
-function mpSendTo(pl , msg )  {
+function mpSendTo(pl, msg){
   const ch = MPNET.chans[pl.id];
   if (ch && ch.readyState === "open") {
     try {
@@ -2865,13 +2550,13 @@ function mpSendTo(pl , msg )  {
   }
 }
 
-function mpPlById(g , id )    {
+function mpPlById(g, id){
   for (const p of g.players) {
     if (p.id === id) return p;
   }
   return null;
 }
-function mpEnemyById(g , id )    {
+function mpEnemyById(g, id){
   for (const e of g.enemies) {
     if (e.id === id) return e;
   }
@@ -2879,7 +2564,7 @@ function mpEnemyById(g , id )    {
 }
 
 // host: přidá spoluhráče do běžící hry (na startu runu)
-function mpAddGuest(g , slot , m )  {
+function mpAddGuest(g, slot, m){
   if (mpPlById(g, slot)) return;
   const cls = CLASSES.find(function (c) {
     return c.id === m.cls;
@@ -2904,7 +2589,7 @@ function mpAddGuest(g , slot , m )  {
     mvx: 0,
     mvy: 0,
   };
-  const rec  = {
+  const rec= {
     id: slot,
     name: m.name || "Hráč",
     cls: m.cls || cls.id,
@@ -2934,8 +2619,8 @@ function mpAddGuest(g , slot , m )  {
 }
 
 // host: zpráva od spoluhráče
-function mpHostData(slot , raw )  {
-  let m ;
+function mpHostData(slot, raw){
+  let m;
   try {
     m = JSON.parse(raw);
   } catch {
@@ -2960,7 +2645,7 @@ function mpHostData(slot , raw )  {
     mpUi();
     return;
   }
-  const g    = MPNET.getGame ? MPNET.getGame() : null;
+  const g= MPNET.getGame ? MPNET.getGame() : null;
   if (!g || !g.mp) return;
   const pl = mpPlById(g, slot);
   if (!pl) return;
@@ -2975,19 +2660,19 @@ function mpHostData(slot , raw )  {
   }
 }
 
-function mpCardNet(c )  {
+function mpCardNet(c){
   return { id: c.id, emoji: c.emoji, name: c.name, desc: c.desc };
 }
-function mpMaybeUnpause(g )  {
+function mpMaybeUnpause(g){
   let busy = g.pending > 0 || g.crateOpen;
   for (const p of g.players) {
     if (!p.local && (p.pending > 0 || p.cratePending || p.cards)) busy = true;
   }
   if (!busy) g.paused = false;
 }
-function mpHostApplyCard(g , pl , cardId )  {
+function mpHostApplyCard(g, pl, cardId){
   if (!pl.cards) return;
-  let card    = null;
+  let card= null;
   for (const c of pl.cards) {
     if (c.id === cardId) card = c;
   }
@@ -3009,7 +2694,7 @@ function mpHostApplyCard(g , pl , cardId )  {
 }
 
 // host: každý snímek - karty pro hosty + snapshoty světa (10 Hz)
-function mpHostTick(g , dt )  {
+function mpHostTick(g, dt){
   if (MPNET.role !== "host" || !g.mp) return;
   for (const pl of g.players) {
     if (pl.local || !pl.ready) continue;
@@ -3042,8 +2727,8 @@ function mpHostTick(g , dt )  {
 }
 
 // guest: zpráva od hostitele
-function mpGuestData(raw )  {
-  let m ;
+function mpGuestData(raw){
+  let m;
   try {
     m = JSON.parse(raw);
   } catch {
@@ -3055,24 +2740,24 @@ function mpGuestData(raw )  {
   } else if (m.t === "upg") {
     if (MPNET.onGame) MPNET.onGame(m);
   } else if (m.t === "s") {
-    const g    = MPNET.getGame ? MPNET.getGame() : null;
+    const g= MPNET.getGame ? MPNET.getGame() : null;
     if (g) mpApplySnap(g, m);
   }
 }
 
 // 📸 snímek světa (kompaktní pole - běžný stav hry má do 30 nepřátel)
-function mpSnap(g )  {
-  const en  = [];
+function mpSnap(g){
+  const en= [];
   for (const e of g.enemies) {
     if (e.dead) continue;
     if (en.length >= 90) break;
     en.push([e.id, e.kind, Math.round(e.x), Math.round(e.y), e.r, Math.round(e.hp), Math.round(e.maxHp), Math.round((e.fa || 0) * 100) / 100, e.boss ? 1 : 0, e.minib ? 1 : 0, e.final ? 1 : 0, e.elite || "", e.hue, e.big ? 1 : 0, Math.round(e.flash * 100) / 100, e.phase || 1]);
   }
-  const ps  = [];
+  const ps= [];
   for (const p of g.players) {
     ps.push([p.id, Math.round(p.hero.x), Math.round(p.hero.y), Math.round(p.hero.hp), p.hero.maxHp, p.cls, p.level, Math.round(p.ultCd * 10) / 10, p.alive ? 1 : 0, Math.round(p.hero.angle * 100) / 100, p.name, p.ready ? 1 : 0, Math.round(p.respawnT * 10) / 10, Math.round(p.xp), p.need, p.pending]);
   }
-  const tx  = [];
+  const tx= [];
   for (const t of g.texts) {
     if (tx.length < 10) tx.push([Math.round(t.x), Math.round(t.y), t.text, t.hue, t.size]);
   }
@@ -3080,7 +2765,6 @@ function mpSnap(g )  {
     t: "s",
     tm: Math.round(g.time * 10) / 10,
     ki: g.kills,
-    co: g.coins,
     cb: g.combo,
     ca: [Math.round(g.castle.hp), g.castle.maxHp],
     bm: g.bloodMoon ? 1 : 0,
@@ -3090,25 +2774,19 @@ function mpSnap(g )  {
     cw: g.crownsEarned || 0,
     ps: ps,
     en: en,
-    tw: g.towers.map(function (t ) {
-      return [Math.round(t.x), Math.round(t.y), t.tier, t.kind];
-    }),
-    tr: g.traps.map(function (t ) {
-      return [Math.round(t.x), Math.round(t.y)];
-    }),
-    or: g.orbs.slice(0, 110).map(function (o ) {
+    or: g.orbs.slice(0, 110).map(function (o) {
       return [Math.round(o.x), Math.round(o.y), o.xp, o.pk || 0];
     }),
-    ar: g.arrows.slice(0, 130).map(function (a ) {
+    ar: g.arrows.slice(0, 130).map(function (a) {
       return [Math.round(a.x), Math.round(a.y), a.kind];
     }),
-    sl: g.slashes.map(function (s ) {
+    sl: g.slashes.map(function (s) {
       return [Math.round(s.x), Math.round(s.y), Math.round(s.a * 100) / 100, Math.round(s.r)];
     }),
-    cr: g.crates.map(function (c ) {
+    cr: g.crates.map(function (c) {
       return [Math.round(c.x), Math.round(c.y)];
     }),
-    me: g.meteors.map(function (m ) {
+    me: g.meteors.map(function (m) {
       return [Math.round(m.x), Math.round(m.y), Math.round(m.tx), Math.round(m.ty), Math.round(m.t * 100) / 100, m.dur];
     }),
     tx: tx,
@@ -3116,10 +2794,9 @@ function mpSnap(g )  {
 }
 
 // guest: aplikuje snímek světa na lokální kopii hry
-function mpApplySnap(g , m )  {
+function mpApplySnap(g, m){
   g.time = m.tm;
   g.kills = m.ki;
-  g.coins = m.co;
   g.combo = m.cb;
   g.castle.hp = m.ca[0];
   g.castle.maxHp = m.ca[1];
@@ -3132,13 +2809,13 @@ function mpApplySnap(g , m )  {
   }
   // 👑 koruna za finálního bosse se připsuje i hostovi (hostitel ji vynuluje hned po svém připsání)
   if (m.cw > 0) g.crownsEarned = (g.crownsEarned || 0) + m.cw;
-  const seen  = {};
+  const seen= {};
   for (const a of m.ps) {
     seen[a[0]] = true;
     let pl = mpPlById(g, a[0]);
     if (!pl) {
       if (a[0] === MPNET.mySlot) continue;
-      const cls = CLASSES.find(function (c ) {
+      const cls = CLASSES.find(function (c) {
         return c.id === a[5];
       }) || CLASSES[0];
       const hero = { x: a[1], y: a[2], hp: a[3], maxHp: a[4], invuln: 0, dashCd: 0, dashT: 0, stillT: 0, dashDir: { x: 1, y: 0 }, angle: a[9], slowT: 0, poisT: 0, invis: 0, shieldT: 0 };
@@ -3169,8 +2846,8 @@ function mpApplySnap(g , m )  {
       };
       g.players.push(pl);
     }
-    (pl  ).__nx = a[1];
-    (pl  ).__ny = a[2];
+    (pl ).__nx = a[1];
+    (pl ).__ny = a[2];
     pl.hero.hp = a[3];
     pl.hero.maxHp = a[4];
     pl.cls = a[5];
@@ -3210,7 +2887,7 @@ function mpApplySnap(g , m )  {
     const p = g.players[i];
     if (!p.local && !seen[p.id]) g.players.splice(i, 1);
   }
-  const seenE  = {};
+  const seenE= {};
   for (const a of m.en) {
     seenE[a[0]] = true;
     let e = mpEnemyById(g, a[0]);
@@ -3243,8 +2920,8 @@ function mpApplySnap(g , m )  {
         elite: a[11] || undefined,
         castleCd: 0,
       };
-      (e  ).__nx = a[2];
-      (e  ).__ny = a[3];
+      (e ).__nx = a[2];
+      (e ).__ny = a[3];
       g.enemies.push(e);
     } else {
       e.hp = a[5];
@@ -3253,32 +2930,26 @@ function mpApplySnap(g , m )  {
       e.phase = a[15];
       e.hue = a[12];
       e.r = a[4];
-      (e  ).__nx = a[2];
-      (e  ).__ny = a[3];
+      (e ).__nx = a[2];
+      (e ).__ny = a[3];
     }
   }
   for (let i = g.enemies.length - 1; i >= 0; i--) {
     if (!seenE[g.enemies[i].id]) g.enemies.splice(i, 1);
   }
-  g.towers = m.tw.map(function (a ) {
-    return { x: a[0], y: a[1], r: 74, tier: a[2], hp: a[2] > 0 ? 1 : 0, maxHp: 1, cd: 0, flash: 0, hitT: 0, rise: 1, aim: Math.PI, kind: a[3] };
-  });
-  g.traps = m.tr.map(function (a ) {
-    return { x: a[0], y: a[1], t: 0 };
-  });
-  g.orbs = m.or.map(function (a ) {
+  g.orbs = m.or.map(function (a) {
     return { x: a[0], y: a[1], vx: 0, vy: 0, r: a[2] > 8 ? 12 : 7, xp: a[2], hue: Math.max(0, 55 - (55 * Math.min(a[2], 8)) / 8), pk: a[3] };
   });
-  g.arrows = m.ar.map(function (a ) {
+  g.arrows = m.ar.map(function (a) {
     return { x: a[0], y: a[1], vx: 0, vy: 0, dmg: 0, pierce: 0, crit: false, life: 0.2, hits: [], kind: a[2], knock: 0, chain: 0, expl: false, frost: false, lvl: 1 };
   });
-  g.slashes = m.sl.map(function (a ) {
+  g.slashes = m.sl.map(function (a) {
     return { x: a[0], y: a[1], a: a[2], r: a[3], t: 0, dur: 0.22 };
   });
-  g.crates = m.cr.map(function (a ) {
+  g.crates = m.cr.map(function (a) {
     return { x: a[0], y: a[1], t: 0 };
   });
-  g.meteors = m.me.map(function (a ) {
+  g.meteors = m.me.map(function (a) {
     return { sx: a[0], sy: a[1], x: a[0], y: a[1], tx: a[2], ty: a[3], t: a[4], dur: a[5], dmg: 0 };
   });
   for (const a of m.tx) {
@@ -3294,10 +2965,10 @@ function mpApplySnap(g , m )  {
 }
 
 // guest: predikce vlastního pohybu + interpolace světa + odeslání vstupu
-function mpGuestTick(g , dt , move , wantDash )  {
+function mpGuestTick(g, dt, move, wantDash){
   g.time += dt;
   g.gtime += dt;
-  const me = g.players.find(function (p ) {
+  const me = g.players.find(function (p) {
     return p.local;
   });
   if (me && me.alive) {
@@ -3335,18 +3006,18 @@ function mpGuestTick(g , dt , move , wantDash )  {
     me.hero.angle = h.angle;
   }
   for (const e of g.enemies) {
-    const nx = (e  ).__nx;
+    const nx = (e ).__nx;
     if (nx !== undefined && nx !== null) {
       e.x += (nx - e.x) * Math.min(1, dt * 10);
-      e.y += ((e  ).__ny - e.y) * Math.min(1, dt * 10);
+      e.y += ((e ).__ny - e.y) * Math.min(1, dt * 10);
     }
   }
   for (const pl of g.players) {
     if (pl.local) continue;
-    const nx = (pl  ).__nx;
+    const nx = (pl ).__nx;
     if (nx !== undefined && nx !== null) {
       pl.hero.x += (nx - pl.hero.x) * Math.min(1, dt * 10);
-      pl.hero.y += ((pl  ).__ny - pl.hero.y) * Math.min(1, dt * 10);
+      pl.hero.y += ((pl ).__ny - pl.hero.y) * Math.min(1, dt * 10);
     }
   }
   MPNET.inAcc += dt;
@@ -3361,13 +3032,13 @@ function mpGuestTick(g , dt , move , wantDash )  {
 }
 
 // guest chce ultimátum / akci (provede je hostitel)
-function mpGuestUlt()  {
+function mpGuestUlt(){
   MPNET.pendUlt = true;
 }
-function mpGuestAct(act )  {
+function mpGuestAct(act){
   MPNET.pendAct = act;
 }
-function initGame(clsId = "archer", sandbox = false, meta    = null, diff = 1, daily = false)  {
+function initGame(clsId = "archer", sandbox = false, meta= null, diff = 1, daily = false){
   const cls = CLASSES.find((c) => c.id === clsId) || CLASSES[0];
   // 🔄 v1.24: režim mapy z mety - 🏰 hrad (výchozí) nebo 🌾 klasika bez hradu.
   // POZOR: initGame() bez mety (idle scéna za menu) se vyhodnocuje při KAŽDÉM renderu
@@ -3375,7 +3046,7 @@ function initGame(clsId = "archer", sandbox = false, meta    = null, diff = 1, d
   // aby za běhu klasického runu žádný render nepřehodil mapu zpět na hrad
   const classic = !!(meta && meta.classic);
   if (meta) setArenaMode(classic);
-  const g  = {
+  const g= {
     hero: {
       x: classic ? ARENA_W / 2 : ARENA_W - 640,
       y: ARENA_H / 2,
@@ -3408,15 +3079,6 @@ function initGame(clsId = "archer", sandbox = false, meta    = null, diff = 1, d
     telegraphs: [],
     arena: { x: 0, y: 0, r: 0, active: false },
     castle: { x: ARENA_W - 170, y: ARENA_H / 2, r: 150, hp: 900, maxHp: 900, walls: 0, bows: 0, keep: false, regen: 0, flash: 0, hitT: 0, cd: 0 },
-    towers: classic
-      ? []
-      : [
-          { x: 2000, y: 800, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1, aim: Math.PI, kind: "guard" },
-          { x: 2000, y: 1200, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1, aim: Math.PI, kind: "guard" },
-          { x: 6200, y: 800, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1, aim: Math.PI, kind: "guard" },
-          { x: 6200, y: 1200, r: 74, tier: 0, hp: 0, maxHp: 0, cd: 0, flash: 0, hitT: 0, rise: 1, aim: Math.PI, kind: "guard" },
-        ],
-    coins: 0,
     classic,
     trees: [],
     orbs: [],
@@ -3497,22 +3159,13 @@ function initGame(clsId = "archer", sandbox = false, meta    = null, diff = 1, d
     crateBonus: 0,
     dmgSrc: {},
     opts: meta && meta.opts ? { snd: true, shk: true, nums: true, ...meta.opts } : { snd: true, shk: true, nums: true },
-    traps: [],
-    towerCdMul: 1,
-    coinLuck: 1,
     bloodMoon: false,
     bloodT: 0,
     eventT: 75,
     heartT: 0.4,
     tut: !!(meta && meta.tut !== false),
-    trapsPlaced: 0,
-    repairs: 0,
-    goblinsKilled: 0,
     bloodMoons: 0,
-    coinsEarned: 0,
     evolvedN: 0,
-    towers4: 0,
-    towerKindsArr: [],
     mp: false,
     mpRole: "off",
     players: [],
@@ -3591,7 +3244,7 @@ function initGame(clsId = "archer", sandbox = false, meta    = null, diff = 1, d
   return g;
 }
 
-const UPGRADE_POOL  = [
+const UPGRADE_POOL= [
   // --- COMMON ---
   {
     id: "firerate",
@@ -4297,7 +3950,7 @@ const UPGRADE_POOL  = [
   },
 ];
 
-function killEnemy(g , e )  {
+function killEnemy(g, e){
   // ☠️ kostlivec - poprvé se po "smrti" znovu složí z kostí (jednou za život)
   if (e.kind === 14 && !e.revived && !e.boss && !e.minib) {
     e.revived = true;
@@ -4310,23 +3963,6 @@ function killEnemy(g , e )  {
   }
   e.dead = true;
   g.kills += 1;
-  // 🧨 pokladní skřítek - vysype celou mošnu
-  if (e.kind === 20) {
-    g.goblinsKilled += 1;
-    const gc = 10 + Math.floor(Math.random() * 6);
-    g.coins += gc;
-    g.coinsEarned += gc;
-    addText(g, e.x, e.y - e.r - 30, `🪙 +${gc}!`, 45, 18);
-    burst(g, e.x, e.y, 16, 45, 190);
-    playSfx(g, "coin");
-    g.shake = Math.max(g.shake, 3);
-  }
-  // 🪙 peníze za hlídku: každé druhé zabití vysype jeden peníz (jen v hradovém režimu)
-  if (!g.classic && (g.kills % 2 === 0 || Math.random() < g.coinLuck - 1)) {
-    g.coins += 1;
-    g.coinsEarned += 1;
-    addText(g, e.x, e.y - e.r - 26, "🪙 +1", 40, 14);
-  }
   if (g.night) g.nightKills += 1;
   if (g.stats.lifesteal > 0) {
     g.hero.hp = Math.min(g.hero.maxHp, g.hero.hp + g.stats.lifesteal);
@@ -4485,7 +4121,7 @@ function killEnemy(g , e )  {
     return;
   }
   // 🎨 druhová barevná smrt - kosti, střepy ledu, plameny, zelené lístky
-  const KILL_FX    = { 14: [220, 8], 15: [25, 10], 16: [195, 10], 17: [145, 10], 18: [300, 8], 19: [100, 8], 12: [55, 6], 13: [30, 6] };
+  const KILL_FX= { 14: [220, 8], 15: [25, 10], 16: [195, 10], 17: [145, 10], 18: [300, 8], 19: [100, 8], 12: [55, 6], 13: [30, 6] };
   const kfx = KILL_FX[e.kind];
   if (kfx) burst(g, e.x, e.y, kfx[1], kfx[0], 190);
   burst(g, e.x, e.y, e.big ? 18 : 10, e.hue, 160);
@@ -4539,7 +4175,7 @@ function killEnemy(g , e )  {
 }
 
 // poškození hrdiny se zbrojí, fénixem a smrtí
-function damageHero(g , dmg , hh )  {
+function damageHero(g, dmg, hh){
   // 👥 v multiplayeru může rána zasáhnout i hrdinu spoluhráče: kontext se na něj
   // přepne, projede stávající kód a pak se vrátí zpět (funguje i zanořeně)
   const prevCur = MP_CUR;
@@ -4594,7 +4230,7 @@ function damageHero(g , dmg , hh )  {
 }
 
 // 🏰 rána do hradby - hrad drží, dokud jeho HP neklesne na nulu; pak běh končí
-function damageCastle(g , dmg )  {
+function damageCastle(g, dmg){
   const c = g.castle;
   if (c.hp <= 0) return; // dobořený hrad už necouvá
   c.hp -= dmg;
@@ -4616,132 +4252,13 @@ function damageCastle(g , dmg )  {
   }
 }
 
-// 🗼 věž nejblíž hrdinovi (na dosah ruky)
-function towerNear(g )    {
-  let best    = null;
-  let bds = 220 * 220;
-  for (const tw of g.towers) {
-    const d2 = dist2(g.hero.x, g.hero.y, tw.x, tw.y);
-    if (d2 < bds) {
-      bds = d2;
-      best = tw;
-    }
-  }
-  return best;
-}
-
-            
-
-// 🪙 co se s věží dá právě teď dělat a kolik to stojí
-function towerPlan(tw )    {
-  // 🌍 v1.27: labely věží lokalizované přes trk (cs/en/pl)
-  if (tw.tier <= 0) return { kind: "build", cost: TOWER_BUILD_COST, label: `${trk("tw_build")} · ${TOWER_BUILD_COST} 🪙` };
-  // 🎯 finální upgrade: nezničitelná odstřelovačka s obří průraznou ranou
-  if (tw.tier === 3) return { kind: "up", cost: SNIPER_COST, label: `${trk("tw_sniper")} · ${SNIPER_COST} 🪙` };
-  if (tw.tier < TOWER_MAX_TIER) return { kind: "up", cost: TOWER_UP_COST[tw.tier] ?? 8, label: `${trk("tw_up")} T${tw.tier + 1} · ${TOWER_UP_COST[tw.tier] ?? 8} 🪙` };
-  return null;
-}
-
-// 🗼 hlavní kouzlo s věží: postavit / opravit / vylepšit přímo v runu za peníze (tlačítko nebo klávesa F)
-function towerAct(g )  {
-  if (!g || !g.running || g.over || g.userPaused || g.paused) return;
-  const tw = towerNear(g);
-  if (!tw) return;
-  const plan = towerPlan(tw);
-  if (!plan) {
-    addText(g, tw.x, tw.y - tw.r - 46, "⭐ Věž je na maximum!", 40, 14);
-    return;
-  }
-  if (g.coins < plan.cost) {
-    addText(g, g.hero.x, g.hero.y - 56, "🪙 Nemáš dost peněz!", 0, 15);
-    playSfx(g, "tower");
-    return;
-  }
-  g.coins -= plan.cost;
-  if (plan.kind === "build") {
-    tw.tier = 1;
-    tw.rise = 0.01;
-    tw.kind = "guard";
-  } else if (plan.kind === "up") {
-    tw.tier += 1;
-    if (tw.tier >= 4) g.towers4 += 1;
-  }
-  if (g.towerKindsArr.indexOf(tw.kind) === -1) g.towerKindsArr.push(tw.kind);
-  tw.maxHp = towerMaxHp(tw.tier);
-  tw.hp = tw.maxHp;
-  tw.cd = 0.35;
-  tw.aim = Math.PI; // 🎯 hledí na západ, odkud valí netvoři
-  burst(g, tw.x, tw.y - tw.r, 18, 40, 170);
-  g.shake = Math.max(g.shake, 4);
-  addText(g, tw.x, tw.y - tw.r - 58, tw.tier >= 4 ? "🎯 Odstřelovačka!" : plan.kind === "build" ? "🗼 POSTAVENO!" : `⬆️ VĚŽ T${tw.tier}!`, 40, 17);
-  playSfx(g, "tower");
-}
-
-// 🪤 v1.27 PASTI - položíš ji pod sebe, šlápne-li netvor, vybuchne AoE ranou a zpomalí okolní
-const TRAP_COST = 2; // 🪙 za past
-const TRAP_MAX = 6; // max pastí na mapě najednou
-function trapAct(g )  {
-  if (!g || !g.running || g.over || g.userPaused || g.paused) return;
-  if (g.classic) return;
-  if (g.traps.length >= TRAP_MAX) {
-    addText(g, g.hero.x, g.hero.y - 56, "🪤 Pastí max 6!", 0, 15);
-    return;
-  }
-  if (g.coins < TRAP_COST) {
-    addText(g, g.hero.x, g.hero.y - 56, "🪙 Nemáš dost peněz!", 0, 15);
-    playSfx(g, "tower");
-    return;
-  }
-  g.coins -= TRAP_COST;
-  g.traps.push({ x: g.hero.x, y: g.hero.y, t: 0 });
-  g.trapsPlaced += 1;
-  addText(g, g.hero.x, g.hero.y - 40, "🪤 Past položena!", 120, 14);
-  playSfx(g, "tower");
-}
-
-// 🧱 v1.27 OPRAVA HRADU - za peníze doplníš hradu zdi (R)
-const REPAIR_COST = 5; // 🪙 za opravu
-function repairCastle(g )  {
-  if (!g || !g.running || g.over || g.userPaused || g.paused) return;
-  if (g.classic) return;
-  const c = g.castle;
-  if (c.hp >= c.maxHp) {
-    addText(g, g.hero.x, g.hero.y - 56, "🏰 Hrad je celý!", 120, 15);
-    return;
-  }
-  if (g.coins < REPAIR_COST) {
-    addText(g, g.hero.x, g.hero.y - 56, "🪙 Nemáš dost peněz!", 0, 15);
-    playSfx(g, "tower");
-    return;
-  }
-  g.coins -= REPAIR_COST;
-  c.hp = Math.min(c.maxHp, c.hp + 180);
-  g.repairs += 1;
-  addText(g, c.x, c.y - 190, "🧱 +180 HP HRADU!", 120, 17);
-  burst(g, c.x, c.y - 60, 14, 30, 150);
-  playSfx(g, "tower");
-}
-
-// 🗼 v1.27 DRUHY VĚŽÍ - postavenou věž (T1-T3) přepneš: stráž → minomet → mrazák → tesla
-const TOWER_KINDS = ["guard", "mortar", "frost", "tesla"];
-function cycleTowerSel(g )  {
-  if (!g || !g.running || g.over || g.userPaused || g.paused) return;
-  const tw = towerNear(g);
-  if (!tw || tw.tier <= 0 || tw.tier >= 4) return;
-  const ki = TOWER_KINDS.indexOf(tw.kind);
-  tw.kind = TOWER_KINDS[(ki < 0 ? 0 : ki + 1) % TOWER_KINDS.length];
-  addText(g, tw.x, tw.y - tw.r - 58, trk("twk_" + tw.kind), 200, 16);
-  if (g.towerKindsArr.indexOf(tw.kind) === -1) g.towerKindsArr.push(tw.kind);
-  playSfx(g, "tower");
-}
-
-function hasWeapon(g , id )  {
+function hasWeapon(g, id){
   for (const w of g.weapons) if (w.id === id) return true;
   return false;
 }
 
 // ⚡ ULTIMÁTNÍ SCHOPNOST TŘÍDY - klávesa E / tlačítko 💥, cooldown dle classy
-function castUlt(g )  {
+function castUlt(g){
   if (g.ultCd > 0 || g.over || !g.running || g.paused || g.userPaused) return;
   const u = ULTS[g.cls];
   if (!u) return;
@@ -4755,7 +4272,7 @@ function castUlt(g )  {
   playSfx(g, "ult_" + g.cls);
   const dm = heroDmgMul(g);
   // kruhová dávka projektilů
-  const volley = (n , kind , dmg , pierce , sp = 640) => {
+  const volley = (n, kind, dmg, pierce, sp = 640) => {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
       g.arrows.push(
@@ -4784,7 +4301,7 @@ function castUlt(g )  {
     case "archer": {
       // 🏹 Déšť šípů - doopravdy z nebe: každý šíp padá na jiného netvora v okolí
       // (ninjova kruhová salva zůstává jediná svého druhu)
-      const targets  = [];
+      const targets= [];
       for (const e of g.enemies) {
         if (e.dead || (e.immT ?? 0) > 0 || (e.subT ?? 0) > 0) continue;
         if (dist2(h.x, h.y, e.x, e.y) < 420 * 420) targets.push(e);
@@ -4829,7 +4346,7 @@ function castUlt(g )  {
       const planeY = h.y - VH / 2 + 70;
       // 🐢 bombardér přeletí louku na půlku rychlosti - nálet trvá půlku déle
       const pvx = 280;
-      const tgts       = [];
+      const tgts= [];
       for (let i = 0; i < 6; i++) {
         const a2 = (i / 6) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
         const dd2 = 140 + Math.random() * 110;
@@ -4890,7 +4407,7 @@ function castUlt(g )  {
     }
     case "mage": {
       // ☄️ meteor na nejbližší chvost
-      let mt    = null;
+      let mt= null;
       let md = 600 * 600;
       for (const e of g.enemies) {
         if (e.dead) continue;
@@ -4929,26 +4446,26 @@ function castUlt(g )  {
   }
 }
 
-function weaponLvl(g , id )  {
+function weaponLvl(g, id){
   for (const w of g.weapons) if (w.id === id) return w.lvl;
   return 0;
 }
 
 // 🎒 kolik zbraní smíš nést: v1.28 základ 2 zbraně + extra sloty ze stromu dovedností (sandbox = neomezeně)
-function maxWeapons(g )  {
+function maxWeapons(g){
   return g.sandbox ? 99 : 2 + (g.weaponBonus || 0);
 }
 
 // zbraň lze vzít, jen když je nevlastněná (volný slot) nebo levelovaná (< 5)
 // v sandboxu je slotů neomezeně - poskládej si všech zbraní najednou
-function weaponAvail(g , id )  {
+function weaponAvail(g, id){
   if (hasWeapon(g, id)) return weaponLvl(g, id) < 5;
   return g.weapons.length < maxWeapons(g);
 }
 
 // classa povoluje jen své karty - fyzické classy neberou magii a naopak
 // (🔓 speciál "Všechny zbraně" třídní omezení zbraní ruší; inženýr zbraně nebere nikdy)
-function upgradeAllowed(g , u )  {
+function upgradeAllowed(g, u){
   const cls = CLASSES.find((c) => c.id === g.cls) || CLASSES[0];
   if (u.id.startsWith("w_")) {
     // ⚙️ inženýr si žádné zbraně nebere - bojují za něj turetky (max 3)
@@ -4965,7 +4482,7 @@ function upgradeAllowed(g , u )  {
   return true;
 }
 
-function weaponRate(def , lvl )  {
+function weaponRate(def, lvl){
   let r = def.rate * (1 + 0.12 * (lvl - 1));
   if (lvl >= 5 && def.id === "mg") r *= 1.5;
   if (lvl >= 5 && def.id === "flamethrower") r *= 1.3;
@@ -4973,11 +4490,11 @@ function weaponRate(def , lvl )  {
   return r;
 }
 
-function addWeapon(g , id )  {
+function addWeapon(g, id){
   const def = WEAPONS[id];
   if (hasWeapon(g, id)) {
     // level up zbraně (max 5 = ultimate forma)
-    let w    = null;
+    let w= null;
     for (const x of g.weapons) if (x.id === id) w = x;
     if (!w) return;
     w.lvl = Math.min(5, w.lvl + 1);
@@ -4998,7 +4515,7 @@ function addWeapon(g , id )  {
 }
 
 // dynamický popis karty zbraně podle současné úrovně
-function describeWeapon(g , id , u )  {
+function describeWeapon(g, id, u){
   if (!hasWeapon(g, id)) {
     return { ...u, desc: g.sandbox ? `Nová zbraň: ${WEAPONS[id].name} (sandbox: ∞ slotů)` : `Nová zbraň: ${WEAPONS[id].name} (zbývá ${maxWeapons(g) - g.weapons.length} slotů)` };
   }
@@ -5019,7 +4536,7 @@ function describeWeapon(g , id , u )  {
 }
 
 // ústí zbraně - odkud letí projektily (špička luku, hlaveň pistole, hůlka, házecí ruce)
-function muzzleLen(g )  {
+function muzzleLen(g){
   if (g.cls === "archer") return 22;
   if (g.cls === "soldier") return 23;
   if (g.cls === "knight") return 14;
@@ -5029,7 +4546,7 @@ function muzzleLen(g )  {
   return 19;
 }
 
-function fireWeapon(g , w , tgt )  {
+function fireWeapon(g, w, tgt){
   const def = WEAPONS[w.id];
   const h = g.hero;
   const lvl = w.lvl;
@@ -5157,7 +4674,7 @@ function fireWeapon(g , w , tgt )  {
   else burst(g, mx, my, 3, 190, 80);
 }
 
-function updateGame(g , dt , move , wantDash )  {
+function updateGame(g, dt, move, wantDash){
   let h = g.hero;
   g.time += dt;
   g.gtime += dt;
@@ -5202,19 +4719,11 @@ function updateGame(g , dt , move , wantDash )  {
     h = g.hero;
     const mv = pl.local ? move : { x: pl.input.mx, y: pl.input.my };
     const wd = pl.local ? wantDash : pl.input.dash;
-    // hostova ulta a tlačítka (věž/past/oprava/druh věže) vykoná hostitel
+    // hostovu ultu vykoná hostitel
     if (!pl.local) {
       if (pl.input.ult) {
         pl.input.ult = false;
         castUlt(g);
-      }
-      if (pl.input.act) {
-        const act = pl.input.act;
-        pl.input.act = "";
-        if (act === "trap") trapAct(g);
-        else if (act === "repair") repairCastle(g);
-        else if (act === "tower") towerAct(g);
-        else if (act === "twkind") cycleTowerSel(g);
       }
     }
     // ⏱ časovače hrdiny: invuln, dash, regenerace ze stromu, ultimátum
@@ -5280,18 +4789,6 @@ function updateGame(g , dt , move , wantDash )  {
 
   // 🏰 hrdina nechodí po hradě - zeď stojí po celé pravé straně, brání se před ní
   if (h.x > CASTLE_FRONT - 18) h.x = CASTLE_FRONT - 18;
-  // 🗼 v1.21.1: přes žádnou věž se nepřejde - postavená blokuje celé zdivo (+ okap),
-  // rozvalina (nepostavená nebo zbořená) drží aspoň hromadu kvádrů; vždycky se dá obejít
-  for (const tw of g.towers) {
-    const blockR = tw.tier > 0 && tw.hp > 0 ? tw.r + 12 : tw.r * 0.5;
-    const thd = Math.hypot(h.x - tw.x, h.y - tw.y);
-    if (thd < blockR) {
-      const tAng = Math.atan2(h.y - tw.y, h.x - tw.x);
-      h.x = tw.x + Math.cos(tAng) * blockR;
-      h.y = tw.y + Math.sin(tAng) * blockR;
-    }
-  }
-
   // 🏟️ (v1.16: hrdinovo uvěznění v boss aréně zrušeno)
 
   // každá zbraň střílí sama na nejbližšího nepřítele ve svém dosahu
@@ -5316,7 +4813,7 @@ function updateGame(g , dt , move , wantDash )  {
       }
       continue;
     }
-    let target    = null;
+    let target= null;
     let bd = def.range * def.range;
     for (const e of g.enemies) {
       if (e.dead) continue;
@@ -5364,7 +4861,7 @@ function updateGame(g , dt , move , wantDash )  {
     const flameMode = g.tcfg.flame && tu.type === "standard";
     if (tu.cd <= 0) {
       // najdi nejbližšího nezahrabaného nepřítele v dosahu turetky
-      let tgt    = null;
+      let tgt= null;
       const rng = flameMode ? 150 : tdef.rng;
       let bd = rng * rng;
       for (const e of g.enemies) {
@@ -5457,7 +4954,7 @@ function updateGame(g , dt , move , wantDash )  {
     }
     // 🧿 naváděcí runa - střela se přitáčí k nejbližšímu nepříteli v dohledu
     if (g.stats.home > 0 && Math.hypot(a.vx, a.vy) > 1) {
-      let htgt    = null;
+      let htgt= null;
       let hbest = 260 * 260;
       gridEach(a.x, a.y, 260, (e) => {
         if (e.dead) return;
@@ -5536,7 +5033,7 @@ function updateGame(g , dt , move , wantDash )  {
             remove = true;
           } else if (a.chain > 0) {
             // ⚡ řetězový blesk - přeskočí na další cíl v okolí
-            let nt    = null;
+            let nt= null;
             let nd = 300 * 300;
             gridEach(a.x, a.y, 300, (e2) => {
               if (e2.dead || a.hits.indexOf(e2.id) !== -1) return;
@@ -5575,96 +5072,12 @@ function updateGame(g , dt , move , wantDash )  {
     }
   }
 
-  // 🗼 strážní věže: každá postavená věž sama pálí šípy na netvory v dosahu (cílí na nejodlehlejší k hradu)
-  if (!g.over) {
-    for (const tw of g.towers) {
-      tw.flash = Math.max(0, tw.flash - dt);
-      tw.hitT = Math.max(0, tw.hitT - dt);
-      if (tw.rise > 0 && tw.rise < 1) tw.rise = Math.min(1, tw.rise + dt * 2.4);
-      if (tw.tier <= 0 || tw.hp <= 0) {
-        tw.cd = 0.5;
-        continue;
-      }
-      tw.cd -= dt;
-      if (tw.cd > 0) continue;
-      // 🎯 odstřelovačka (T4): daleký dosah, volí netvora nejblíž hradu, obří průrazná rána
-      if (tw.tier >= 4) {
-        const rng4 = 1600;
-        let st    = null;
-        let sx4 = -1;
-        // 👑 v1.27: bossové a mini-bossové mají přednost - odstřelovačka si je vybere dřív
-        let sBoss    = null;
-        let sBossD = Infinity;
-        for (const e of g.enemies) {
-          if (e.dead || (e.subT ?? 0) > 0) continue;
-          const d42 = dist2(e.x, e.y, tw.x, tw.y);
-          if (d42 > rng4 * rng4) continue;
-          if ((e.boss || e.minib) && d42 < sBossD) { sBossD = d42; sBoss = e; }
-          if (e.x > sx4) { sx4 = e.x; st = e; }
-        }
-        if (sBoss) st = sBoss;
-        if (!st) { tw.cd = 0.4; continue; }
-        const sAng = Math.atan2(st.y - (tw.y - 210), st.x - tw.x);
-        tw.aim = sAng;
-        const sCrit = Math.random() < 0.25;
-        g.arrows.push({ x: tw.x + Math.cos(sAng) * 30, y: tw.y - 210 + Math.sin(sAng) * 30, vx: Math.cos(sAng) * 1500, vy: Math.sin(sAng) * 1500, dmg: Math.round((150 + g.time * 1.8) * (sCrit ? 2 : 1)), pierce: 3, crit: sCrit, life: 1.6, hits: [], kind: 1, knock: 120, chain: 0, expl: false, frost: false, lvl: 1, src: "tower" });
-        tw.cd = 2.2 * g.towerCdMul;
-        tw.flash = 0.14;
-        playSfx(g, "snipe");
-        continue;
-      }
-      const rng = 540 + tw.tier * 80;
-      let tgt    = null;
-      let bestD = rng * rng;
-      let bestX = -1;
-      for (const e of g.enemies) {
-        if (e.dead || (e.subT ?? 0) > 0) continue;
-        const d2 = dist2(e.x, e.y, tw.x, tw.y);
-        if (d2 < bestD && e.x > bestX) {
-          bestD = d2;
-          tgt = e;
-          bestX = e.x;
-        }
-      }
-      if (!tgt) {
-        tw.cd = 0.4;
-        continue;
-      }
-      const ang = Math.atan2(tgt.y - (tw.y - tw.r - 16), tgt.x - tw.x);
-      // 🗼 v1.27 druhy věží: 💣 minomet (AoE, pomalá velká rána), ❄️ mrazák (zpomalí), ⚡ tesla (řetězový blesk)
-      let tDmg = Math.round(14 + g.time * 0.22 + tw.tier * 12);
-      let tCd = Math.max(0.55, 1.3 - tw.tier * 0.14);
-      let tExpl = false;
-      let tFrost = false;
-      let tChain = 0;
-      let tLife = 1.1;
-      if (tw.kind === "mortar") {
-        tDmg = Math.round(tDmg * 1.7);
-        tCd *= 1.9;
-        tExpl = true;
-        tLife = 1.6;
-      } else if (tw.kind === "frost") {
-        tDmg = Math.round(tDmg * 0.8);
-        tCd *= 1.25;
-        tFrost = true;
-      } else if (tw.kind === "tesla") {
-        tDmg = Math.round(tDmg * 0.9);
-        tCd *= 1.15;
-        tChain = 3;
-      }
-      g.arrows.push({ x: tw.x + Math.cos(ang) * 26, y: tw.y - tw.r - 16 + Math.sin(ang) * 26, vx: Math.cos(ang) * 900, vy: Math.sin(ang) * 900, dmg: tDmg, pierce: 0, crit: false, life: tLife, hits: [], kind: 1, knock: 55, chain: tChain, expl: tExpl, frost: tFrost, lvl: 1, src: "tower" });
-      tw.cd = tCd * g.towerCdMul;
-      tw.flash = 0.12;
-      playSfx(g, "shoot");
-    }
-  }
-
   // 🏰 střílny ze stromu dovedností: lučištníci na hradbách střílí na netvory pod hradbami
   if (!g.classic && g.castle.bows > 0 && !g.over) {
     g.castle.cd -= dt;
     if (g.castle.cd <= 0) {
       g.castle.cd = 1.15;
-      const tg  = [];
+      const tg= [];
       for (const e of g.enemies) {
         if (e.dead || (e.subT ?? 0) > 0) continue;
         if (dist2(e.x, e.y, CASTLE_FRONT - 30, g.castle.y) < 780 * 780) tg.push(e);
@@ -5711,7 +5124,7 @@ function updateGame(g , dt , move , wantDash )  {
     const cdx = g.castle.x - e.x;
     const cdy = g.castle.y - e.y;
     const cd = Math.sqrt(cdx * cdx + cdy * cdy) || 1;
-    const marches = !g.classic && !g.sandbox && !e.minib && e.kind !== 8 && e.kind !== 13 && e.kind !== 19 && e.kind !== 20; // v1.16: bossové taky táhnou na hrad; 🌾 v1.24: v klasice jdou po tobě
+    const marches = !g.classic && !g.sandbox && !e.minib && e.kind !== 8 && e.kind !== 13 && e.kind !== 19; // v1.16: bossové taky táhnou na hrad; 🌾 v1.24: v klasice jdou po tobě
     let attackingCastle = false;
     if (marches) {
       dirx = cdx / cd;
@@ -5725,18 +5138,9 @@ function updateGame(g , dt , move , wantDash )  {
         sp = 0;
       }
     }
-    // 🧨 pokladní skřítek: pádí na východ a kličkuje, u hradby ti zmizí i s mincema
-    if (e.kind === 20 && !e.boss && !e.minib) {
-      dirx = 1;
-      diry = Math.sin(g.gtime * 2.6 + e.id) * 0.5;
-      if (!g.classic && e.x > CASTLE_FRONT - 160) {
-        e.dead = true;
-        addText(g, e.x, e.y - 30, "💨 Utekl s mincema!", 0, 14);
-      }
-    }
     // ⚙️ běžní nepřátelé v okolí turetek je cíleně napadnou (bossové jdou vždy po tobě)
-    if (!e.boss && !e.minib && e.kind !== 19 && e.kind !== 20 && g.turrets.length > 0) {
-      let tt    = null;
+    if (!e.boss && !e.minib && e.kind !== 19 && g.turrets.length > 0) {
+      let tt= null;
       let tds = 360 * 360;
       for (const tu of g.turrets) {
         const dd2 = dist2(e.x, e.y, tu.x, tu.y);
@@ -5796,7 +5200,7 @@ function updateGame(g , dt , move , wantDash )  {
       e.shootCd -= dt;
       if (e.shootCd <= 0) {
         e.shootCd = 1.4;
-        let ht    = null;
+        let ht= null;
         let bw = 0.3;
         for (const e2 of g.enemies) {
           if (e2.dead || e2 === e || e2.hp >= e2.maxHp) continue;
@@ -6204,19 +5608,6 @@ function updateGame(g , dt , move , wantDash )  {
     e.y = Math.max(e.r, Math.min(ARENA_H - e.r, e.y));
     // 🏰 za hradbu nikdo nevleze - zeď stojí po celé pravé straně mapy
     if (e.x > CASTLE_FRONT - e.r) e.x = CASTLE_FRONT - e.r;
-    if (marches) {
-      // 🗼 ani zdivem postavenou věží se neproejde - couvne se ven z kruhu
-      for (const tw of g.towers) {
-        if (tw.tier <= 0 || tw.hp <= 0) continue;
-        const tcx = e.x - tw.x;
-        const tcy = e.y - tw.y;
-        const tcd = Math.hypot(tcx, tcy) || 1;
-        if (tcd < tw.r + e.r) {
-          e.x = tw.x + (tcx / tcd) * (tw.r + e.r);
-          e.y = tw.y + (tcy / tcd) * (tw.r + e.r);
-        }
-      }
-    }
     // kontakt s hrdinou (duch ve fázi prolnul skrz a neubližuje, zahrabaný jezevec taky ne)
     const rr = e.r + 13;
     const phased6 = e.kind === 6 && !e.boss && e.lungeT > 0;
@@ -6592,40 +5983,6 @@ function updateGame(g , dt , move , wantDash )  {
     }
   }
 
-  // 🪤 v1.27 pasti - netvor šlápne a vybouchne (AoE + zpomalení), vydrží 45 s
-  for (let tri = g.traps.length - 1; tri >= 0; tri--) {
-    const trp = g.traps[tri];
-    trp.t += dt;
-    if (trp.t > 45) {
-      g.traps.splice(tri, 1);
-      continue;
-    }
-    let boomT = false;
-    for (const e of g.enemies) {
-      if (e.dead || (e.subT ?? 0) > 0) continue;
-      if (dist2(e.x, e.y, trp.x, trp.y) < (e.r + 16) * (e.r + 16)) {
-        boomT = true;
-        break;
-      }
-    }
-    if (boomT) {
-      const dmgT = 45 + g.time * 0.35;
-      for (const e of g.enemies) {
-        if (e.dead || (e.subT ?? 0) > 0) continue;
-        if (dist2(e.x, e.y, trp.x, trp.y) < 110 * 110) {
-          e.hp -= dmgT;
-          e.slow = Math.max(e.slow, 1.6);
-          e.flash = 0.15;
-          if (e.hp <= 0) killEnemy(g, e);
-        }
-      }
-      burst(g, trp.x, trp.y, 16, 25, 210);
-      shock(g, trp.x, trp.y, 110, 25, 0.4, 6, 0.2);
-      playSfx(g, "boom");
-      g.traps.splice(tri, 1);
-    }
-  }
-
   // 💓 v1.27 heartbeat - při HP pod 25 % ti v hrudi buší (sfx + jemné otřesy)
   if (!g.over && g.running && h.hp < h.maxHp * 0.25) {
     g.heartT -= dt;
@@ -6658,10 +6015,6 @@ function updateGame(g , dt , move , wantDash )  {
           addText(g, h.x, h.y - 78, "🩸 KRVAVÝ MĚSÍC! Netvoři se rojí — XP ×2!", 0, 20);
           g.shake = Math.max(g.shake, 8);
           playSfx(g, "moon");
-        } else if (!g.classic && g.time > 60 && roll < 0.65) {
-          spawnEnemy(g, 20, 260, 140 + Math.random() * (ARENA_H - 280));
-          addText(g, h.x, h.y - 78, "🧨 POKLADNÍ SKŘÍTEK! Chyť ho, než uteče!", 120, 18);
-          playSfx(g, "goblin");
         }
       }
     }
@@ -6669,14 +6022,12 @@ function updateGame(g , dt , move , wantDash )  {
 
   // 🎓 v1.27 tutoriál - prvních 50 s úplně prvního runu napoví ovládání
   if (g.tut && !g.over && g.running) {
-    const tutAt = (tt , msg ) => {
+    const tutAt = (tt, msg) => {
       if (g.time > tt && g.time - dt <= tt) addText(g, h.x, h.y - 96, msg, 60, 17);
     };
     tutAt(2, "👇 Pohyb: WASD / šipky / prstem");
     tutAt(9, "💨 Úhyb: MEZERNÍK / tlačítko");
     tutAt(17, "⚡ Ultimátum třídy: E / tlačítko");
-    tutAt(26, "🗼 U rozpadliny: F postaví věž za 🪙");
-    tutAt(38, "🪤 G past · 🧱 R oprava hradu · 🗼 V druh věže");
     if (g.time > 50) g.tut = false;
   }
 
@@ -6720,7 +6071,7 @@ function updateGame(g , dt , move , wantDash )  {
   }
 }
 
-function updateFx(g , dt )  {
+function updateFx(g, dt){
   g.shake = Math.max(0, g.shake - dt * 26);
   // 💀 závěrečný fade - svět po smrti hrdiny pomalu ztmavne
   if (g.over) g.overT = Math.min(1, g.overT + dt * 0.7);
@@ -6842,330 +6193,9 @@ function updateFx(g , dt )  {
 
 // 🏰 hrad na východě louky - fiktivní 2.5D fasáda: roste s upgrady ze stromu
 // (Hradby 🧱 = vyšší a širší zdi, Střílny 🏹 = lučištníci, Královský donjon 🏰 = palác + příkop)
-// 🗼 strážní věž podél cesty na hrad - od rozpadliny zdiva po honosnou baštu s vlajkami
-function drawTower(ctx , g , tw )  {
-  const x = tw.x;
-  const y = tw.y;
-  const r = tw.r;
-  const active = tw.tier > 0 && tw.hp > 0;
-  const broken = !active;
-  // 🪨 deterministický šum per věž - kvádry ani praskliny nemizí mezi snímky
-  const tid = Math.round(x * 0.37 + y * 0.11);
-  const hsh = (i ) => (((tid * 31 + i * 2654435761) % 997) + 997) % 997 / 997;
-  ctx.save();
-  // stín pod věží
-  ctx.fillStyle = "rgba(0,0,0,0.28)";
-  ctx.beginPath();
-  ctx.ellipse(x, y + r * 0.5, r * 1.2, r * 0.42, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (broken) {
-    // 🗿 rozvalina: hromada kvádrů se sesutou hranou, vyčnívající zlomky zdi a mech
-    for (let i = 0; i < 10; i++) {
-      const brx = x - r * 0.85 + hsh(i) * r * 1.5;
-      const bry = y - 1 - hsh(i + 20) * 15;
-      const brw = 13 + hsh(i + 40) * 15;
-      const brh = 9 + hsh(i + 60) * 9;
-      ctx.fillStyle = ["#6d675a", "#7c7565", "#5f5a4e"][i % 3];
-      ctx.fillRect(brx, bry, brw, brh);
-      ctx.fillStyle = "rgba(255,255,255,0.07)";
-      ctx.fillRect(brx, bry, brw, 3);
-    }
-    // dva čnějící zlomky zdi s vypálenými spárami
-    ctx.fillStyle = "#8a8474";
-    ctx.fillRect(x - r * 0.78, y - 46, 18, 46);
-    ctx.fillStyle = "rgba(40,36,28,0.4)";
-    for (let i = 0; i < 3; i++) ctx.fillRect(x - r * 0.78, y - 40 + i * 14, 18, 1.5);
-    ctx.fillStyle = "#78725f";
-    ctx.fillRect(x + r * 0.5, y - 30, 14, 30);
-    // mech a tráva kolem
-    ctx.fillStyle = "rgba(74,105,42,0.75)";
-    ctx.beginPath();
-    ctx.ellipse(x - r * 0.55, y + 6, r * 0.3, r * 0.16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(x + r * 0.6, y + 10, r * 0.26, r * 0.14, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // doutnající kouř po pádu
-    if (tw.tier > 0) {
-      ctx.fillStyle = `rgba(60,55,48,${0.35 + 0.15 * Math.sin(g.gtime * 2 + x * 0.1)})`;
-      ctx.beginPath();
-      ctx.ellipse(x, y - 40, 26, 14, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else {
-    const rise = Math.max(0.25, tw.rise >= 1 ? 1 : tw.rise);
-    const hgt = (64 + tw.tier * 26) * rise;
-    const top = y - hgt - r * 0.42;
-    const bodyW = r * 0.92;
-    // 🪨 základna z balvanů - věž nestojí ve vzduchu
-    for (let i = 0; i < 8; i++) {
-      const bx2 = x - r + (i / 7) * r * 2 + (hsh(i + 90) - 0.5) * 10;
-      const brw = 16 + hsh(i + 110) * 10;
-      ctx.fillStyle = i % 2 ? "#6b6558" : "#78725f";
-      ctx.beginPath();
-      ctx.ellipse(bx2, y + r * 0.18 + (hsh(i + 130) - 0.5) * 8, brw, brw * 0.55, hsh(i + 150) * 0.8 - 0.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // tělo - opukové zdivo: řady kvádrů s proměnnou šířkou, tmavé spáry
-    const grad = ctx.createLinearGradient(x - bodyW, 0, x + bodyW, 0);
-    grad.addColorStop(0, "#7d7768");
-    grad.addColorStop(0.45, "#938c7b");
-    grad.addColorStop(1, "#655f53");
-    ctx.fillStyle = grad;
-    ctx.fillRect(x - bodyW, top, bodyW * 2, hgt + r * 0.3);
-    ctx.strokeStyle = "rgba(40,36,28,0.32)";
-    ctx.lineWidth = 1.6;
-    let rowY = top + 9;
-    let rowIdx = 0;
-    while (rowY < y + r * 0.2) {
-      ctx.beginPath();
-      ctx.moveTo(x - bodyW, rowY);
-      ctx.lineTo(x + bodyW, rowY);
-      ctx.stroke();
-      let bx2 = x - bodyW + 8 + hsh(rowIdx * 7 + 200) * 16;
-      while (bx2 < x + bodyW - 6) {
-        ctx.beginPath();
-        ctx.moveTo(bx2, rowY);
-        ctx.lineTo(bx2, Math.min(rowY + 17, y + r * 0.2));
-        ctx.stroke();
-        bx2 += 22 + hsh(rowIdx * 13 + Math.round(bx2)) * 20;
-      }
-      rowY += 17;
-      rowIdx++;
-    }
-    // povětrnostní šmouhy pod cimbuřím
-    const wear = ctx.createLinearGradient(0, top, 0, top + 26);
-    wear.addColorStop(0, "rgba(30,26,20,0.35)");
-    wear.addColorStop(1, "rgba(30,26,20,0)");
-    ctx.fillStyle = wear;
-    ctx.fillRect(x - bodyW, top, bodyW * 2, 26);
-    // mech na severozápadní stěně (vlhko od lesa)
-    for (let i = 0; i < 6; i++) {
-      ctx.fillStyle = "rgba(74,105,42,0.5)";
-      ctx.beginPath();
-      ctx.ellipse(x - bodyW + 4 + hsh(i + 300) * 6, top + 18 + hsh(i + 320) * (hgt * 0.55), 3 + hsh(i + 340) * 4, 6 + hsh(i + 360) * 9, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // ⚔️ dřevěné podsebití (hoarding) na dřevěných konzolách - kulaté klády
-    ctx.fillStyle = "#5c3f22";
-    ctx.fillRect(x - bodyW - 7, top - 16, bodyW * 2 + 14, 18);
-    ctx.fillStyle = "rgba(0,0,0,0.22)";
-    ctx.fillRect(x - bodyW - 7, top - 16, bodyW * 2 + 14, 4);
-    ctx.strokeStyle = "#4a3018";
-    ctx.lineWidth = 4;
-    for (let i = 0; i < 4; i++) {
-      const cx2 = x - bodyW + 2 + (i / 3) * (bodyW * 2 - 8);
-      ctx.beginPath();
-      ctx.moveTo(cx2, top + 4);
-      ctx.lineTo(cx2 - 7, top + 20);
-      ctx.stroke();
-    }
-    // křížová střílna uprostřed podsebití
-    ctx.fillStyle = "#14110c";
-    ctx.fillRect(x - 7, top + 14, 14, 22);
-    ctx.fillRect(x - 16, top + 21, 32, 7);
-    // dubová vrata dole - zaoblený oblouk, železné pásky a práh
-    ctx.fillStyle = "#5a3d20";
-    ctx.beginPath();
-    ctx.moveTo(x - 14, y + r * 0.24);
-    ctx.lineTo(x - 14, y - 26);
-    ctx.arc(x, y - 26, 14, Math.PI, 0);
-    ctx.lineTo(x + 14, y + r * 0.24);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = "#3a2814";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(x - 14, y - 8 - i * 14);
-      ctx.lineTo(x + 14, y - 8 - i * 14);
-      ctx.stroke();
-    }
-    ctx.fillStyle = "#2b2016";
-    ctx.fillRect(x - 16, y - 2, 32, 5);
-    if (tw.tier >= 4) {
-      // 🎯 odstřelovačka: otevřená střelecká platforma s hnízdem a dlouhou hlavní
-      const py = top - 14;
-      // cimbuří balustrády platformy
-      ctx.fillStyle = "#847d6d";
-      for (let i = -2; i <= 2; i++) ctx.fillRect(x + i * 16 - 5, py - 13, 10, 13);
-      // dřevěné sloupy lešení
-      ctx.strokeStyle = "#4a3018";
-      ctx.lineWidth = 3;
-      for (const dx of [bodyW - 10, -bodyW + 10]) {
-        ctx.beginPath();
-        ctx.moveTo(x + dx, py - 12);
-        ctx.lineTo(x + dx * 0.72, py - 40);
-        ctx.stroke();
-      }
-      // břidlicová stříška hnízda
-      ctx.fillStyle = "#3a424b";
-      ctx.beginPath();
-      ctx.moveTo(x - bodyW + 8, py - 38);
-      ctx.lineTo(x + bodyW - 8, py - 38);
-      ctx.lineTo(x + bodyW - 20, py - 56);
-      ctx.lineTo(x - bodyW + 20, py - 56);
-      ctx.closePath();
-      ctx.fill();
-      // dlouhá hlaveň s dalekohledem, laserové mířidlo k cíli
-      const aim = tw.aim;
-      const mzx = x + Math.cos(aim) * 36;
-      const mzy = py - 20 + Math.sin(aim) * 12;
-      ctx.strokeStyle = "#23282e";
-      ctx.lineWidth = 6;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(x - Math.cos(aim) * 10, py - 20 - Math.sin(aim) * 4);
-      ctx.lineTo(mzx, mzy);
-      ctx.stroke();
-      ctx.lineCap = "butt";
-      ctx.fillStyle = "#9fd3e8";
-      ctx.beginPath();
-      ctx.arc(x + Math.cos(aim) * 14, py - 27 + Math.sin(aim) * 5, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = tw.flash > 0 ? "rgba(255,120,120,0.9)" : "rgba(248,113,113,0.28)";
-      ctx.lineWidth = tw.flash > 0 ? 2.5 : 1;
-      ctx.beginPath();
-      ctx.moveTo(mzx, mzy);
-      ctx.lineTo(mzx + Math.cos(aim) * 280, mzy + Math.sin(aim) * 280);
-      ctx.stroke();
-      // záblesk z ústí hlavně
-      if (tw.flash > 0) {
-        ctx.fillStyle = "rgba(255,240,190,0.9)";
-        ctx.beginPath();
-        ctx.arc(mzx, mzy, 7 + tw.flash * 46, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (tw.tier >= 2) {
-      // 🏠 kuželová střecha: T2 slaměný došek, T3 břidlicové šupiny (žádný neon)
-      const roofH = 34 + tw.tier * 8;
-      const slate = tw.tier >= 3;
-      const roofA = slate ? "#4c565f" : "#a8823f";
-      const roofB = slate ? "#38424b" : "#8a6a32";
-      const rg = ctx.createLinearGradient(x - bodyW, 0, x + bodyW, 0);
-      rg.addColorStop(0, roofB);
-      rg.addColorStop(0.5, roofA);
-      rg.addColorStop(1, roofB);
-      ctx.fillStyle = rg;
-      ctx.beginPath();
-      ctx.moveTo(x - bodyW - 6, top - 14);
-      ctx.lineTo(x + bodyW + 6, top - 14);
-      ctx.lineTo(x, top - 14 - roofH);
-      ctx.closePath();
-      ctx.fill();
-      // řady šupin / svazků slámy
-      ctx.strokeStyle = slate ? "rgba(20,26,32,0.45)" : "rgba(90,64,26,0.45)";
-      ctx.lineWidth = 2;
-      for (let i = 1; i <= 3; i++) {
-        const fy = top - 14 - (roofH * i) / 4;
-        const fw = (bodyW + 6) * (1 - i / 4);
-        ctx.beginPath();
-        ctx.moveTo(x - fw, fy);
-        ctx.lineTo(x + fw, fy);
-        ctx.stroke();
-      }
-      // korouhev na hřebínku - rudé plátno vlaje ve vlnách
-      const flagWave = Math.sin(g.gtime * 3 + x * 0.05) * 3;
-      ctx.strokeStyle = "#4a3b28";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x, top - 14 - roofH);
-      ctx.lineTo(x, top - 14 - roofH - 24);
-      ctx.stroke();
-      ctx.fillStyle = "#b8452f";
-      ctx.beginPath();
-      ctx.moveTo(x, top - 14 - roofH - 24);
-      ctx.lineTo(x + 22 + flagWave, top - 14 - roofH - 19);
-      ctx.lineTo(x, top - 14 - roofH - 13);
-      ctx.closePath();
-      ctx.fill();
-      if (slate) {
-        // 🏮 kovářský kotel s žhavým ohněm místo zářící lucerny - jiskřičky létají
-        const fx = x;
-        const fy = top - 14 - roofH - 30;
-        ctx.strokeStyle = "#3a2814";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(fx, fy + 7, 7, 0, Math.PI * 2);
-        ctx.stroke();
-        const flick = Math.sin(g.gtime * 7 + x) * 2;
-        ctx.fillStyle = "rgba(251,146,60,0.9)";
-        ctx.beginPath();
-        ctx.moveTo(fx - 4, fy + 4);
-        ctx.quadraticCurveTo(fx + flick, fy - 8, fx, fy - 11);
-        ctx.quadraticCurveTo(fx - flick, fy - 4, fx + 4, fy + 4);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = "rgba(250,204,21,0.8)";
-        ctx.beginPath();
-        ctx.arc(fx, fy + 1, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    // okénka ve staré zdi - štěrbinová, bez rámu
-    ctx.fillStyle = "#14110c";
-    ctx.fillRect(x - 5, top + 46, 10, 15);
-    if (tw.tier >= 3) ctx.fillRect(x - 5, top + 76, 10, 15);
-    // liány přerostlé z lesa
-    ctx.strokeStyle = "rgba(74,105,42,0.55)";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 3; i++) {
-      const vx = x - bodyW + 6 + hsh(i + 400) * 10;
-      ctx.beginPath();
-      ctx.moveTo(vx, top + 30);
-      ctx.quadraticCurveTo(vx + 5 * Math.sin(g.gtime * 1.5 + i), top + 60 + hsh(i + 420) * 40, vx + 3, top + 90 + hsh(i + 440) * 50);
-      ctx.stroke();
-    }
-    // záblesk výstřelu ze střílny
-    if (tw.cd < 0.12 && tw.flash > 0) {
-      ctx.fillStyle = "rgba(255,236,150,0.85)";
-      ctx.beginPath();
-      ctx.arc(x, top + 22, 9 + tw.flash * 30, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // rána do zdiva: bílý záblesk
-    if (tw.flash > 0 && (tw.hitT > 0 || tw.hp < tw.maxHp)) {
-      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.5, tw.flash * 2.4)})`;
-      ctx.fillRect(x - bodyW, top, bodyW * 2, hgt + r * 0.3);
-    }
-    // HP bar + tečky úrovní
-    if (tw.hp < tw.maxHp) {
-      const bw = 64;
-      const frac = Math.max(0, tw.hp / tw.maxHp);
-      ctx.fillStyle = "rgba(0,0,0,0.55)";
-      ctx.fillRect(x - bw / 2 - 1, top - 30, bw + 2, 7);
-      ctx.fillStyle = frac > 0.5 ? "#4ade80" : frac > 0.25 ? "#fbbf24" : "#f87171";
-      ctx.fillRect(x - bw / 2, top - 29, bw * frac, 5);
-    }
-    for (let i = 0; i < tw.tier; i++) {
-      ctx.fillStyle = "#fbbf24";
-      ctx.beginPath();
-      ctx.arc(x - (tw.tier - 1) * 5 + i * 10, top - 18, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  // nápověda nad věží, když hrdina stojí nadosah
-  if (!g.over) {
-    const near = towerNear(g);
-    if (near === tw) {
-      const plan = towerPlan(tw);
-      if (plan) {
-        ctx.font = "bold 13px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        const label = g.coins >= plan.cost ? plan.label : `${plan.label} (málo 🪙)`;
-        ctx.fillStyle = "rgba(0,0,0,0.6)";
-        const half = ctx.measureText(label).width / 2 + 10;
-        ctx.fillRect(x - half, y - r - (broken ? 76 : 108), half * 2, 20);
-        ctx.fillStyle = g.coins >= plan.cost ? "#fde68a" : "#fca5a5";
-        ctx.fillText(label, x, y - r - (broken ? 62 : 94));
-      }
-    }
-  }
-  ctx.restore();
-}
 // 🏰 hrad zakrývá celou pravou stranu mapy - zeď vede po celé výšce (sever-jih),
 // brána hledí na ZÁPAD, odkud valí netvoři, "výška" staveb se kreslí na východ
-function drawCastle(ctx , g )  {
+function drawCastle(ctx, g){
   const c = g.castle;
   const t = g.gtime;
   const F = CASTLE_FRONT;
@@ -7182,7 +6212,7 @@ function drawCastle(ctx , g )  {
   const frac = Math.max(0, c.hp / c.maxHp);
   const gy = c.y; // brána přesně na středu stezky
   // 🎲 deterministický šum - kameny i mech vypadají rozmanitě, ale každý snímek stejně
-  const hsh = (aa , bb )  => {
+  const hsh = (aa, bb)=> {
     const x = Math.sin(aa * 127.1 + bb * 311.7) * 43758.5453;
     return x - Math.floor(x);
   };
@@ -7318,7 +6348,7 @@ function drawCastle(ctx , g )  {
     }
 
     // --- 3) věže - kamenné tělo se stínem, kuželová břidlicová střecha, korouhev
-    const tower2 = (x0 , ty , tw2 , tall , roof ) => {
+    const tower2 = (x0, ty, tw2, tall, roof) => {
       const top2 = F + bw + tall;
       const grT = ctx.createLinearGradient(0, ty - tw2 / 2, 0, ty + tw2 / 2);
       grT.addColorStop(0, stoneDD);
@@ -7447,7 +6477,7 @@ function drawCastle(ctx , g )  {
     ctx.fillRect(F - 26, -20, bw + 26, H2 + 40);
     ctx.strokeStyle = "rgba(74,62,46,0.4)";
     ctx.lineWidth = 1.4;
-    const rows  = [];
+    const rows= [];
     for (let by = -6; by < H2 + 20; by += 26) rows.push(by);
     for (const by of rows) {
       ctx.beginPath();
@@ -7920,7 +6950,7 @@ function drawCastle(ctx , g )  {
 }
 
 
-function drawHero(ctx , g )  {
+function drawHero(ctx, g){
   const h = g.hero;
   const t = g.gtime;
   const cls = CLASSES.find((c) => c.id === g.cls) || CLASSES[0];
@@ -8636,7 +7666,7 @@ function drawHero(ctx , g )  {
 
 // reálné barevné paleti podle druhu - netopýr hnědý srst, mumie plátno, vlk šedohnědý,
 // brut zelenkavá kůže, kamenáč šedá skála, rozpulc červený ďáblem, elita tmavý krunýř
-const KIND_COLORS          = {
+const KIND_COLORS= {
   0: { base: "hsl(120,42%,46%)", shade: "hsl(120,50%,30%)", line: "hsl(120,55%,12%)" },
   1: { base: "hsl(24,42%,36%)", shade: "hsl(24,48%,22%)", line: "hsl(24,50%,12%)" },
   2: { base: "#d8cba6", shade: "#b3a37e", line: "#4a3b20" },
@@ -8659,7 +7689,7 @@ const KIND_COLORS          = {
   19: { base: "hsl(100,32%,44%)", shade: "hsl(100,40%,28%)", line: "hsl(100,45%,12%)" },
 };
 
-function drawEnemy(ctx , e , hx , hy , t )  {
+function drawEnemy(ctx, e, hx, hy, t){
   const ea = e.fa !== undefined ? e.fa : Math.atan2(hy - e.y, hx - e.x);
   // 🦡 zahrabaný jezevec - vidět je jen hromádka hlíny s odhazovanými hrudkami
   if ((e.subT ?? 0) > 0) {
@@ -9917,17 +8947,17 @@ function drawEnemy(ctx , e , hx , hy , t )  {
 }
 
 // 🏰 pozice lučištníka na hradbě - střílny se rozkládají kolem brány
-function castleBowY(g , b )  {
+function castleBowY(g, b){
   return g.castle.y + (b - (g.castle.bows - 1) / 2) * 150;
 }
 
 // deterministický "náhodný" generátor - pozadí je vždy stejně uspořádané
-const bgHash = (i ) => (((i * 2654435761) % 997) + 997) % 997 / 997;
+const bgHash = (i) => (((i * 2654435761) % 997) + 997) % 997 / 997;
 
 // 🛣️ stezka od západního lesa k bráně hradu - jemně kličkuje, aby byla živá
-function paintTrail(c )  {
+function paintTrail(c){
   const y0 = ARENA_H / 2;
-  const wob = (x ) => Math.sin(x * 0.004) * 26;
+  const wob = (x) => Math.sin(x * 0.004) * 26;
   c.lineCap = "round";
   c.lineJoin = "round";
   // hlavní pás cesty (udusaná hlína)
@@ -9968,20 +8998,20 @@ function paintTrail(c )  {
 }
 
 // 🌲 hučatý jehličnatý les místo plotu - zeď smrků podél celého okraje stezky
-function paintForestWalls(c )  {
+function paintForestWalls(c){
   // 🌳 v1.20: hustý les VŠUDE mimo louku - od horního i dolního okraje až k louce
-  // tmavý podrost přes celou horní půlku (nejtmavší u kraje, u louky řídnou)
+  // tmavý podrost přes celou horní půlku (v1.31: hustý až k louce, ať to vypadá neprůchodně)
   let gr = c.createLinearGradient(0, 0, 0, MEADOW_TOP + 16);
-  gr.addColorStop(0, "rgba(10,32,16,0.95)");
-  gr.addColorStop(0.72, "rgba(10,32,16,0.5)");
-  gr.addColorStop(1, "rgba(10,32,16,0)");
+  gr.addColorStop(0, "rgba(8,28,14,0.98)");
+  gr.addColorStop(0.8, "rgba(8,28,14,0.78)");
+  gr.addColorStop(1, "rgba(8,28,14,0)");
   c.fillStyle = gr;
   c.fillRect(0, 0, CASTLE_FRONT, MEADOW_TOP + 16);
   // dolní půlka zrcadlově
   gr = c.createLinearGradient(0, ARENA_H, 0, MEADOW_BOT - 16);
-  gr.addColorStop(0, "rgba(10,32,16,0.95)");
-  gr.addColorStop(0.72, "rgba(10,32,16,0.5)");
-  gr.addColorStop(1, "rgba(10,32,16,0)");
+  gr.addColorStop(0, "rgba(8,28,14,0.98)");
+  gr.addColorStop(0.8, "rgba(8,28,14,0.78)");
+  gr.addColorStop(1, "rgba(8,28,14,0)");
   c.fillStyle = gr;
   c.fillRect(0, MEADOW_BOT - 16, CASTLE_FRONT, ARENA_H - MEADOW_BOT + 16);
   // západní hlubina lesa - odtud vyrážejí netvoři (nad loukou i pod ní)
@@ -9991,15 +9021,16 @@ function paintForestWalls(c )  {
   c.fillStyle = gr;
   c.fillRect(0, 0, 216, ARENA_H);
   // prosázené řady smrků od okraje mapy až k okraji louky (u louky menší)
-  const fill = (yFrom , yTo , dir , seed ) => {
+  // 🌲 v1.31: řady dvakrát hustší a u louky už nezřídnou - zeď lesa bez děr
+  const fill = (yFrom, yTo, dir, seed) => {
     let i = 0;
     const span = Math.max(1, Math.abs(yTo - yFrom));
-    for (let y = yFrom; dir > 0 ? y < yTo : y > yTo; y += dir * 50) {
+    for (let y = yFrom; dir > 0 ? y < yTo : y > yTo; y += dir * 30) {
       const depth = Math.abs(y - yFrom) / span; // 0 = u kraje, 1 = u louky
-      for (let x = -40; x < CASTLE_FRONT + 40; x += 56) {
-        const jx = (bgHash(seed * 31 + i * 3) - 0.5) * 30;
-        const jy = (bgHash(seed * 37 + i * 7 + 1) - 0.5) * 22;
-        const r = 46 - depth * 16 + bgHash(seed * 41 + i * 11 + 2) * (22 - depth * 8);
+      for (let x = -40; x < CASTLE_FRONT + 40; x += 38) {
+        const jx = (bgHash(seed * 31 + i * 3) - 0.5) * 26;
+        const jy = (bgHash(seed * 37 + i * 7 + 1) - 0.5) * 18;
+        const r = 52 - depth * 6 + bgHash(seed * 41 + i * 11 + 2) * (26 - depth * 6);
         paintTree(c, { x: x + jx, y: y + jy, r, k: 0, rn: bgHash(seed * 43 + i * 13 + 3) });
         i++;
       }
@@ -10007,21 +9038,32 @@ function paintForestWalls(c )  {
   };
   fill(10, MEADOW_TOP + 6, 1, 11); // horní půlka
   fill(ARENA_H - 10, MEADOW_BOT - 6, -1, 37); // dolní půlka
+  // 🌲 v1.31: dvojitá neprochodná hradba stromů těsně při okraji louky
+  let i3 = 0;
+  for (let x = -40; x < CASTLE_FRONT + 40; x += 30) {
+    for (let d = 0; d < 2; d++) {
+      const jx = (bgHash(801 + i3 * 5 + d) - 0.5) * 18;
+      const r = 44 + bgHash(803 + i3 * 9 + d) * 22;
+      paintTree(c, { x: x + jx, y: MEADOW_TOP - 12 - d * 32 + (bgHash(809 + i3 * 3 + d) - 0.5) * 12, r, k: 0, rn: bgHash(813 + i3 * 7 + d) });
+      paintTree(c, { x: x + jx + 15, y: MEADOW_BOT + 12 + d * 32 + (bgHash(817 + i3 * 3 + d) - 0.5) * 12, r, k: 0, rn: bgHash(821 + i3 * 7 + d) });
+      i3++;
+    }
+  }
   // hustý háj na západním okraji mapy - louka ale zůstává průchodná
   let i2 = 0;
-  for (let y = -30; y < ARENA_H + 30; y += 50) {
+  for (let y = -30; y < ARENA_H + 30; y += 34) {
     if (y > MEADOW_TOP - 26 && y < MEADOW_BOT + 26) continue; // 🛣️ louka volná
-    for (let d = 0; d < 3; d++) {
+    for (let d = 0; d < 4; d++) {
       const jy = (bgHash(701 + i2 * 5) - 0.5) * 28;
       const r = 30 + bgHash(703 + i2 * 9 + d) * 20;
-      paintTree(c, { x: 8 + d * 36 + (bgHash(709 + i2 * 3 + d) - 0.5) * 14, y: y + jy, r, k: 0, rn: bgHash(713 + i2 * 7 + d) });
+      paintTree(c, { x: 8 + d * 30 + (bgHash(709 + i2 * 3 + d) - 0.5) * 14, y: y + jy, r, k: 0, rn: bgHash(713 + i2 * 7 + d) });
       i2++;
     }
   }
 }
 
 // 🔥 spáleniště - celý západní konec stezky vyhořel, zbylo doutnající popel
-function paintBurn(c )  {
+function paintBurn(c){
   const x0 = BURN_X + 700; // plynulý přechod k louce
   // čím blíž k západnímu okraji, tím černější popel (průhledný nátěr pohltil i okrajové stromy)
   const gr = c.createLinearGradient(x0, 0, 0, 0);
@@ -10122,8 +9164,8 @@ function paintBurn(c )  {
 
 // 🚀 optimalizace: statické pozadí louky (tráva, kytičky, pruhy, mřížka) se přerenderuje
 // jen jednou za run do offscreen canvasu - při hře se jen jednou blitne, místo stovek kreseb za frame
-let worldBg           = { cv: null, stars: null };
-function getWorldBg(g )    {
+let worldBg= { cv: null, stars: null };
+function getWorldBg(g){
   if (worldBg.cv && worldBg.stars === g.stars) return worldBg.cv;
   if (typeof document === "undefined") return null;
   const cv = document.createElement("canvas");
@@ -10186,10 +9228,10 @@ function getWorldBg(g )    {
 }
 
 // 🚀 cache fontů letících textů - žádné skládání řetězců každý snímek
-const FT_FONTS   = {};
+const FT_FONTS= {};
 
 // 🎨 kreslí jeden dekorativní strom/keř do libovolného kontextu (jednou, při tvorbě sprite)
-function paintTree(c , tr )  {
+function paintTree(c, tr){
   const rn = tr.rn;
   const sway = 0;
   // stín
@@ -10445,7 +9487,7 @@ function paintTree(c , tr )  {
 }
 
 // 🌳 předrenderuje strom do vlastního sprite - pak už jen drawImage (místo desítek cest každý snímek)
-function makeTreeSprite(tr )  {
+function makeTreeSprite(tr){
   const pad = Math.ceil(tr.r * 0.7) + 10;
   const size = Math.ceil(tr.r * 2 + pad * 2);
   const cv = document.createElement("canvas");
@@ -10460,7 +9502,7 @@ function makeTreeSprite(tr )  {
   return cv;
 }
 
-function render(ctx , g , joy )  {
+function render(ctx, g, joy){
   const h = g.hero;
   const zoom = 1;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -10492,10 +9534,10 @@ function render(ctx , g , joy )  {
 
   const halfW = VW / 2 / zoom;
   const halfH = VH / 2 / zoom;
-  const inView = (x , y , pad = 60) =>
+  const inView = (x, y, pad = 60) =>
     x > h.x - halfW - pad && x < h.x + halfW + pad && y > h.y - halfH - pad && y < h.y + halfH + pad;
 
-  if (fxCache.ctx !== ctx || fxCache.w !== VW || fxCache.h !== VH || !fxCache.n1 || !fxCache.n2 || !fxCache.vg || !fxCache.lg || !fxCache.gl) {
+  if (fxCache.ctx !== ctx || fxCache.w !== VW || fxCache.h !== VH || !fxCache.n1 || !fxCache.n2 || !fxCache.vg || !fxCache.gl) {
     const n1 = ctx.createRadialGradient(ARENA_W * 0.22, ARENA_H * 0.3, 0, ARENA_W * 0.22, ARENA_H * 0.3, 800);
     n1.addColorStop(0, "rgba(250,240,150,0.12)");
     n1.addColorStop(1, "rgba(250,240,150,0)");
@@ -10505,15 +9547,11 @@ function render(ctx , g , joy )  {
     const vg = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.7);
     vg.addColorStop(0, "rgba(0,0,0,0)");
     vg.addColorStop(1, "rgba(0,0,0,0.5)");
-    // 🩸 rudá vinětace při nízkém HP - jeden gradient pro všechny snímky
-    const lg = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.32, VW / 2, VH / 2, VW * 0.72);
-    lg.addColorStop(0, "rgba(170,15,15,0)");
-    lg.addColorStop(1, "rgba(170,15,15,1)");
     // 🥇 zlatá vinětace - beat puls ve stylu Just Dance a fever hype
     const gl = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.36, VW / 2, VH / 2, VW * 0.74);
     gl.addColorStop(0, "rgba(253,224,71,0)");
     gl.addColorStop(1, "rgba(253,224,71,1)");
-    fxCache = { ctx, n1, n2, vg, lg, gl, w: VW, h: VH };
+    fxCache = { ctx, n1, n2, vg, gl, w: VW, h: VH };
   }
   if (inView(ARENA_W * 0.22, ARENA_H * 0.3, 850)) {
     ctx.fillStyle = fxCache.n1;
@@ -10623,36 +9661,6 @@ function render(ctx , g , joy )  {
 
   // 🏰 hrdinův hrad zakrývá celou pravou stranu - zeď se kreslí, když je na dohled
   if (!g.classic && h.x + halfW > CASTLE_FRONT - 160) drawCastle(ctx, g);
-  // 🗼 strážní věže podél cesty - od rozpadliny zdiva po honosnou baštu s vlajkami
-  for (const tw of g.towers) {
-    if (inView(tw.x, tw.y, 260)) drawTower(ctx, g, tw);
-  }
-  // 🗼 v1.27: odznak druhu věže (💣 minomet / ❄️ mrazák / ⚡ tesla)
-  ctx.font = "13px system-ui";
-  ctx.textAlign = "center";
-  for (const tw of g.towers) {
-    if (tw.tier <= 0 || tw.hp <= 0 || tw.kind === "guard" || !inView(tw.x, tw.y, 260)) continue;
-    ctx.fillText(tw.kind === "mortar" ? "💣" : tw.kind === "frost" ? "❄️" : "⚡", tw.x, tw.y - tw.r - 26);
-  }
-  // 🪤 v1.27: pasti na zemi - tmavá hubice se zlatě pulzujícím ostěním
-  for (const trp of g.traps) {
-    if (!inView(trp.x, trp.y, 40)) continue;
-    ctx.fillStyle = "rgba(20,15,10,0.75)";
-    ctx.beginPath();
-    ctx.arc(trp.x, trp.y, 11, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(251,191,36,0.8)";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(trp.x, trp.y, 13 + Math.sin(g.gtime * 4 + trp.x) * 2, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = "#d6d3d1";
-    for (let ti = 0; ti < 4; ti++) {
-      const ta = (ti * Math.PI) / 2 + 0.4;
-      ctx.fillRect(trp.x + Math.cos(ta) * 6 - 1, trp.y + Math.sin(ta) * 6 - 1, 2, 2);
-    }
-  }
-
   // 🏟️ (v1.16: červený kruh boss vězení zrušený - boss je volný a táhne na hrad)
 
   // ⚠️ telegrafy bossů - červené zóny dopadu projektilů
@@ -10825,14 +9833,6 @@ function render(ctx , g , joy )  {
   for (const e of g.enemies) {
     if (inView(e.x, e.y, e.r + 26)) drawEnemy(ctx, e, h.x, h.y, g.gtime);
   }
-  // 🧨 pokladní skřítek nese pytel mincí - ať ho na první pohled najdeš
-  ctx.font = "13px system-ui";
-  ctx.textAlign = "center";
-  for (const e of g.enemies) {
-    if (e.kind !== 20 || e.dead || !inView(e.x, e.y, 40)) continue;
-    ctx.font = `${13 + Math.sin(g.gtime * 6) * 2}px system-ui`;
-    ctx.fillText("💰", e.x, e.y - e.r - 10);
-  }
 
   // ⚙️ turetky inženýra - každý druh má vlastní model, ať na první pohled vidíš, co střílí
   ctx.font = "9px system-ui";
@@ -10866,7 +9866,7 @@ function render(ctx , g , joy )  {
     ctx.save();
     ctx.translate(tu.x, tu.y - 3);
     ctx.rotate(tu.aim);
-    const drawBarrel = (len , wid , col , yoff = 0) => {
+    const drawBarrel = (len, wid, col, yoff = 0) => {
       ctx.fillStyle = col;
       ctx.fillRect(6, -wid / 2 + yoff, len, wid);
       ctx.fillStyle = "rgba(255,255,255,0.28)";
@@ -11790,18 +10790,6 @@ function render(ctx , g , joy )  {
     ctx.fillRect(0, 0, VW, VH);
   }
 
-  // ⚠️ nízké HP - rudá pulzující vinětace (srdce ti buší) - gradient z cache
-  const hpFrac = h.hp / h.maxHp;
-  if (hpFrac < 0.35) {
-    // 💓 puls vinětace kopíruje skutečný tlukot srdce z hudby
-    const hb = AC && g.opts.snd ? Math.max(0, 1 - (performance.now() - musThumpAt) / Math.max(240, musStepDur * 8 * 1000)) : 0;
-    const pulse = 0.14 + 0.22 * (hb > 0 ? hb : 0.5 + 0.5 * Math.sin(g.gtime * 6));
-    ctx.globalAlpha = pulse * (1 - hpFrac / 0.35);
-    ctx.fillStyle = fxCache.lg;
-    ctx.fillRect(0, 0, VW, VH);
-    ctx.globalAlpha = 1;
-  }
-
   // 🏆 zlatý záblesk po položení bosse - přejede přes obrazovku a plynule vyprchá
   if (g.goldFlash > 0) {
     ctx.fillStyle = `rgba(253,230,138,${(0.38 * g.goldFlash).toFixed(3)})`;
@@ -11901,7 +10889,7 @@ function render(ctx , g , joy )  {
   ctx.fillRect(0, 0, VW, VH);
 
   // boss HP bar nahoře
-  let boss    = null;
+  let boss= null;
   for (const e of g.enemies) {
     if (!e.dead && e.boss) {
       boss = e;
@@ -11995,8 +10983,8 @@ function render(ctx , g , joy )  {
     const cx0 = VW / 2;
     const cy0 = VH / 2;
     const mr = Math.min(VW, VH) * 0.36;
-    const inds             = [];
-    const addInd = (x , y , emoji , col , prio ) => {
+    const inds= [];
+    const addInd = (x, y, emoji, col, prio) => {
       if (Math.hypot(x - h.x, y - h.y) < mr + 60) return; // na obrazovce - nepotřebuješ šipku
       inds.push({ x, y, emoji, col, prio });
     };
@@ -12061,21 +11049,6 @@ function render(ctx , g , joy )  {
     ctx.fillStyle = "#fcd34d";
     ctx.fillRect(mx + CASTLE_FRONT * kx, my + 1, ARENA_W * kx - CASTLE_FRONT * kx, ms - 2);
   }
-  // 🗼 strážní věže na minimapě - plná oranžová tečka, rozpadlina jen tenký obrys
-  for (const tw of g.towers) {
-    const tx = mx + tw.x * kx;
-    const ty = my + tw.y * ky;
-    if (tw.tier > 0 && tw.hp > 0) {
-      ctx.fillStyle = "#fb923c";
-      ctx.fillRect(tx - 2, ty - 4, 4, 8);
-    } else {
-      ctx.strokeStyle = "rgba(251,146,60,0.5)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(tx, ty, 2.5, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
   // 📦 bedny a ⚙️ turetky na minimapě
   ctx.fillStyle = "#fbbf24";
   for (const c of g.crates) {
@@ -12116,59 +11089,28 @@ function render(ctx , g , joy )  {
 }
 
 // karta upgradu s barevnou raritou
-function UpgradeCard(props         ) {
+function UpgradeCard(props) {
   const u = props.u;
   const ri = RARITY_INFO[u.rarity] || RARITY_INFO[0];
   return (
-    React.createElement(
-  "button",
-  {
-  onClick: () => props.onPick(u),
-  className: "ltp-ucard ltp-sheen flex flex-row items-center gap-3 rounded-2xl border-2 p-2 text-left sm:flex-col sm:items-center sm:gap-2 sm:p-4 sm:text-center",
-  style: {
+    React.createElement("button", { onClick: () => props.onPick(u), className: "ltp-ucard ltp-sheen flex flex-row items-center gap-3 rounded-2xl border-2 p-2 text-left sm:flex-col sm:items-center sm:gap-2 sm:p-4 sm:text-center", style: {
         borderColor: ri.color,
         boxShadow: `0 8px 26px rgba(0,0,0,.5), 0 0 20px ${ri.color}55`,
         background:
           u.rarity >= 6
             ? "linear-gradient(135deg, rgba(244,114,182,0.30), rgba(139,92,246,0.30), rgba(56,189,248,0.30), rgba(74,222,128,0.30), rgba(250,204,21,0.30))"
             : `linear-gradient(to bottom right, ${ri.color}33, rgba(255,255,255,0.04))`,
-      }
-},
-  React.createElement(
-  "span",
-  { className: "text-2xl sm:text-3xl" },
-  u.emoji
-),
-  React.createElement(
-  "span",
-  { className: "flex flex-col gap-0.5" },
-  React.createElement(
-  "span",
-  { className: "text-[9px] font-bold tracking-widest", style: { color: ri.color } },
-  u.rarity >= 5 ? `✨ ${ri.label}` : ri.label
-),
-  React.createElement(
-  "span",
-  { className: "text-sm font-bold text-amber-200" },
-  u.name
-),
-  React.createElement(
-  "span",
-  { className: "text-xs text-white/70" },
-  u.desc
-)
-)
-)
+      } }, React.createElement("span", { className: "text-2xl sm:text-3xl" }, u.emoji), React.createElement("span", { className: "flex flex-col gap-0.5" }, React.createElement("span", { className: "text-[9px] font-bold tracking-widest", style: { color: ri.color } }, u.rarity >= 5 ? `✨ ${ri.label}` : ri.label), React.createElement("span", { className: "text-sm font-bold text-amber-200" }, u.name), React.createElement("span", { className: "text-xs text-white/70" }, u.desc)))
   );
 }
 
 // 🧪 sandbox karta - tap = 1×, podržení = opakování; při scrollu se nic neaplikuje
-function SbxCard(props         ) {
+function SbxCard(props) {
   const u = props.u;
   const ri = RARITY_INFO[u.rarity] || RARITY_INFO[0];
-  const repRef = useRef   (null);
-  const holdRef = useRef   (null);
-  const pressRef = useRef         (null);
+  const repRef = useRef(null);
+  const holdRef = useRef(null);
+  const pressRef = useRef(null);
   const stop = () => {
     if (repRef.current) {
       clearInterval(repRef.current);
@@ -12180,7 +11122,7 @@ function SbxCard(props         ) {
     }
   };
   useEffect(() => stop, []);
-  const start = (e ) => {
+  const start = (e) => {
     stop();
     pressRef.current = { x: e.clientX, y: e.clientY, moved: false };
     // opakování až po 170 ms podržení - krátký tah je scroll, ne použití
@@ -12191,7 +11133,7 @@ function SbxCard(props         ) {
       repRef.current = setInterval(() => props.onPick(u), 220);
     }, 170);
   };
-  const move = (e ) => {
+  const move = (e) => {
     const st = pressRef.current;
     if (!st || st.moved) return;
     const dx = e.clientX - st.x;
@@ -12210,230 +11152,40 @@ function SbxCard(props         ) {
     if (st && !st.moved && !held) props.onPick(u);
   };
   return (
-    React.createElement(
-  "button",
-  {
-  onPointerDown: start,
-  onPointerMove: move,
-  onPointerUp: up,
-  onPointerLeave: stop,
-  onPointerCancel: stop,
-  onContextMenu: (ev) => ev.preventDefault(),
-  className: "ltp-ucard ltp-sheen flex flex-row items-center gap-3 rounded-2xl border-2 p-2 text-left sm:flex-col sm:items-center sm:gap-2 sm:p-4 sm:text-center",
-  style: {
+    React.createElement("button", { onPointerDown: start, onPointerMove: move, onPointerUp: up, onPointerLeave: stop, onPointerCancel: stop, onContextMenu: (ev) => ev.preventDefault(), className: "ltp-ucard ltp-sheen flex flex-row items-center gap-3 rounded-2xl border-2 p-2 text-left sm:flex-col sm:items-center sm:gap-2 sm:p-4 sm:text-center", style: {
         borderColor: ri.color,
         boxShadow: `0 8px 26px rgba(0,0,0,.5), 0 0 20px ${ri.color}55`,
         background:
           u.rarity >= 6
             ? "linear-gradient(135deg, rgba(244,114,182,0.30), rgba(139,92,246,0.30), rgba(56,189,248,0.30), rgba(74,222,128,0.30), rgba(250,204,21,0.30))"
             : `linear-gradient(to bottom right, ${ri.color}33, rgba(255,255,255,0.04))`,
-      }
-},
-  React.createElement(
-  "span",
-  {
-  className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl sm:h-14 sm:w-14 sm:text-4xl",
-  style: {
+      } }, React.createElement("span", { className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl sm:h-14 sm:w-14 sm:text-4xl", style: {
           background: `radial-gradient(circle at 35% 30%, ${ri.color}66, rgba(0,0,0,.5))`,
           boxShadow: `inset 0 0 0 1.5px ${ri.color}aa, 0 0 14px ${ri.color}55`,
-        }
-},
-  u.emoji
-),
-  React.createElement(
-  "span",
-  { className: "flex flex-col gap-0.5" },
-  React.createElement(
-  "span",
-  { className: "text-[9px] font-bold tracking-widest", style: { color: ri.color } },
-  u.rarity >= 5 ? `✨ ${ri.label}` : ri.label
-),
-  React.createElement(
-  "span",
-  { className: "text-sm font-extrabold text-amber-100 sm:text-base" },
-  u.name
-),
-  React.createElement(
-  "span",
-  { className: "text-xs text-white/70" },
-  u.desc
-),
-  React.createElement(
-  "span",
-  { className: "mt-0.5 w-fit rounded-full border border-fuchsia-400/40 bg-fuchsia-500/20 px-1.5 py-px text-[8px] font-bold text-fuchsia-200" },
-  trk("sbx_hold")
-)
-)
-)
+        } }, u.emoji), React.createElement("span", { className: "flex flex-col gap-0.5" }, React.createElement("span", { className: "text-[9px] font-bold tracking-widest", style: { color: ri.color } }, u.rarity >= 5 ? `✨ ${ri.label}` : ri.label), React.createElement("span", { className: "text-sm font-extrabold text-amber-100 sm:text-base" }, u.name), React.createElement("span", { className: "text-xs text-white/70" }, u.desc), React.createElement("span", { className: "mt-0.5 w-fit rounded-full border border-fuchsia-400/40 bg-fuchsia-500/20 px-1.5 py-px text-[8px] font-bold text-fuchsia-200" }, trk("sbx_hold"))))
   );
 }
 
 // 🌳 strom dovedností - vizuální strom: boxy spojené čarami, klik = koupě
 // 🌳 v1.14: přerenderovaný strom - organické kmenové linky, svítící orby s pipsy,
 // stavy locked/open/affordable/maxed, zlaté speciály jako karty
-function SkillTree(props         ) {
+function SkillTree(props) {
   const meta = props.meta;
-  const lvl = (id ) => meta.tree?.[id] || 0;
+  const lvl = (id) => meta.tree?.[id] || 0;
   return (
-    React.createElement(
-  React.Fragment,
-  null,
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap items-center justify-center gap-2" },
-  React.createElement(
-  "span",
-  { className: "ltp-glass rounded-xl border border-lime-400/40 bg-lime-500/15 px-4 py-1.5 text-sm font-bold text-lime-200 sm:text-base" },
-  "🌱 ",
-  meta.pts,
-  " ",
-  trk("seeds")
-),
-  React.createElement(
-  "span",
-  { className: "ltp-glass rounded-xl border border-amber-300/40 bg-amber-400/15 px-4 py-1.5 text-sm font-bold text-amber-200 sm:text-base" },
-  "👑 ",
-  meta.crowns || 0
-)
-),
-  React.createElement(
-  "div",
-  { className: "ltp-tree relative mx-auto h-[640px] w-full max-w-[480px]" },
-  React.createElement(
-  "span",
-  { className: "pointer-events-none absolute left-3 top-3 select-none text-2xl opacity-10" },
-  "🌿"
-),
-  React.createElement(
-  "span",
-  { className: "pointer-events-none absolute bottom-3 right-3 select-none text-2xl opacity-10" },
-  "🍃"
-),
-  React.createElement(
-  "svg",
-  { className: "absolute inset-0 h-full w-full", viewBox: "0 0 480 640", preserveAspectRatio: "none" },
-  React.createElement(
-  "defs",
-  null,
-  React.createElement(
-  "linearGradient",
-  { id: "ltbBark", x1: "0", y1: "1", x2: "0", y2: "0" },
-  React.createElement("stop", { offset: "0", stopColor: "#39271a" }),
-  React.createElement("stop", { offset: "0.5", stopColor: "#6d4b2c" }),
-  React.createElement("stop", { offset: "0.78", stopColor: "#7f5b34" }),
-  React.createElement("stop", { offset: "1", stopColor: "#46311f" })
-),
-  React.createElement(
-  "linearGradient",
-  { id: "ltbBarkOn", x1: "0", y1: "1", x2: "0", y2: "0" },
-  React.createElement("stop", { offset: "0", stopColor: "#473220" }),
-  React.createElement("stop", { offset: "0.5", stopColor: "#906032" }),
-  React.createElement("stop", { offset: "0.78", stopColor: "#a97039" }),
-  React.createElement("stop", { offset: "1", stopColor: "#54381f" })
-),
-  React.createElement(
-  "radialGradient",
-  { id: "ltbLeafA" },
-  React.createElement("stop", { offset: "0", stopColor: "rgba(146,229,121,0.4)" }),
-  React.createElement("stop", { offset: "0.55", stopColor: "rgba(74,190,90,0.22)" }),
-  React.createElement("stop", { offset: "1", stopColor: "rgba(40,120,60,0)" })
-),
-  React.createElement(
-  "radialGradient",
-  { id: "ltbLeafB" },
-  React.createElement("stop", { offset: "0", stopColor: "rgba(204,251,180,0.35)" }),
-  React.createElement("stop", { offset: "0.6", stopColor: "rgba(124,214,110,0.18)" }),
-  React.createElement("stop", { offset: "1", stopColor: "rgba(60,140,80,0)" })
-),
-  React.createElement(
-  "radialGradient",
-  { id: "ltbGlow" },
-  React.createElement("stop", { offset: "0", stopColor: "rgba(217,249,157,0.35)" }),
-  React.createElement("stop", { offset: "1", stopColor: "rgba(217,249,157,0)" })
-),
-  React.createElement(
-  "radialGradient",
-  { id: "ltbDirt", cx: "0.5", cy: "1", r: "1" },
-  React.createElement("stop", { offset: "0", stopColor: "#2f4d27" }),
-  React.createElement("stop", { offset: "0.45", stopColor: "#1b3120" }),
-  React.createElement("stop", { offset: "1", stopColor: "#0c1a11" })
-),
-  React.createElement(
-  "linearGradient",
-  { id: "ltbSky", x1: "0", y1: "0", x2: "0", y2: "1" },
-  React.createElement("stop", { offset: "0", stopColor: "#0b1836" }),
-  React.createElement("stop", { offset: "0.45", stopColor: "#122a46" }),
-  React.createElement("stop", { offset: "0.8", stopColor: "#123329" }),
-  React.createElement("stop", { offset: "1", stopColor: "#1e3c2a" })
-),
-  React.createElement(
-  "radialGradient",
-  { id: "ltbSun", cx: "0.5", cy: "0.5", r: "0.5" },
-  React.createElement("stop", { offset: "0", stopColor: "rgba(198,249,140,0.55)" }),
-  React.createElement("stop", { offset: "1", stopColor: "rgba(198,249,140,0)" })
-)
-),
-  React.createElement("rect", { x: "0", y: "0", width: "480", height: "640", fill: "url(#ltbSky)" }),
-  React.createElement("circle", { cx: "372", cy: "74", r: "130", fill: "url(#ltbSun)", opacity: "0.55" }),
-  React.createElement("circle", { cx: "372", cy: "74", r: "17", fill: "rgba(230,255,190,0.92)" }),
-  React.createElement("circle", { cx: "372", cy: "74", r: "26", fill: "rgba(230,255,190,0.18)" }),
-  [[38,54,1.5],[92,110,1],[150,42,1.8],[210,88,1.2],[248,60,1.5],[296,126,1],[330,38,1.6],[58,168,1.1],[412,72,1.3],[438,150,1],[124,208,0.9],[376,210,1.1],[46,268,1.2],[22,364,1],[452,258,1.4],[26,130,1.3],[300,310,1.2]].map((s, si) => (
+    React.createElement(React.Fragment, null, React.createElement("div", { className: "flex flex-wrap items-center justify-center gap-2" }, React.createElement("span", { className: "ltp-glass rounded-xl border border-lime-400/40 bg-lime-500/15 px-4 py-1.5 text-sm font-bold text-lime-200 sm:text-base" }, "🌱 ", meta.pts, " ", trk("seeds")), React.createElement("span", { className: "ltp-glass rounded-xl border border-amber-300/40 bg-amber-400/15 px-4 py-1.5 text-sm font-bold text-amber-200 sm:text-base" }, "👑 ", meta.crowns || 0)), React.createElement("div", { className: "ltp-tree relative mx-auto h-[640px] w-full max-w-[480px]" }, React.createElement("span", { className: "pointer-events-none absolute left-3 top-3 select-none text-2xl opacity-10" }, "🌿"), React.createElement("span", { className: "pointer-events-none absolute bottom-3 right-3 select-none text-2xl opacity-10" }, "🍃"), React.createElement("svg", { className: "absolute inset-0 h-full w-full", viewBox: "0 0 480 640", preserveAspectRatio: "none" }, React.createElement("defs", null, React.createElement("linearGradient", { id: "ltbBark", x1: "0", y1: "1", x2: "0", y2: "0" }, React.createElement("stop", { offset: "0", stopColor: "#39271a" }), React.createElement("stop", { offset: "0.5", stopColor: "#6d4b2c" }), React.createElement("stop", { offset: "0.78", stopColor: "#7f5b34" }), React.createElement("stop", { offset: "1", stopColor: "#46311f" })), React.createElement("linearGradient", { id: "ltbBarkOn", x1: "0", y1: "1", x2: "0", y2: "0" }, React.createElement("stop", { offset: "0", stopColor: "#473220" }), React.createElement("stop", { offset: "0.5", stopColor: "#906032" }), React.createElement("stop", { offset: "0.78", stopColor: "#a97039" }), React.createElement("stop", { offset: "1", stopColor: "#54381f" })), React.createElement("radialGradient", { id: "ltbLeafA" }, React.createElement("stop", { offset: "0", stopColor: "rgba(146,229,121,0.4)" }), React.createElement("stop", { offset: "0.55", stopColor: "rgba(74,190,90,0.22)" }), React.createElement("stop", { offset: "1", stopColor: "rgba(40,120,60,0)" })), React.createElement("radialGradient", { id: "ltbLeafB" }, React.createElement("stop", { offset: "0", stopColor: "rgba(204,251,180,0.35)" }), React.createElement("stop", { offset: "0.6", stopColor: "rgba(124,214,110,0.18)" }), React.createElement("stop", { offset: "1", stopColor: "rgba(60,140,80,0)" })), React.createElement("radialGradient", { id: "ltbGlow" }, React.createElement("stop", { offset: "0", stopColor: "rgba(217,249,157,0.35)" }), React.createElement("stop", { offset: "1", stopColor: "rgba(217,249,157,0)" })), React.createElement("radialGradient", { id: "ltbDirt", cx: "0.5", cy: "1", r: "1" }, React.createElement("stop", { offset: "0", stopColor: "#2f4d27" }), React.createElement("stop", { offset: "0.45", stopColor: "#1b3120" }), React.createElement("stop", { offset: "1", stopColor: "#0c1a11" })), React.createElement("linearGradient", { id: "ltbSky", x1: "0", y1: "0", x2: "0", y2: "1" }, React.createElement("stop", { offset: "0", stopColor: "#0b1836" }), React.createElement("stop", { offset: "0.45", stopColor: "#122a46" }), React.createElement("stop", { offset: "0.8", stopColor: "#123329" }), React.createElement("stop", { offset: "1", stopColor: "#1e3c2a" })), React.createElement("radialGradient", { id: "ltbSun", cx: "0.5", cy: "0.5", r: "0.5" }, React.createElement("stop", { offset: "0", stopColor: "rgba(198,249,140,0.55)" }), React.createElement("stop", { offset: "1", stopColor: "rgba(198,249,140,0)" }))), React.createElement("rect", { x: "0", y: "0", width: "480", height: "640", fill: "url(#ltbSky)" }), React.createElement("circle", { cx: "372", cy: "74", r: "130", fill: "url(#ltbSun)", opacity: "0.55" }), React.createElement("circle", { cx: "372", cy: "74", r: "17", fill: "rgba(230,255,190,0.92)" }), React.createElement("circle", { cx: "372", cy: "74", r: "26", fill: "rgba(230,255,190,0.18)" }), [[38,54,1.5],[92,110,1],[150,42,1.8],[210,88,1.2],[248,60,1.5],[296,126,1],[330,38,1.6],[58,168,1.1],[412,72,1.3],[438,150,1],[124,208,0.9],[376,210,1.1],[46,268,1.2],[22,364,1],[452,258,1.4],[26,130,1.3],[300,310,1.2]].map((s, si) => (
             React.createElement("circle", { key: "star_" + si, className: "ltp-tstar", cx: s[0], cy: s[1], r: s[2], style: { animationDelay: ((si * 0.47) % 3.4).toFixed(2) + "s" } })
-          )),
-  React.createElement("path", { d: "M0 300 Q 90 216 190 284 Q 300 216 400 296 Q 452 260 480 292 L480 640 L0 640 Z", fill: "#0f2417", opacity: "0.72" }),
-  React.createElement("path", { d: "M0 372 Q 120 320 240 366 Q 360 322 480 380 L480 640 L0 640 Z", fill: "#16301f", opacity: "0.85" }),
-  React.createElement("ellipse", { cx: "240", cy: "452", rx: "300", ry: "54", fill: "rgba(148,197,164,0.10)" }),
-  React.createElement("ellipse", { cx: "240", cy: "647", rx: "320", ry: "30", fill: "url(#ltbDirt)" }),
-  React.createElement("path", { d: "M234 640 C226 646 213 649 198 648 C213 641 224 634 232 625 Z", fill: "#4a3521" }),
-  React.createElement("path", { d: "M246 640 C254 646 267 649 282 648 C267 641 256 634 248 625 Z", fill: "#4a3521" }),
-  React.createElement("path", {
-  d: "M120 637 q3 -13 7 -15 M131 638 q-1 -11 4 -15 M345 637 q3 -12 8 -14 M357 638 q-2 -10 2 -15 M205 633 q-13 -9 -15 -22 M284 634 q13 -8 16 -19 M389 644 q2 -10 6 -12 M96 645 q-1 -9 3 -12",
-  className: "ltp-tgrass"
-}),
-  React.createElement("ellipse", { cx: "163", cy: "642", rx: "7", ry: "3", fill: "#22331f" }),
-  React.createElement("ellipse", { cx: "330", cy: "644", rx: "6", ry: "2.6", fill: "#22331f" }),
-  React.createElement("ellipse", { cx: "272", cy: "646", rx: "5", ry: "2.2", fill: "#2b3d27" }),
-  React.createElement("path", { d: TREE_TRUNK, className: "ltp-tbark" }),
-  React.createElement("ellipse", { cx: "226", cy: "622", rx: "9", ry: "5", fill: "rgba(74,120,50,0.4)" }),
-  React.createElement("ellipse", { cx: "252", cy: "630", rx: "7", ry: "4", fill: "rgba(74,120,50,0.3)" }),
-  React.createElement("circle", { cx: "240", cy: "512", r: "66", fill: "url(#ltbGlow)" }),
-  React.createElement("ellipse", { cx: "240", cy: "518", rx: "54", ry: "15", className: "ltp-trune" }),
-  React.createElement("ellipse", { cx: "240", cy: "518", rx: "78", ry: "21", className: "ltp-trune is-outer" }),
-  React.createElement("ellipse", { cx: "240", cy: "120", rx: "225", ry: "110", fill: "url(#ltbLeafA)", opacity: "0.55" }),
-  React.createElement("ellipse", { cx: "140", cy: "88", rx: "125", ry: "64", fill: "url(#ltbLeafB)", opacity: "0.6" }),
-  React.createElement("ellipse", { cx: "345", cy: "100", rx: "120", ry: "62", fill: "url(#ltbLeafB)", opacity: "0.55" }),
-  TREE_TOPS.map((tp, i) => (
+          )), React.createElement("path", { d: "M0 300 Q 90 216 190 284 Q 300 216 400 296 Q 452 260 480 292 L480 640 L0 640 Z", fill: "#0f2417", opacity: "0.72" }), React.createElement("path", { d: "M0 372 Q 120 320 240 366 Q 360 322 480 380 L480 640 L0 640 Z", fill: "#16301f", opacity: "0.85" }), React.createElement("ellipse", { cx: "240", cy: "452", rx: "300", ry: "54", fill: "rgba(148,197,164,0.10)" }), React.createElement("ellipse", { cx: "240", cy: "647", rx: "320", ry: "30", fill: "url(#ltbDirt)" }), React.createElement("path", { d: "M234 640 C226 646 213 649 198 648 C213 641 224 634 232 625 Z", fill: "#4a3521" }), React.createElement("path", { d: "M246 640 C254 646 267 649 282 648 C267 641 256 634 248 625 Z", fill: "#4a3521" }), React.createElement("path", { d: "M120 637 q3 -13 7 -15 M131 638 q-1 -11 4 -15 M345 637 q3 -12 8 -14 M357 638 q-2 -10 2 -15 M205 633 q-13 -9 -15 -22 M284 634 q13 -8 16 -19 M389 644 q2 -10 6 -12 M96 645 q-1 -9 3 -12", className: "ltp-tgrass" }), React.createElement("ellipse", { cx: "163", cy: "642", rx: "7", ry: "3", fill: "#22331f" }), React.createElement("ellipse", { cx: "330", cy: "644", rx: "6", ry: "2.6", fill: "#22331f" }), React.createElement("ellipse", { cx: "272", cy: "646", rx: "5", ry: "2.2", fill: "#2b3d27" }), React.createElement("path", { d: TREE_TRUNK, className: "ltp-tbark" }), React.createElement("ellipse", { cx: "226", cy: "622", rx: "9", ry: "5", fill: "rgba(74,120,50,0.4)" }), React.createElement("ellipse", { cx: "252", cy: "630", rx: "7", ry: "4", fill: "rgba(74,120,50,0.3)" }), React.createElement("circle", { cx: "240", cy: "512", r: "66", fill: "url(#ltbGlow)" }), React.createElement("ellipse", { cx: "240", cy: "518", rx: "54", ry: "15", className: "ltp-trune" }), React.createElement("ellipse", { cx: "240", cy: "518", rx: "78", ry: "21", className: "ltp-trune is-outer" }), React.createElement("ellipse", { cx: "240", cy: "120", rx: "225", ry: "110", fill: "url(#ltbLeafA)", opacity: "0.55" }), React.createElement("ellipse", { cx: "140", cy: "88", rx: "125", ry: "64", fill: "url(#ltbLeafB)", opacity: "0.6" }), React.createElement("ellipse", { cx: "345", cy: "100", rx: "120", ry: "62", fill: "url(#ltbLeafB)", opacity: "0.55" }), TREE_TOPS.map((tp, i) => (
             React.createElement("ellipse", { key: "leaf_" + i, cx: tp.x, cy: tp.y, rx: tp.rx, ry: tp.rx * 0.76, fill: tp.g ? "url(#ltbLeafA)" : "url(#ltbLeafB)" })
-          )),
-  TREE_EDGES.map((e) => {
+          )), TREE_EDGES.map((e) => {
             const cl = lvl(e.id);
             const pb = lvl(e.pid) > 0;
             return React.createElement("path", { key: "wd_" + e.id, d: e.wood, className: "ltp-twood" + (cl > 0 ? " is-on" : pb ? " is-ready" : " is-lock") });
-          }),
-  TREE_EDGES.map((e) => (lvl(e.pid) > 0 ? React.createElement("path", { key: "sap_" + e.id, d: e.sap, className: "ltp-tsap" + (lvl(e.id) > 0 ? "" : " is-ready") }) : null)),
-  TREE_FLECKS.map((f, i) => (
+          }), TREE_EDGES.map((e) => (lvl(e.pid) > 0 ? React.createElement("path", { key: "sap_" + e.id, d: e.sap, className: "ltp-tsap" + (lvl(e.id) > 0 ? "" : " is-ready") }) : null)), TREE_FLECKS.map((f, i) => (
             React.createElement("circle", { key: "fleck_" + i, cx: f[0], cy: f[1], r: f[2], fill: i % 3 === 0 ? "rgba(217,249,157,0.3)" : "rgba(134,239,172,0.22)" })
-          )),
-  TREE_FLIES.map((f, i) => (
+          )), TREE_FLIES.map((f, i) => (
             React.createElement("circle", { key: "fly_" + i, className: "ltp-tfly", cx: f[0], cy: f[1], r: 2.1, style: { animationDelay: (i * 0.55).toFixed(2) + "s" } })
-          ))
-),
-  React.createElement(
-  "span",
-  { className: "ltp-tleaf", style: { left: "14%", animationDelay: "0s" } },
-  "🍃"
-),
-  React.createElement(
-  "span",
-  { className: "ltp-tleaf", style: { left: "52%", animationDelay: "-3.6s" } },
-  "🍂"
-),
-  React.createElement(
-  "span",
-  { className: "ltp-tleaf", style: { left: "81%", animationDelay: "-7.2s" } },
-  "🍃"
-),
-  TREE_NODES.map((tn) => {
+          ))), React.createElement("span", { className: "ltp-tleaf", style: { left: "14%", animationDelay: "0s" } }, "🍃"), React.createElement("span", { className: "ltp-tleaf", style: { left: "52%", animationDelay: "-3.6s" } }, "🍂"), React.createElement("span", { className: "ltp-tleaf", style: { left: "81%", animationDelay: "-7.2s" } }, "🍃"), TREE_NODES.map((tn) => {
           const l = lvl(tn.id);
           const maxed = l >= tn.max;
           const parOk = !tn.parent || lvl(tn.parent) > 0;
@@ -12441,103 +11193,26 @@ function SkillTree(props         ) {
           const canBuy = parOk && !maxed && meta.pts >= cost;
           const state = maxed ? "is-max" : canBuy ? "is-buy" : parOk ? "is-open" : "is-lock";
           return (
-            React.createElement(
-  "div",
-  { key: tn.id, className: "ltp-tnode " + state, style: { left: `${tn.pos[0]}%`, top: `${tn.pos[1]}%` } },
-  React.createElement(
-  "div",
-  { className: "ltp-torb" + (tn.id === "t_str" ? " ltp-troot" : "") },
-  React.createElement(
-  "span",
-  { className: "ltp-temoji" },
-  maxed ? "✨" : tn.emoji
-),
-  React.createElement(
-  "span",
-  { className: "ltp-tper" },
-  maxed ? "MAX" : tn.per
-),
-  !parOk && React.createElement(
-  "span",
-  { className: "ltp-tlock" },
-  "🔒"
-)
-),
-  React.createElement(
-  "div",
-  { className: "ltp-tpips" },
-  Array.from({ length: tn.max }).map((_, i) => (
+            React.createElement("div", { key: tn.id, className: "ltp-tnode " + state, style: { left: `${tn.pos[0]}%`, top: `${tn.pos[1]}%` } }, React.createElement("div", { className: "ltp-torb" + (tn.id === "t_str" ? " ltp-troot" : "") }, React.createElement("span", { className: "ltp-temoji" }, maxed ? "✨" : tn.emoji), React.createElement("span", { className: "ltp-tper" }, maxed ? "MAX" : tn.per), !parOk && React.createElement("span", { className: "ltp-tlock" }, "🔒")), React.createElement("div", { className: "ltp-tpips" }, Array.from({ length: tn.max }).map((_, i) => (
                   React.createElement("i", { key: i, className: "ltp-tpip" + (i < l ? " is-on" : "") })
-                ))
-),
-  React.createElement(
-  "p",
-  { className: "ltp-tname" },
-  tn.name
-),
-  React.createElement(
-  "button",
-  { onClick: () => props.onBuy(tn.id), disabled: !canBuy, className: "ltp-tbuy" },
-  maxed ? "✓" : !parOk ? "🔒" : "🌱 " + cost
-)
-)
+                ))), React.createElement("p", { className: "ltp-tname" }, tn.name), React.createElement("button", { onClick: () => props.onBuy(tn.id), disabled: !canBuy, className: "ltp-tbuy" }, maxed ? "✓" : !parOk ? "🔒" : "🌱 " + cost))
           );
-        })
-),
-  React.createElement(
-  "div",
-  { className: "grid w-full max-w-3xl grid-cols-2 gap-2 sm:grid-cols-5" },
-  TREE_SPECIALS.map((tn) => {
+        })), React.createElement("div", { className: "grid w-full max-w-3xl grid-cols-2 gap-2 sm:grid-cols-5" }, TREE_SPECIALS.map((tn) => {
           const sl = lvl(tn.id);
           const smaxed = sl >= tn.max;
           const cc = tn.crownCost || 1;
           const scan = !smaxed && (meta.crowns || 0) >= cc;
           return (
-            React.createElement(
-  "div",
-  { key: tn.id, className: "ltp-scard" + (smaxed ? " is-max" : "") },
-  React.createElement(
-  "span",
-  { className: "text-2xl leading-none" },
-  smaxed ? "✨" : tn.emoji
-),
-  React.createElement(
-  "p",
-  { className: "ltp-sname" },
-  tn.name
-),
-  React.createElement(
-  "p",
-  { className: "ltp-sper" },
-  tn.per
-),
-  React.createElement(
-  "button",
-  { onClick: () => props.onBuy(tn.id), disabled: !scan, className: "ltp-sbuy" + (scan ? "" : " is-off") },
-  smaxed ? trk("tree_max") : "👑 " + cc
-)
-)
+            React.createElement("div", { key: tn.id, className: "ltp-scard" + (smaxed ? " is-max" : "") }, React.createElement("span", { className: "text-2xl leading-none" }, smaxed ? "✨" : tn.emoji), React.createElement("p", { className: "ltp-sname" }, tn.name), React.createElement("p", { className: "ltp-sper" }, tn.per), React.createElement("button", { onClick: () => props.onBuy(tn.id), disabled: !scan, className: "ltp-sbuy" + (scan ? "" : " is-off") }, smaxed ? trk("tree_max") : "👑 " + cc))
           );
-        })
-),
-  React.createElement(
-  "p",
-  { className: "max-w-md text-center text-[10px] leading-snug text-white/55 sm:text-[11px]" },
-  trk("tree_note")
-),
-  React.createElement(
-  "p",
-  { className: "max-w-md text-center text-[10px] leading-snug text-amber-200/70 sm:text-[11px]" },
-  trk("specials_note")
-)
-)
+        })), React.createElement("p", { className: "max-w-md text-center text-[10px] leading-snug text-white/55 sm:text-[11px]" }, trk("tree_note")), React.createElement("p", { className: "max-w-md text-center text-[10px] leading-snug text-amber-200/70 sm:text-[11px]" }, trk("specials_note")))
   );
 }
 
 function LoukaTisicePriser() {
-  const canvasRef = useRef  (null);
+  const canvasRef = useRef(null);
   const gameRef = useRef(initGame());
-  const keysRef = useRef ({});
+  const keysRef = useRef({});
   const dashRef = useRef(false);
   const joyRef = useRef({ id: null, active: false, ax: 0, ay: 0, x: 0, y: 0 });
 
@@ -12551,10 +11226,7 @@ function LoukaTisicePriser() {
     chp: 900,
     cmax: 900,
     classic: false,
-    coins: 0,
     dead: 0,
-    twLabel: "",
-    twKind: "",
     dash: 0,
     time: 0,
     paused: false,
@@ -12578,27 +11250,27 @@ function LoukaTisicePriser() {
     poisT: 0,
   });
   // 🎨 v1.19 EDITOR HUD - pozice a velikosti prvků rozhraní + samotný režim úprav
-  const [hudCfg, setHudCfg] = useState (() => loadHud());
+  const [hudCfg, setHudCfg] = useState(() => loadHud());
   const [hudEdit, setHudEdit] = useState(false);
   const [hudSel, setHudSel] = useState("bars");
-  const hudDrag = useRef             (null);
-  const [upgrades, setUpgrades] = useState  (null);
-  const [crate, setCrate] = useState  (null);
-  const [over, setOver] = useState           (null);
+  const hudDrag = useRef(null);
+  const [upgrades, setUpgrades] = useState(null);
+  const [crate, setCrate] = useState(null);
+  const [over, setOver] = useState(null);
   const [started, setStarted] = useState(false);
   const [best, setBest] = useState(0);
   const [isTouch, setIsTouch] = useState(false);
   // 🖥️ v1.30: celá obrazovka - na PC i na mobilu na šířku schová lišty prohlížeče
   const [isFs, setIsFs] = useState(false);
   useEffect(() => {
-    const sync = () => setIsFs(!!(document  ).fullscreenElement);
+    const sync = () => setIsFs(!!(document ).fullscreenElement);
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
   const toggleFs = useCallback(() => {
     try {
-      const d = document  ;
-      const el = document.documentElement  ;
+      const d = document ;
+      const el = document.documentElement ;
       if (!d.fullscreenElement && !d.webkitFullscreenElement) {
         if (el.requestFullscreen) el.requestFullscreen();
         else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
@@ -12608,7 +11280,7 @@ function LoukaTisicePriser() {
   }, []);
   const [clsSel, setClsSel] = useState("archer");
   const [sandboxSel, setSandboxSel] = useState(false);
-  const [menuTab, setMenuTab] = useState        ("cls");
+  const [menuTab, setMenuTab] = useState("cls");
   // 🔄 restart hry - potvrzení 0..2 (třikrát kliknout) + krátké "hotovo" hlášení
   const [resetStep, setResetStep] = useState(0);
   const [resetDone, setResetDone] = useState(false);
@@ -12623,16 +11295,16 @@ function LoukaTisicePriser() {
   // 🥇 v1.27: filtr žebříčku ("" = vše, "c:id" = classa, "d:n" = obtížnost)
   const [boardFilter, setBoardFilter] = useState("");
   // 🌍 online žebříček - řádky ze serveru + stav (local = bez serveru, loading, online, offline)
-  const [lbRows, setLbRows] = useState  (null);
-  const [lbStatus, setLbStatus] = useState      ("loading");
-  const [sbx, setSbx] = useState  (null);
+  const [lbRows, setLbRows] = useState(null);
+  const [lbStatus, setLbStatus] = useState("loading");
+  const [sbx, setSbx] = useState(null);
   const [sbxMsg, setSbxMsg] = useState("");
   const [meta, setMeta] = useState(() => loadMeta());
   // 👥 MULTIPLAYER: UI místnosti, kód pro připojení a callback herních zpráv
-  const [mpUiState, setMpUi] = useState                  ({ role: "off", code: "", status: "", players: [] });
+  const [mpUiState, setMpUi] = useState({ role: "off", code: "", status: "", players: [] });
   const [mpJoinCode, setMpJoinCode] = useState("");
   const [mpCopied, setMpCopied] = useState(false);
-  const mpGameCbRef = useRef   ((m ) => {});
+  const mpGameCbRef = useRef((m) => {});
   const [shop, setShop] = useState(false);
   // ⚖️ obtížnost, 🐾 mazlíček, 📅 denní výzva, 💰 otevřený obchod
   const [diffSel, setDiffSel] = useState(1);
@@ -12641,7 +11313,7 @@ function LoukaTisicePriser() {
   const [confirmQuit, setConfirmQuit] = useState(false);
   // 🌍 jazyk rozhraní (🇨🇿/🇬🇧/🇵🇱) - perzistuje se do mety
   const [lang, setLang] = useState(meta.lang || "cs");
-  const changeLang = (id ) => {
+  const changeLang = (id) => {
     CUR_LANG = id;
     setLang(id);
     setMeta((m) => {
@@ -12651,9 +11323,9 @@ function LoukaTisicePriser() {
     });
   };
 
-  const pickUpgrades = useCallback((g )  => {
+  const pickUpgrades = useCallback((g)=> {
     const avail = UPGRADE_POOL.filter((u) => upgradeAllowed(g, u)).slice();
-    const out  = [];
+    const out= [];
     // váhový losování - vzácnější rarity se objevují méně často
     while (out.length < 3 && avail.length > 0) {
       let total = 0;
@@ -12674,10 +11346,10 @@ function LoukaTisicePriser() {
   }, []);
 
   // bedna z bosse - 5 karet se zvýšenou šancí na vzácné rarity
-  const pickCrateUpgrades = useCallback((g )  => {
+  const pickCrateUpgrades = useCallback((g)=> {
     const avail = UPGRADE_POOL.filter((u) => upgradeAllowed(g, u)).slice();
     const w = [15, 40, 60, 55, 40, 16, 6];
-    const out  = [];
+    const out= [];
     while (out.length < 5 && avail.length > 0) {
       let total = 0;
       for (const u of avail) total += w[u.rarity];
@@ -12696,7 +11368,7 @@ function LoukaTisicePriser() {
     return out;
   }, []);
 
-  const applyUpgrade = (u ) => {
+  const applyUpgrade = (u) => {
     const g = gameRef.current;
     playSfx(g, "click");
     u.apply(g);
@@ -12711,7 +11383,7 @@ function LoukaTisicePriser() {
     }
   };
 
-  const applyCrate = (u ) => {
+  const applyCrate = (u) => {
     const g = gameRef.current;
     playSfx(g, "click");
     u.apply(g);
@@ -12720,7 +11392,7 @@ function LoukaTisicePriser() {
   };
 
   // 👥 MULTIPLAYER: přepojení síťových zpráv do React stavu
-  const mpNetToCards = (list )  => {
+  const mpNetToCards = (list)=> {
     const g = gameRef.current;
     return (list || []).map((c) => {
       const base = UPGRADE_POOL.find((u) => u.id === c.id);
@@ -12729,7 +11401,7 @@ function LoukaTisicePriser() {
       return base;
     });
   };
-  const mpOnGameMsg = (m ) => {
+  const mpOnGameMsg = (m) => {
     if (m.t === "go") {
       // 🚀 hostitel spustil run - host si postaví zrcadlovou kopii světa
       const g0 = initGame(m.cls || clsSel, false, { ...meta, classic: !!m.classic }, m.diff || 1);
@@ -12756,15 +11428,15 @@ function LoukaTisicePriser() {
   mpGameCbRef.current = mpOnGameMsg;
   useEffect(() => {
     MPNET.getGame = () => gameRef.current;
-    MPNET.onUi = (u ) => setMpUi(u);
-    MPNET.onGame = (m ) => mpGameCbRef.current(m);
-    MPNET.pickUpgrades = (g ) => pickUpgrades(g);
-    MPNET.pickCrate = (g ) => pickCrateUpgrades(g);
+    MPNET.onUi = (u) => setMpUi(u);
+    MPNET.onGame = (m) => mpGameCbRef.current(m);
+    MPNET.pickUpgrades = (g) => pickUpgrades(g);
+    MPNET.pickCrate = (g) => pickCrateUpgrades(g);
   }, []);
 
 
   // ⚙️ nastavení zvuku / třesení / čísel poškození - perzistuje se do mety
-  const toggleOpt = (key     ) => {
+  const toggleOpt = (key) => {
     const g = gameRef.current;
     g.opts[key] = !g.opts[key];
     setMeta((m) => {
@@ -12775,8 +11447,8 @@ function LoukaTisicePriser() {
   };
 
   // 🧪 sandbox - plný katalog upgradů bez omezení classy a bez XP
-  const buildSandbox = useCallback((g )  => {
-    const out  = [];
+  const buildSandbox = useCallback((g)=> {
+    const out= [];
     for (const u of UPGRADE_POOL) {
       // ⚙️ respektuje pravidla classy (inženýr nemá zbraně, nemág nemá turetky atd.)
       if (!upgradeAllowed(g, u)) continue;
@@ -12797,7 +11469,7 @@ function LoukaTisicePriser() {
     setSbx(null);
   };
 
-  const sbxApply = (u ) => {
+  const sbxApply = (u) => {
     const g = gameRef.current;
     playSfx(g, "click");
     u.apply(g);
@@ -12818,7 +11490,7 @@ function LoukaTisicePriser() {
     setSbxMsg(`🌟 Naspawnován mini-boss!`);
   };
 
-  const sbxEnemy = (k ) => {
+  const sbxEnemy = (k) => {
     const g = gameRef.current;
     spawnEnemy(g, k);
     // viditelná zpětná vazba - efekt v místě spawnu i text u hrdiny
@@ -12840,7 +11512,7 @@ function LoukaTisicePriser() {
   };
 
   // speciální za 👑 korunu (jen 1×); předchůdce musí mít aspoň Lv 1
-  const buyTree = (id ) => {
+  const buyTree = (id) => {
     const tn = TREE_ALL.find((n) => n.id === id);
     if (!tn) return;
     const l = meta.tree?.[id] || 0;
@@ -12877,7 +11549,7 @@ function LoukaTisicePriser() {
     }
     playSfx(gameRef.current, "buy");
     setMeta((m) => {
-      const nm  = {
+      const nm= {
         pts: 0,
         lvl: {},
         ach: m.ach,
@@ -12925,7 +11597,7 @@ function LoukaTisicePriser() {
   const saveScore = () => {
     const g = gameRef.current;
     if (!over) return;
-    const entry  = {
+    const entry= {
       name: (nameVal.trim() || trk("player_default")).slice(0, 12),
       score: over.earned,
       level: over.level,
@@ -13057,7 +11729,7 @@ function LoukaTisicePriser() {
       canvas.height = Math.floor(hgt * DPR);
     };
     resize();
-    let ro    = null;
+    let ro= null;
     if (typeof ResizeObserver !== "undefined") {
       ro = new ResizeObserver(resize);
       ro.observe(canvas);
@@ -13069,7 +11741,7 @@ function LoukaTisicePriser() {
     let qFrames = 0;
     let prevOver = false;
 
-    const loop = (now ) => {
+    const loop = (now) => {
       raf = requestAnimationFrame(loop);
       const rawDt = (now - last) / 1000;
       const dt = Math.min(0.05, rawDt);
@@ -13096,7 +11768,7 @@ function LoukaTisicePriser() {
 
       // pohyb: joystick (analog) nebo klávesy
       const joy = joyRef.current;
-      let move  = { x: 0, y: 0 };
+      let move= { x: 0, y: 0 };
       if (joy.id !== null) {
         const jdx = joy.x - joy.ax;
         const jdy = joy.y - joy.ay;
@@ -13187,7 +11859,7 @@ function LoukaTisicePriser() {
         setMeta((m) => {
           // 🏆 rekord za classu + 📅 denní výzva (rekord se resetuje s každým novým dnem)
           const dk = new Date().toISOString().slice(0, 10);
-          const nm  = {
+          const nm= {
             ...m,
             tut: false,
             pts: m.pts + earned,
@@ -13218,10 +11890,7 @@ function LoukaTisicePriser() {
           chp: Math.max(0, Math.ceil(g.castle.hp)),
           cmax: g.castle.maxHp,
           classic: g.classic,
-          coins: g.coins,
           dead: g.mp ? Math.ceil(g.players[0].respawnT || 0) : 0,
-          twLabel: (() => { const tg0 = towerNear(g); if (!tg0) return ""; const p0 = towerPlan(tg0); return p0 ? p0.label : ""; })(),
-          twKind: (() => { const tg1 = towerNear(g); return tg1 && tg1.tier > 0 && tg1.tier < 4 ? trk("twk_" + tg1.kind) : ""; })(),
           dash: 1 - g.hero.dashCd / (HERO.dashCd * g.stats.dashMul),
           time: g.time,
           paused: g.userPaused,
@@ -13254,7 +11923,7 @@ function LoukaTisicePriser() {
   }, [pickUpgrades]);
 
   useEffect(() => {
-    const down = (e ) => {
+    const down = (e) => {
       keysRef.current[e.code] = true;
       if (e.code === "Space") {
         e.preventDefault();
@@ -13264,24 +11933,6 @@ function LoukaTisicePriser() {
       if (e.code === "KeyE") {
         if (MPNET.role === "guest") mpGuestUlt();
         else castUlt(gameRef.current);
-      }
-      // 🗼 F = postavit / opravit / vylepšit strážní věž, u které stojíš
-      if (e.code === "KeyF") {
-        if (MPNET.role === "guest") mpGuestAct("tower");
-        else towerAct(gameRef.current);
-      }
-      // 🪤 G = položit past · 🧱 R = opravit hrad · 🗼 V = přepnout druh věže
-      if (e.code === "KeyG") {
-        if (MPNET.role === "guest") mpGuestAct("trap");
-        else trapAct(gameRef.current);
-      }
-      if (e.code === "KeyR") {
-        if (MPNET.role === "guest") mpGuestAct("repair");
-        else repairCastle(gameRef.current);
-      }
-      if (e.code === "KeyV") {
-        if (MPNET.role === "guest") mpGuestAct("twkind");
-        else cycleTowerSel(gameRef.current);
       }
       if (e.code === "KeyP" || e.code === "Escape") {
         const g = gameRef.current;
@@ -13293,7 +11944,7 @@ function LoukaTisicePriser() {
       }
       if (e.code.startsWith("Arrow")) e.preventDefault();
     };
-    const up = (e ) => {
+    const up = (e) => {
       keysRef.current[e.code] = false;
     };
     window.addEventListener("keydown", down);
@@ -13323,7 +11974,7 @@ function LoukaTisicePriser() {
 
   // ⌨️ klávesy 1–5 vybírají karty (level-up / bedna) - rychlejší volba bez myši
   useEffect(() => {
-    const onKey = (e ) => {
+    const onKey = (e) => {
       if (!/^Digit[1-5]$/.test(e.code)) return;
       const n = parseInt(e.code.slice(5), 10) - 1;
       if (upgrades && n < upgrades.length) {
@@ -13341,9 +11992,9 @@ function LoukaTisicePriser() {
 
   // ⏎ v1.30: Enter v menu spustí run - na PC se dá hrát celé jen z klávesnice
   useEffect(() => {
-    const onEnter = (e ) => {
+    const onEnter = (e) => {
       if (e.code !== "Enter" || started || over) return;
-      const t = e.target    ;
+      const t = e.target ;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
       if (upgrades || crate || shop || hudEdit || sbx) return;
       e.preventDefault();
@@ -13354,12 +12005,12 @@ function LoukaTisicePriser() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started, over, upgrades, crate, shop, hudEdit, sbx]);
 
-  const toCanvasPos = (e )  => {
+  const toCanvasPos = (e)=> {
     const rect = e.currentTarget.getBoundingClientRect();
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   };
 
-  const onPointerMove = (e ) => {
+  const onPointerMove = (e) => {
     const joy = joyRef.current;
     if (e.pointerType === "touch" && joy.id === e.pointerId) {
       joy.x = toCanvasPos(e).x;
@@ -13375,7 +12026,7 @@ function LoukaTisicePriser() {
     }
   };
 
-  const releaseJoy = (pointerId ) => {
+  const releaseJoy = (pointerId) => {
     const joy = joyRef.current;
     if (joy.id === pointerId) {
       joy.id = null;
@@ -13387,13 +12038,13 @@ function LoukaTisicePriser() {
   const ss = Math.floor(ui.time % 60);
 
   // ===== 🎨 v1.19 EDITOR HUD: přenosy prvků, velikosti, reset, hotovo =====
-  const wrapRef = useRef  (null);
+  const wrapRef = useRef(null);
   useEffect(() => {
     HUD_LIVE = hudCfg; // kreslicí smyčka hned vidí nové pozice minimapy a boss baru
   }, [hudCfg]);
-  const hudWrapStyle = (id )  => {
+  const hudWrapStyle = (id)=> {
     const cfg = hudCfg[id] || {};
-    const st  = {};
+    const st= {};
     if ((cfg.s || 1) !== 1) {
       st.transform = "scale(" + (cfg.s || 1) + ")";
       st.transformOrigin = "top left";
@@ -13410,41 +12061,7 @@ function LoukaTisicePriser() {
     }
     return st;
   };
-  // 🗼 v1.20: nákup věže z tlačítka - pointer i click s debounce (na mobilu klik sám o sobě nezabral)
-  const twLastTap = useRef(0);
-  const twBtnAct = () => {
-    const now = Date.now();
-    if (now - twLastTap.current < 350) return;
-    twLastTap.current = now;
-    if (MPNET.role === "guest") {
-      mpGuestAct("tower");
-      return;
-    }
-    towerAct(gameRef.current);
-  };
-  // 🪤🧱🗼 v1.27: mobilní tlačítka pro past, opravu hradu a druh věže
-  const trapBtnAct = () => {
-    if (MPNET.role === "guest") {
-      mpGuestAct("trap");
-      return;
-    }
-    trapAct(gameRef.current);
-  };
-  const repairBtnAct = () => {
-    if (MPNET.role === "guest") {
-      mpGuestAct("repair");
-      return;
-    }
-    repairCastle(gameRef.current);
-  };
-  const twKindBtnAct = () => {
-    if (MPNET.role === "guest") {
-      mpGuestAct("twkind");
-      return;
-    }
-    cycleTowerSel(gameRef.current);
-  };
-  const hudDown = (id ) => (e ) => {
+  const hudDown = (id) => (e) => {
     if (!hudEdit) return;
     e.preventDefault();
     e.stopPropagation();
@@ -13453,7 +12070,7 @@ function LoukaTisicePriser() {
     if (!cfgc || cfgc.x == null || cfgc.y == null) {
       // první dotyk: zmrazíme aktuální pozici do procent a odteď táhneme relativně
       const R = wrapRef.current ? wrapRef.current.getBoundingClientRect() : null;
-      const er = e.currentTarget  ;
+      const er = e.currentTarget ;
       const erR = er.getBoundingClientRect ? er.getBoundingClientRect() : null;
       if (R && erR) {
         const nx = Math.max(0, Math.min(0.98, (erR.left - R.left) / R.width));
@@ -13465,12 +12082,12 @@ function LoukaTisicePriser() {
       hudDrag.current = { id, sx: e.clientX, sy: e.clientY, bx: cfgc.x || 0, by: cfgc.y || 0 };
     }
     try {
-      (e.currentTarget  ).setPointerCapture(e.pointerId);
+      (e.currentTarget ).setPointerCapture(e.pointerId);
     } catch {
       // starý prohlížeč bez pointer capture - rádovo se táhne i bez něj
     }
   };
-  const hudMove = (e ) => {
+  const hudMove = (e) => {
     const d = hudDrag.current;
     if (!d || !hudEdit) return;
     const R = wrapRef.current ? wrapRef.current.getBoundingClientRect() : null;
@@ -13488,7 +12105,7 @@ function LoukaTisicePriser() {
       });
     }
   };
-  const hudScale = (dir ) => {
+  const hudScale = (dir) => {
     setHudCfg((c) => {
       const ns = Math.max(0.6, Math.min(1.9, Math.round((c[hudSel] ? c[hudSel].s || 1 : 1) * 100 + dir * 15) / 100));
       const nc = { ...c, [hudSel]: { x: c[hudSel] ? c[hudSel].x : undefined, y: c[hudSel] ? c[hudSel].y : undefined, s: ns } };
@@ -13505,7 +12122,7 @@ function LoukaTisicePriser() {
     });
   };
   const hudResetAll = () => {
-    const nc   = {};
+    const nc= {};
     saveHud(nc);
     setHudCfg(nc);
   };
@@ -13518,13 +12135,7 @@ function LoukaTisicePriser() {
   };
 
   return (
-    React.createElement(
-  "div",
-  { className: "fixed inset-0 overflow-hidden bg-[radial-gradient(circle_at_top,#2e5c33,#08150a)] text-white" },
-  React.createElement(
-  "style",
-  null,
-  `
+    React.createElement("div", { className: "fixed inset-0 overflow-hidden bg-[radial-gradient(circle_at_top,#2e5c33,#08150a)] text-white" }, React.createElement("style", null, `
         @keyframes ltpAur { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(50px,-40px) scale(1.2); } 100% { transform: translate(0,0) scale(1); } }
         @keyframes ltpFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
         @keyframes ltpPulse { 0%,100% { box-shadow: 0 0 22px rgba(52,211,153,.5), 0 10px 34px rgba(0,0,0,.5); } 50% { box-shadow: 0 0 46px rgba(52,211,153,.9), 0 10px 34px rgba(0,0,0,.5); } }
@@ -13654,16 +12265,7 @@ function LoukaTisicePriser() {
         @keyframes ltpRune { 0%,100% { opacity: .2; } 50% { opacity: .85; } }
         .ltp-trune { fill: none; stroke: rgba(250,204,21,.5); stroke-width: 2; stroke-dasharray: 11 8; animation: ltpRune 5.5s ease-in-out infinite; }
         .ltp-trune.is-outer { stroke: rgba(110,231,183,.35); stroke-dasharray: 3 9; animation-duration: 7.5s; }
-      `
-),
-  React.createElement(
-  "div",
-  { ref: wrapRef, className: "absolute inset-0" },
-  React.createElement("canvas", {
-  ref: canvasRef,
-  className: "absolute inset-0 h-full w-full touch-none select-none",
-  onPointerMove: onPointerMove,
-  onPointerDown: (e) => {
+      `), React.createElement("div", { ref: wrapRef, className: "absolute inset-0" }, React.createElement("canvas", { ref: canvasRef, className: "absolute inset-0 h-full w-full touch-none select-none", onPointerMove: onPointerMove, onPointerDown: (e) => {
             e.preventDefault();
             if (hudEdit) return; // 🎨 v editoru HUD se canvas netouchuje - táhne se prvky
             if (e.pointerType === "touch") {
@@ -13679,435 +12281,68 @@ function LoukaTisicePriser() {
                 joy.y = pos.y;
               }
             }
-          },
-  onPointerUp: (e) => releaseJoy(e.pointerId),
-  onPointerCancel: (e) => releaseJoy(e.pointerId),
-  onPointerLeave: (e) => releaseJoy(e.pointerId),
-  onContextMenu: (e) => e.preventDefault()
-}),
-  React.createElement(
-  "div",
-  {
-  className: "ltp-hud pointer-events-none absolute left-[calc(env(safe-area-inset-left,0px)+8px)] right-[calc(env(safe-area-inset-right,0px)+8px)] top-[calc(env(safe-area-inset-top,0px)+8px)] flex select-none items-center gap-1.5 text-[10px] font-semibold sm:gap-2 sm:text-xs" + (hudEdit ? " ltp-hud-el" + (hudSel === "chips" ? " is-sel" : "") : ""),
-  style: hudWrapStyle("chips"),
-  onPointerDown: hudDown("chips"),
-  onPointerMove: hudMove,
-  onPointerUp: hudUp,
-  onPointerCancel: hudUp
-},
-  React.createElement(
-  "div",
-  { className: "flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-hidden" },
-  React.createElement(
-  "span",
-  { className: "hidden rounded-lg border border-white/15 bg-black/40 px-2 py-1 font-bold text-white/90 lg:inline-block sm:px-3" },
-  "🌾 ",
-  trk("title")
-),
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-indigo-400/30 bg-indigo-500/25 px-2 py-1 text-indigo-200 sm:px-3" },
-  trk("lv"),
-  " ",
-  ui.level
-),
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-red-400/30 bg-red-500/25 px-2 py-1 text-red-300 sm:px-3" },
-  "💀 ",
-  ui.kills
-),
-  !ui.classic && (
-            React.createElement(
-  React.Fragment,
-  null,
-  React.createElement(
-  "span",
-  {
-  className: `rounded-lg border px-2 py-1 sm:px-3 ${
+          }, onPointerUp: (e) => releaseJoy(e.pointerId), onPointerCancel: (e) => releaseJoy(e.pointerId), onPointerLeave: (e) => releaseJoy(e.pointerId), onContextMenu: (e) => e.preventDefault() }), React.createElement("div", { className: "ltp-hud pointer-events-none absolute left-[calc(env(safe-area-inset-left,0px)+8px)] right-[calc(env(safe-area-inset-right,0px)+8px)] top-[calc(env(safe-area-inset-top,0px)+8px)] flex select-none items-center gap-1.5 text-[10px] font-semibold sm:gap-2 sm:text-xs" + (hudEdit ? " ltp-hud-el" + (hudSel === "chips" ? " is-sel" : "") : ""), style: hudWrapStyle("chips"), onPointerDown: hudDown("chips"), onPointerMove: hudMove, onPointerUp: hudUp, onPointerCancel: hudUp }, React.createElement("div", { className: "flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-hidden" }, React.createElement("span", { className: "hidden rounded-lg border border-white/15 bg-black/40 px-2 py-1 font-bold text-white/90 lg:inline-block sm:px-3" }, "🌾 ", trk("title")), React.createElement("span", { className: "rounded-lg border border-indigo-400/30 bg-indigo-500/25 px-2 py-1 text-indigo-200 sm:px-3" }, trk("lv"), " ", ui.level), React.createElement("span", { className: "rounded-lg border border-red-400/30 bg-red-500/25 px-2 py-1 text-red-300 sm:px-3" }, "💀 ", ui.kills), !ui.classic && (
+            React.createElement(React.Fragment, null, React.createElement("span", { className: `rounded-lg border px-2 py-1 sm:px-3 ${
                   ui.chp / ui.cmax > 0.35 ? "border-amber-400/30 bg-amber-500/25 text-amber-200" : "border-red-300/70 bg-red-500/45 text-red-100 animate-pulse"
-                }`
-},
-  "🏰 ",
-  ui.chp
-),
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-yellow-300/40 bg-yellow-500/25 px-2 py-1 text-yellow-100 sm:px-3" },
-  "🪙 ",
-  ui.coins
-)
-)
-          ),
-  React.createElement(
-  "span",
-  {
-  className: `rounded-lg border px-2 py-1 sm:px-3 ${
+                }` }, "🏰 ", ui.chp))
+          ), React.createElement("span", { className: `rounded-lg border px-2 py-1 sm:px-3 ${
               ui.night ? "border-indigo-300/50 bg-indigo-900/60 text-indigo-100" : "border-amber-400/30 bg-amber-500/25 text-amber-200"
-            }`
-},
-  ui.night ? trk("night") : trk("day")
-),
-  ui.weather && (
-            React.createElement(
-  "span",
-  { className: "rounded-lg border border-sky-300/40 bg-sky-900/50 px-2 py-1 text-sky-100 sm:px-3" },
-  WEATHERS[ui.weather].emoji,
-  " ",
-  trk("w_" + ui.weather)
-)
-          ),
-  ui.combo >= 5 && (
-            React.createElement(
-  "span",
-  { className: "rounded-lg border border-orange-400/40 bg-orange-500/25 px-2 py-1 text-orange-200 sm:px-3" },
-  "🔥 ",
-  ui.combo
-)
-          ),
-  ui.invuln >= 1 && (
-            React.createElement(
-  "span",
-  { className: "rounded-lg border border-yellow-300/50 bg-yellow-400/25 px-2 py-1 text-yellow-100 sm:px-3" },
-  "✨ ",
-  Math.ceil(ui.invuln),
-  "s"
-)
-          ),
-  ui.slowT >= 1 && (
-            React.createElement(
-  "span",
-  { className: "rounded-lg border border-sky-300/50 bg-sky-400/25 px-2 py-1 text-sky-100 sm:px-3" },
-  "🐌 ",
-  Math.ceil(ui.slowT),
-  "s"
-)
-          ),
-  ui.poisT >= 1 && (
-            React.createElement(
-  "span",
-  { className: "rounded-lg border border-lime-300/50 bg-lime-400/25 px-2 py-1 text-lime-100 sm:px-3" },
-  "☠️ ",
-  Math.ceil(ui.poisT),
-  "s"
-)
-          ),
-  ui.weapons && (
-            React.createElement(
-  "span",
-  { className: "rounded-lg border border-sky-400/30 bg-sky-500/20 px-2 py-1 text-sky-200 sm:px-3" },
-  ui.weapons
-)
-          )
-),
-  React.createElement(
-  "div",
-  { className: "flex shrink-0 items-center gap-1.5" },
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-white/70 sm:px-3" },
-  mm,
-  ":",
-  ss.toString().padStart(2, "0")
-),
-  best > 0 && (
-            React.createElement(
-  "span",
-  { className: "hidden rounded-lg border border-amber-400/30 bg-amber-500/25 px-2 py-1 text-amber-200 md:inline-block sm:px-3" },
-  "🏆 ",
-  best
-)
-          ),
-  meta.pts > 0 && (
-            React.createElement(
-  "span",
-  { className: "hidden rounded-lg border border-lime-400/30 bg-lime-500/25 px-2 py-1 text-lime-200 md:inline-block sm:px-3" },
-  "🌱 ",
-  meta.pts
-)
-          ),
-  isTouch && started && !over && !upgrades && !crate && !sbx && (
-            React.createElement(
-  "button",
-  {
-  "aria-label": "Pauza",
-  className: "ltp-pbtn pointer-events-auto flex h-9 w-9 touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black/50 text-xs active:bg-white/25 sm:h-10 sm:w-10 sm:text-sm",
-  onClick: () => {
+            }` }, ui.night ? trk("night") : trk("day")), ui.weather && (
+            React.createElement("span", { className: "rounded-lg border border-sky-300/40 bg-sky-900/50 px-2 py-1 text-sky-100 sm:px-3" }, WEATHERS[ui.weather].emoji, " ", trk("w_" + ui.weather))
+          ), ui.combo >= 5 && (
+            React.createElement("span", { className: "rounded-lg border border-orange-400/40 bg-orange-500/25 px-2 py-1 text-orange-200 sm:px-3" }, "🔥 ", ui.combo)
+          ), ui.invuln >= 1 && (
+            React.createElement("span", { className: "rounded-lg border border-yellow-300/50 bg-yellow-400/25 px-2 py-1 text-yellow-100 sm:px-3" }, "✨ ", Math.ceil(ui.invuln), "s")
+          ), ui.slowT >= 1 && (
+            React.createElement("span", { className: "rounded-lg border border-sky-300/50 bg-sky-400/25 px-2 py-1 text-sky-100 sm:px-3" }, "🐌 ", Math.ceil(ui.slowT), "s")
+          ), ui.poisT >= 1 && (
+            React.createElement("span", { className: "rounded-lg border border-lime-300/50 bg-lime-400/25 px-2 py-1 text-lime-100 sm:px-3" }, "☠️ ", Math.ceil(ui.poisT), "s")
+          ), ui.weapons && (
+            React.createElement("span", { className: "rounded-lg border border-sky-400/30 bg-sky-500/20 px-2 py-1 text-sky-200 sm:px-3" }, ui.weapons)
+          )), React.createElement("div", { className: "flex shrink-0 items-center gap-1.5" }, React.createElement("span", { className: "rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-white/70 sm:px-3" }, mm, ":", ss.toString().padStart(2, "0")), best > 0 && (
+            React.createElement("span", { className: "hidden rounded-lg border border-amber-400/30 bg-amber-500/25 px-2 py-1 text-amber-200 md:inline-block sm:px-3" }, "🏆 ", best)
+          ), meta.pts > 0 && (
+            React.createElement("span", { className: "hidden rounded-lg border border-lime-400/30 bg-lime-500/25 px-2 py-1 text-lime-200 md:inline-block sm:px-3" }, "🌱 ", meta.pts)
+          ), isTouch && started && !over && !upgrades && !crate && !sbx && (
+            React.createElement("button", { "aria-label": "Pauza", className: "ltp-pbtn pointer-events-auto flex h-9 w-9 touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black/50 text-xs active:bg-white/25 sm:h-10 sm:w-10 sm:text-sm", onClick: () => {
                 if (hudEdit) return; // 🎨 v editoru HUD tlačítko nereaguje
                 const g = gameRef.current;
                 if (g.running && !g.paused && !g.over) g.userPaused = !g.userPaused;
-              },
-  onContextMenu: (e) => e.preventDefault()
-},
-  "⏸"
-)
-          )
-)
-),
-  React.createElement(
-  "div",
-  {
-  className: "absolute bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-[calc(env(safe-area-inset-left,0px)+12px)] flex w-40 select-none flex-col gap-2 sm:w-52" + (hudEdit ? " ltp-hud-el" + (hudSel === "bars" ? " is-sel" : "") : ""),
-  style: hudWrapStyle("bars"),
-  onPointerDown: hudDown("bars"),
-  onPointerMove: hudMove,
-  onPointerUp: hudUp,
-  onPointerCancel: hudUp
-},
-  !ui.classic && (
-            React.createElement(
-  "div",
-  { className: "pointer-events-none flex items-center gap-2 text-[10px] font-semibold text-white/80 sm:text-xs" },
-  React.createElement(
-  "span",
-  null,
-  "🏰"
-),
-  React.createElement(
-  "div",
-  { className: "h-2 flex-1 overflow-hidden rounded-full border border-white/15 bg-black/60 sm:h-2.5" },
-  React.createElement("div", {
-  className: "h-full rounded-full transition-all",
-  style: {
+              }, onContextMenu: (e) => e.preventDefault() }, "⏸")
+          ))), React.createElement("div", { className: "absolute bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-[calc(env(safe-area-inset-left,0px)+12px)] flex w-40 select-none flex-col gap-2 sm:w-52" + (hudEdit ? " ltp-hud-el" + (hudSel === "bars" ? " is-sel" : "") : ""), style: hudWrapStyle("bars"), onPointerDown: hudDown("bars"), onPointerMove: hudMove, onPointerUp: hudUp, onPointerCancel: hudUp }, !ui.classic && (
+            React.createElement("div", { className: "pointer-events-none flex items-center gap-2 text-[10px] font-semibold text-white/80 sm:text-xs" }, React.createElement("span", null, "🏰"), React.createElement("div", { className: "h-2 flex-1 overflow-hidden rounded-full border border-white/15 bg-black/60 sm:h-2.5" }, React.createElement("div", { className: "h-full rounded-full transition-all", style: {
                     width: `${(ui.chp / ui.cmax) * 100}%`,
                     background: ui.chp / ui.cmax > 0.35 ? "linear-gradient(90deg,#fbbf24,#d97706)" : "linear-gradient(90deg,#f87171,#dc2626)",
-                  }
-})
-)
-)
-          ),
-  React.createElement(
-  "div",
-  { className: "pointer-events-none flex items-center gap-2 text-[10px] font-semibold text-white/80 sm:text-xs" },
-  React.createElement(
-  "span",
-  null,
-  "❤️"
-),
-  React.createElement(
-  "div",
-  { className: "h-2.5 flex-1 overflow-hidden rounded-full border border-white/15 bg-black/60 sm:h-3" },
-  React.createElement("div", {
-  className: "h-full rounded-full transition-all",
-  style: {
+                  } })))
+          ), React.createElement("div", { className: "pointer-events-none flex items-center gap-2 text-[10px] font-semibold text-white/80 sm:text-xs" }, React.createElement("span", null, "❤️"), React.createElement("div", { className: "h-2.5 flex-1 overflow-hidden rounded-full border border-white/15 bg-black/60 sm:h-3" }, React.createElement("div", { className: "h-full rounded-full transition-all", style: {
                   width: `${(ui.hp / ui.maxHp) * 100}%`,
                   background: ui.hp / ui.maxHp > 0.4 ? "linear-gradient(90deg,#f87171,#fb923c)" : "#ef4444",
-                }
-})
-),
-  React.createElement(
-  "span",
-  null,
-  ui.hp,
-  "/",
-  ui.maxHp
-)
-),
-  !isTouch && started && !over && (
-            React.createElement(
-  "div",
-  { className: "pointer-events-none flex flex-col gap-1 text-[9px] font-semibold text-white/70 sm:text-[10px]" },
-  React.createElement(
-  "div",
-  { className: "flex items-center gap-1.5" },
-  React.createElement(
-  "span",
-  null,
-  "⚡"
-),
-  React.createElement(
-  "div",
-  { className: "h-1.5 flex-1 overflow-hidden rounded-full border border-white/10 bg-black/60" },
-  React.createElement("div", { className: "h-full rounded-full bg-gradient-to-r from-fuchsia-400 to-violet-400", style: { width: `${Math.min(100, (1 - ui.ult / ui.ultMax) * 100)}%` } })
-)
-),
-  React.createElement(
-  "div",
-  { className: "flex items-center gap-1.5" },
-  React.createElement(
-  "span",
-  null,
-  "💨"
-),
-  React.createElement(
-  "div",
-  { className: "h-1.5 flex-1 overflow-hidden rounded-full border border-white/10 bg-black/60" },
-  React.createElement("div", { className: "h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300", style: { width: `${ui.dash * 100}%` } })
-)
-)
-)
-          ),
-  ((isTouch && started && !over && !upgrades && !crate && !sbx) || hudEdit) && (
-            React.createElement(
-  "div",
-  {
-  className: "flex select-none items-end gap-2" + (!hudEdit ? "" : " ltp-hud-el" + (hudSel === "abils" ? " is-sel" : "")),
-  style: hudWrapStyle("abils"),
-  onPointerDown: hudDown("abils"),
-  onPointerMove: hudMove,
-  onPointerUp: hudUp,
-  onPointerCancel: hudUp
-},
-  React.createElement(
-  "button",
-  {
-  "aria-label": "Úhyb",
-  className: "ltp-tbtn relative flex h-16 w-16 touch-none select-none items-center justify-center rounded-full border-2 border-sky-300/60 text-2xl transition active:scale-95 active:bg-sky-400/70 sm:h-20 sm:w-20 sm:text-3xl",
-  style: {
+                } })), React.createElement("span", null, ui.hp, "/", ui.maxHp)), !isTouch && started && !over && (
+            React.createElement("div", { className: "pointer-events-none flex flex-col gap-1 text-[9px] font-semibold text-white/70 sm:text-[10px]" }, React.createElement("div", { className: "flex items-center gap-1.5" }, React.createElement("span", null, "⚡"), React.createElement("div", { className: "h-1.5 flex-1 overflow-hidden rounded-full border border-white/10 bg-black/60" }, React.createElement("div", { className: "h-full rounded-full bg-gradient-to-r from-fuchsia-400 to-violet-400", style: { width: `${Math.min(100, (1 - ui.ult / ui.ultMax) * 100)}%` } }))), React.createElement("div", { className: "flex items-center gap-1.5" }, React.createElement("span", null, "💨"), React.createElement("div", { className: "h-1.5 flex-1 overflow-hidden rounded-full border border-white/10 bg-black/60" }, React.createElement("div", { className: "h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300", style: { width: `${ui.dash * 100}%` } }))))
+          ), ((isTouch && started && !over && !upgrades && !crate && !sbx) || hudEdit) && (
+            React.createElement("div", { className: "flex select-none items-end gap-2" + (!hudEdit ? "" : " ltp-hud-el" + (hudSel === "abils" ? " is-sel" : "")), style: hudWrapStyle("abils"), onPointerDown: hudDown("abils"), onPointerMove: hudMove, onPointerUp: hudUp, onPointerCancel: hudUp }, React.createElement("button", { "aria-label": "Úhyb", className: "ltp-tbtn relative flex h-16 w-16 touch-none select-none items-center justify-center rounded-full border-2 border-sky-300/60 text-2xl transition active:scale-95 active:bg-sky-400/70 sm:h-20 sm:w-20 sm:text-3xl", style: {
                   background: ui.dash >= 1 ? "rgba(56,189,248,0.35)" : "rgba(30,41,59,0.6)",
                   opacity: ui.dash >= 1 ? 1 : 0.55,
-                },
-  onPointerDown: (e) => {
+                }, onPointerDown: (e) => {
                   e.preventDefault();
                   if (!hudEdit) dashRef.current = true;
-                },
-  onTouchStart: () => {
+                }, onTouchStart: () => {
                   if (!hudEdit) dashRef.current = true;
-                },
-  onContextMenu: (e) => e.preventDefault()
-},
-  "💨",
-  React.createElement(
-  "span",
-  { className: "absolute bottom-1 left-2 right-2 h-1 overflow-hidden rounded-full bg-black/50" },
-  React.createElement("span", { className: "block h-full rounded-full bg-sky-300", style: { width: `${Math.min(100, ui.dash * 100)}%` } })
-)
-),
-  React.createElement(
-  "button",
-  {
-  "aria-label": "Ultimátum",
-  className: "ltp-tbtn relative flex h-14 w-14 touch-none select-none items-center justify-center rounded-full border-2 border-fuchsia-300/60 text-xl transition active:scale-95 sm:h-16 sm:w-16 sm:text-2xl",
-  style: {
+                }, onContextMenu: (e) => e.preventDefault() }, "💨", React.createElement("span", { className: "absolute bottom-1 left-2 right-2 h-1 overflow-hidden rounded-full bg-black/50" }, React.createElement("span", { className: "block h-full rounded-full bg-sky-300", style: { width: `${Math.min(100, ui.dash * 100)}%` } }))), React.createElement("button", { "aria-label": "Ultimátum", className: "ltp-tbtn relative flex h-14 w-14 touch-none select-none items-center justify-center rounded-full border-2 border-fuchsia-300/60 text-xl transition active:scale-95 sm:h-16 sm:w-16 sm:text-2xl", style: {
                   background: ui.ult <= 0 ? "rgba(217,70,239,0.45)" : "rgba(30,41,59,0.6)",
                   opacity: ui.ult <= 0 ? 1 : 0.6,
-                },
-  onPointerDown: (e) => {
+                }, onPointerDown: (e) => {
                   e.preventDefault();
                   if (!hudEdit) {
                     if (MPNET.role === "guest") mpGuestUlt();
                     else castUlt(gameRef.current);
                   }
-                },
-  onContextMenu: (e) => e.preventDefault()
-},
-  ui.ult > 0 ? `⏳${Math.ceil(ui.ult)}` : ULTS[gameRef.current.cls]?.emoji || "⚡",
-  React.createElement(
-  "span",
-  { className: "absolute bottom-1 left-2 right-2 h-1 overflow-hidden rounded-full bg-black/50" },
-  React.createElement("span", {
-  className: "block h-full rounded-full bg-gradient-to-r from-fuchsia-400 to-violet-400",
-  style: { width: `${Math.min(100, (1 - ui.ult / ui.ultMax) * 100)}%` }
-})
-)
-)
-)
-          )
-),
-  React.createElement(
-  "div",
-  {
-  className: "absolute bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] right-[calc(env(safe-area-inset-right,0px)+12px)] flex w-[46%] max-w-[280px] select-none flex-col items-end gap-2" + (hudEdit ? " ltp-hud-el" + (hudSel === "xp" ? " is-sel" : "") : ""),
-  style: hudWrapStyle("xp"),
-  onPointerDown: hudDown("xp"),
-  onPointerMove: hudMove,
-  onPointerUp: hudUp,
-  onPointerCancel: hudUp
-},
-  started && !over && !upgrades && !crate && !sbx && gameRef.current.sandbox && (
-            React.createElement(
-  "button",
-  {
-  "aria-label": "Sandbox",
-  className: "ltp-sbxbtn pointer-events-auto flex h-11 w-11 touch-none select-none items-center justify-center rounded-full border-2 border-fuchsia-300/70 bg-fuchsia-500/35 text-xl transition active:scale-95",
-  onClick: hudEdit ? undefined : sbxOpen,
-  onContextMenu: (e) => e.preventDefault()
-},
-  "🧪"
-)
-          ),
-  React.createElement(
-  "div",
-  { className: "pointer-events-none flex w-full items-center gap-2 text-[10px] text-white/70 sm:text-xs" },
-  React.createElement(
-  "span",
-  { className: "font-semibold text-white/85" },
-  "XP"
-),
-  React.createElement(
-  "div",
-  { className: "h-2 flex-1 overflow-hidden rounded-full border border-white/10 bg-black/60 sm:h-2.5" },
-  React.createElement("div", {
-  className: "h-full rounded-full bg-gradient-to-r from-indigo-400 via-teal-300 to-emerald-400 transition-all",
-  style: { width: `${Math.min(100, (ui.xp / ui.need) * 100)}%` }
-})
-),
-  React.createElement(
-  "span",
-  null,
-  ui.xp,
-  "/",
-  ui.need
-)
-)
-),
-  hudEdit && (
-          React.createElement(
-  "div",
-  {
-  className: "pointer-events-auto absolute left-1/2 top-16 z-40 w-[92%] max-w-[340px] -translate-x-1/2 rounded-2xl border border-amber-300/40 bg-[#101d14]/90 p-2.5 text-center shadow-2xl backdrop-blur-lg"
-},
-  React.createElement(
-  "div",
-  { className: "text-xs font-black tracking-wide text-amber-200" },
-  trk("hud_title")
-),
-  React.createElement(
-  "p",
-  { className: "mt-0.5 text-[9px] leading-snug text-white/60" },
-  trk("hud_hint")
-),
-  React.createElement(
-  "div",
-  { className: "mt-1.5 text-[10px] font-bold text-emerald-200" },
-  trk("hud_n_" + hudSel)
-),
-  React.createElement(
-  "div",
-  { className: "mt-1.5 flex flex-wrap items-center justify-center gap-1.5" },
-  React.createElement(
-  "button",
-  { onClick: () => hudScale(-1), className: "rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold active:scale-90" },
-  "➖"
-),
-  React.createElement(
-  "button",
-  { onClick: () => hudScale(1), className: "rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold active:scale-90" },
-  "➕"
-),
-  React.createElement(
-  "button",
-  { onClick: hudResetSel, className: "rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[10px] font-bold active:scale-90" },
-  trk("hud_reset")
-),
-  React.createElement(
-  "button",
-  { onClick: hudResetAll, className: "rounded-lg border border-red-300/30 bg-red-500/15 px-2 py-1 text-[10px] font-bold text-red-100 active:scale-90" },
-  trk("hud_reset_all")
-),
-  React.createElement(
-  "button",
-  {
-  onClick: hudFinish,
-  className: "rounded-lg border border-emerald-300/50 bg-emerald-500/25 px-3 py-1 text-[10px] font-extrabold text-emerald-100 active:scale-90"
-},
-  "✅ ",
-  trk("hud_done")
-)
-)
-)
-        ),
-  hudEdit &&
+                }, onContextMenu: (e) => e.preventDefault() }, ui.ult > 0 ? `⏳${Math.ceil(ui.ult)}` : ULTS[gameRef.current.cls]?.emoji || "⚡", React.createElement("span", { className: "absolute bottom-1 left-2 right-2 h-1 overflow-hidden rounded-full bg-black/50" }, React.createElement("span", { className: "block h-full rounded-full bg-gradient-to-r from-fuchsia-400 to-violet-400", style: { width: `${Math.min(100, (1 - ui.ult / ui.ultMax) * 100)}%` } }))))
+          )), React.createElement("div", { className: "absolute bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] right-[calc(env(safe-area-inset-right,0px)+12px)] flex w-[46%] max-w-[280px] select-none flex-col items-end gap-2" + (hudEdit ? " ltp-hud-el" + (hudSel === "xp" ? " is-sel" : "") : ""), style: hudWrapStyle("xp"), onPointerDown: hudDown("xp"), onPointerMove: hudMove, onPointerUp: hudUp, onPointerCancel: hudUp }, started && !over && !upgrades && !crate && !sbx && gameRef.current.sandbox && (
+            React.createElement("button", { "aria-label": "Sandbox", className: "ltp-sbxbtn pointer-events-auto flex h-11 w-11 touch-none select-none items-center justify-center rounded-full border-2 border-fuchsia-300/70 bg-fuchsia-500/35 text-xl transition active:scale-95", onClick: hudEdit ? undefined : sbxOpen, onContextMenu: (e) => e.preventDefault() }, "🧪")
+          ), React.createElement("div", { className: "pointer-events-none flex w-full items-center gap-2 text-[10px] text-white/70 sm:text-xs" }, React.createElement("span", { className: "font-semibold text-white/85" }, "XP"), React.createElement("div", { className: "h-2 flex-1 overflow-hidden rounded-full border border-white/10 bg-black/60 sm:h-2.5" }, React.createElement("div", { className: "h-full rounded-full bg-gradient-to-r from-indigo-400 via-teal-300 to-emerald-400 transition-all", style: { width: `${Math.min(100, (ui.xp / ui.need) * 100)}%` } })), React.createElement("span", null, ui.xp, "/", ui.need))), hudEdit && (
+          React.createElement("div", { className: "pointer-events-auto absolute left-1/2 top-16 z-40 w-[92%] max-w-[340px] -translate-x-1/2 rounded-2xl border border-amber-300/40 bg-[#101d14]/90 p-2.5 text-center shadow-2xl backdrop-blur-lg" }, React.createElement("div", { className: "text-xs font-black tracking-wide text-amber-200" }, trk("hud_title")), React.createElement("p", { className: "mt-0.5 text-[9px] leading-snug text-white/60" }, trk("hud_hint")), React.createElement("div", { className: "mt-1.5 text-[10px] font-bold text-emerald-200" }, trk("hud_n_" + hudSel)), React.createElement("div", { className: "mt-1.5 flex flex-wrap items-center justify-center gap-1.5" }, React.createElement("button", { onClick: () => hudScale(-1), className: "rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold active:scale-90" }, "➖"), React.createElement("button", { onClick: () => hudScale(1), className: "rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold active:scale-90" }, "➕"), React.createElement("button", { onClick: hudResetSel, className: "rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[10px] font-bold active:scale-90" }, trk("hud_reset")), React.createElement("button", { onClick: hudResetAll, className: "rounded-lg border border-red-300/30 bg-red-500/15 px-2 py-1 text-[10px] font-bold text-red-100 active:scale-90" }, trk("hud_reset_all")), React.createElement("button", { onClick: hudFinish, className: "rounded-lg border border-emerald-300/50 bg-emerald-500/25 px-3 py-1 text-[10px] font-extrabold text-emerald-100 active:scale-90" }, "✅ ", trk("hud_done"))))
+        ), hudEdit &&
           (() => {
             const m = hudCfg.mini || {};
             const msc = m.s || 1;
@@ -14119,7 +12354,7 @@ function LoukaTisicePriser() {
             const bw2 = Math.min(300, VW * 0.5) * bsc;
             const bx2 = b.x != null ? b.x * VW : (VW - bw2) / 2;
             const by2 = b.y != null ? b.y * VH : MM_Y + 2;
-            const proxyProps = (id ) => ({
+            const proxyProps = (id) => ({
               className: "ltp-hud-proxy" + (hudSel === id ? " is-sel" : ""),
               onPointerDown: hudDown(id),
               onPointerMove: hudMove,
@@ -14127,131 +12362,28 @@ function LoukaTisicePriser() {
               onPointerCancel: hudUp,
             });
             return (
-              React.createElement(
-  React.Fragment,
-  null,
-  React.createElement("div", { ...proxyProps("mini"), style: { left: mx2, top: my2, width: ms2, height: ms2 } }),
-  React.createElement("div", { ...proxyProps("boss"), style: { left: bx2, top: by2, width: bw2, height: 22 * bsc } })
-)
+              React.createElement(React.Fragment, null, React.createElement("div", { ...proxyProps("mini"), style: { left: mx2, top: my2, width: ms2, height: ms2 } }), React.createElement("div", { ...proxyProps("boss"), style: { left: bx2, top: by2, width: bw2, height: 22 * bsc } }))
             );
-          })(),
-  !started && !over && !hudEdit && (
-          React.createElement(
-  "div",
-  { className: "ltp-menu absolute inset-0 flex flex-col items-center overflow-hidden text-center" },
-  React.createElement("div", { className: "ltp-orb", style: { background: "#34d399", width: 340, height: 340, top: "-8%", left: "-6%" } }),
-  React.createElement("div", { className: "ltp-orb", style: { background: "#8b5cf6", width: 300, height: 300, top: "28%", right: "-8%", animationDelay: "-4.5s" } }),
-  React.createElement("div", { className: "ltp-orb", style: { background: "#f59e0b", width: 260, height: 260, bottom: "-10%", left: "18%", animationDelay: "-9s" } }),
-  React.createElement(
-  "div",
-  { className: "relative z-10 flex w-full flex-1 flex-col items-center gap-2 overflow-y-auto overscroll-contain p-3 pb-8 sm:gap-3 sm:p-6 sm:pb-10" },
-  React.createElement(
-  "div",
-  { className: "relative flex shrink-0 flex-col items-center gap-1 pt-1" },
-  React.createElement(
-  "h2",
-  { className: "ltp-title" },
-  "🌾 ",
-  trk("title")
-),
-  React.createElement(
-  "div",
-  { className: "flex items-center gap-2" },
-  React.createElement(
-  "span",
-  { className: "text-[10px] font-semibold tracking-wide text-white/40" },
-  "v",
-  GAME_VERSION,
-  " · ",
-  GAME_BUILD
-),
-  React.createElement(
-  "button",
-  {
-  "aria-label": "Fullscreen",
-  onClick: toggleFs,
-  className: "rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold text-white/60 transition active:scale-95 hover:bg-white/15"
-},
-  isFs ? "🗗" : "🖥️"
-)
-),
-  React.createElement(
-  "div",
-  { className: "mt-1 flex flex-wrap items-center justify-center gap-1.5" },
-  React.createElement(
-  "span",
-  { className: "ltp-chip" },
-  "🏆 ",
-  trk("menu_best"),
-  ": 🌱",
-  Math.max(best, ...Object.values(meta.best || {}))
-),
-  React.createElement(
-  "span",
-  { className: "ltp-chip" },
-  "🌱 ",
-  meta.pts,
-  " ",
-  trk("seeds")
-),
-  (meta.board || [])[0] && React.createElement(
-  "span",
-  { className: "ltp-chip border-amber-300/40 bg-amber-400/15 text-amber-200" },
-  "🥇 ",
-  (meta.board || [])[0].name,
-  " · 🌱",
-  (meta.board || [])[0].score
-)
-)
-),
-  React.createElement(
-  "div",
-  { className: "ltp-glass relative z-10 flex w-full max-w-2xl shrink-0 items-center justify-center gap-1.5 rounded-2xl p-1.5" },
-  (
+          })(), !started && !over && !hudEdit && (
+          React.createElement("div", { className: "ltp-menu absolute inset-0 flex flex-col items-center overflow-hidden text-center" }, React.createElement("div", { className: "ltp-orb", style: { background: "#34d399", width: 340, height: 340, top: "-8%", left: "-6%" } }), React.createElement("div", { className: "ltp-orb", style: { background: "#8b5cf6", width: 300, height: 300, top: "28%", right: "-8%", animationDelay: "-4.5s" } }), React.createElement("div", { className: "ltp-orb", style: { background: "#f59e0b", width: 260, height: 260, bottom: "-10%", left: "18%", animationDelay: "-9s" } }), React.createElement("div", { className: "relative z-10 flex w-full flex-1 flex-col items-center gap-2 overflow-y-auto overscroll-contain p-3 pb-8 sm:gap-3 sm:p-6 sm:pb-10" }, React.createElement("div", { className: "relative flex shrink-0 flex-col items-center gap-1 pt-1" }, React.createElement("h2", { className: "ltp-title" }, "🌾 ", trk("title")), React.createElement("div", { className: "flex items-center gap-2" }, React.createElement("span", { className: "text-[10px] font-semibold tracking-wide text-white/40" }, "v", GAME_VERSION, " · ", GAME_BUILD), React.createElement("button", { "aria-label": "Fullscreen", onClick: toggleFs, className: "rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold text-white/60 transition active:scale-95 hover:bg-white/15" }, isFs ? "🗗" : "🖥️")), React.createElement("div", { className: "mt-1 flex flex-wrap items-center justify-center gap-1.5" }, React.createElement("span", { className: "ltp-chip" }, "🏆 ", trk("menu_best"), ": 🌱", Math.max(best, ...Object.values(meta.best || {}))), React.createElement("span", { className: "ltp-chip" }, "🌱 ", meta.pts, " ", trk("seeds")), (meta.board || [])[0] && React.createElement("span", { className: "ltp-chip border-amber-300/40 bg-amber-400/15 text-amber-200" }, "🥇 ", (meta.board || [])[0].name, " · 🌱", (meta.board || [])[0].score))), React.createElement("div", { className: "ltp-glass relative z-10 flex w-full max-w-2xl shrink-0 items-center justify-center gap-1.5 rounded-2xl p-1.5" }, (
                 [
                   { id: "cls", emoji: "🎭", label: "Hráč" },
                   { id: "mp", emoji: "👥", label: "Ko-op" },
                   { id: "tree", emoji: "🌳", label: "Strom" },
                   { id: "board", emoji: "🥇", label: "Žebříček" },
                   { id: "more", emoji: "⚙️", label: "Více" },
-                ]  
-              ).map((tb) => (
-                React.createElement(
-  "button",
-  {
-  key: tb.id,
-  onClick: () => setMenuTab(tb.id),
-  className: `ltp-card flex-1 rounded-xl border-2 px-2 py-2 text-[10px] font-bold active:scale-95 sm:px-3 sm:text-sm ${
+                ] ).map((tb) => (
+                React.createElement("button", { key: tb.id, onClick: () => setMenuTab(tb.id), className: `ltp-card flex-1 rounded-xl border-2 px-2 py-2 text-[10px] font-bold active:scale-95 sm:px-3 sm:text-sm ${
                     menuTab === tb.id
                       ? "border-emerald-300/80 bg-gradient-to-b from-emerald-400/30 to-teal-500/15 text-emerald-100 shadow-[0_0_18px_rgba(52,211,153,.4)]"
                       : "border-white/10 bg-white/5 text-white/55"
-                  }`
-},
-  tb.emoji,
-  " ",
-  trk("tab_" + tb.id)
-)
-              ))
-),
-  React.createElement(
-  "div",
-  { className: "flex w-full flex-1 flex-col items-center justify-center gap-2 sm:gap-3" },
-  menuTab === "cls" && (
-                React.createElement(
-  React.Fragment,
-  null,
-  React.createElement(
-  "div",
-  { className: "grid w-full max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4" },
-  CLASSES.map((c) => {
+                  }` }, tb.emoji, " ", trk("tab_" + tb.id))
+              ))), React.createElement("div", { className: "flex w-full flex-1 flex-col items-center justify-center gap-2 sm:gap-3" }, menuTab === "cls" && (
+                React.createElement(React.Fragment, null, React.createElement("div", { className: "grid w-full max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4" }, CLASSES.map((c) => {
                       const open = clsUnlocked(meta, c.id) || sandboxSel;
                       const sel = clsSel === c.id;
                       return (
-                        React.createElement(
-  "button",
-  {
-  key: c.id,
-  onClick: () => {
+                        React.createElement("button", { key: c.id, onClick: () => {
                             if (open) {
                               setClsSel(c.id);
                               // 👥 host si může classu přepnout i po připojení - hostitele to notifikuje
@@ -14268,246 +12400,52 @@ function LoukaTisicePriser() {
                               });
                               setClsSel(c.id);
                             }
-                          },
-  className: `ltp-card ltp-sheen relative flex flex-col items-center gap-1 rounded-2xl border-2 p-2.5 active:scale-95 sm:p-3 ${open ? "" : "opacity-60"}`,
-  style: {
+                          }, className: `ltp-card ltp-sheen relative flex flex-col items-center gap-1 rounded-2xl border-2 p-2.5 active:scale-95 sm:p-3 ${open ? "" : "opacity-60"}`, style: {
                             borderColor: sel ? c.color : "rgba(255,255,255,0.12)",
                             background: sel
                               ? `linear-gradient(to bottom right, ${c.color}38, rgba(255,255,255,0.04))`
                               : "rgba(255,255,255,0.04)",
                             boxShadow: sel ? `0 0 24px ${c.color}55, 0 10px 30px rgba(0,0,0,.45)` : "0 6px 20px rgba(0,0,0,.35)",
-                          }
-},
-  React.createElement(
-  "span",
-  {
-  className: "flex h-11 w-11 items-center justify-center rounded-full text-2xl sm:h-12 sm:w-12 sm:text-3xl",
-  style: {
+                          } }, React.createElement("span", { className: "flex h-11 w-11 items-center justify-center rounded-full text-2xl sm:h-12 sm:w-12 sm:text-3xl", style: {
                               background: `radial-gradient(circle at 35% 30%, ${c.color}66, rgba(0,0,0,0.4))`,
                               boxShadow: `inset 0 0 0 1.5px ${c.color}aa`,
                               filter: sel ? `drop-shadow(0 0 10px ${c.color}cc)` : undefined,
-                            }
-},
-  c.emoji
-),
-  React.createElement(
-  "span",
-  { className: "text-xs font-extrabold sm:text-sm", style: { color: sel ? c.color : "#e2e8f0" } },
-  trk("cls_" + c.id)
-),
-  React.createElement(
-  "span",
-  { className: "rounded-full border border-white/10 bg-black/40 px-2 py-0.5 text-[9px] font-semibold text-white/70" },
-  WEAPONS[c.weapon].emoji,
-  " ",
-  trk("wpn_" + c.weapon)
-),
-  React.createElement(
-  "span",
-  { className: "text-[8px] leading-tight text-white/50" },
-  trk("dsc_" + c.id)
-),
-  React.createElement(
-  "span",
-  { className: "rounded-full border border-red-400/25 bg-red-500/15 px-2 py-0.5 text-[9px] font-bold text-red-200" },
-  "❤️ ",
-  c.hp
-),
-  !open && (
-                            React.createElement(
-  "span",
-  { className: "absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-lg bg-black/75 px-1 py-1 text-[9px] font-bold text-amber-300" },
-  "🔒 🌱",
-  CLS_UNLOCK_COST
-)
-                          ),
-  !open && meta.pts < CLS_UNLOCK_COST && (
-                            React.createElement(
-  "span",
-  { className: "absolute inset-x-0 bottom-1 text-center text-[8px] text-white/40" },
-  trk("locked")
-)
-                          )
-)
+                            } }, c.emoji), React.createElement("span", { className: "text-xs font-extrabold sm:text-sm", style: { color: sel ? c.color : "#e2e8f0" } }, trk("cls_" + c.id)), React.createElement("span", { className: "rounded-full border border-white/10 bg-black/40 px-2 py-0.5 text-[9px] font-semibold text-white/70" }, WEAPONS[c.weapon].emoji, " ", trk("wpn_" + c.weapon)), React.createElement("span", { className: "text-[8px] leading-tight text-white/50" }, trk("dsc_" + c.id)), React.createElement("span", { className: "rounded-full border border-red-400/25 bg-red-500/15 px-2 py-0.5 text-[9px] font-bold text-red-200" }, "❤️ ", c.hp), !open && (
+                            React.createElement("span", { className: "absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-lg bg-black/75 px-1 py-1 text-[9px] font-bold text-amber-300" }, "🔒 🌱", CLS_UNLOCK_COST)
+                          ), !open && meta.pts < CLS_UNLOCK_COST && (
+                            React.createElement("span", { className: "absolute inset-x-0 bottom-1 text-center text-[8px] text-white/40" }, trk("locked"))
+                          ))
                       );
-                    })
-),
-  React.createElement(
-  "div",
-  { className: "flex w-full max-w-2xl flex-wrap items-center justify-center gap-1.5" },
-  DIFFS.map((d, i) => (
-                      React.createElement(
-  "button",
-  {
-  key: d.name,
-  onClick: () => setDiffSel(i),
-  className: `ltp-card rounded-xl border-2 px-3 py-1.5 text-[11px] font-bold active:scale-95 ${
+                    })), React.createElement("div", { className: "flex w-full max-w-2xl flex-wrap items-center justify-center gap-1.5" }, DIFFS.map((d, i) => (
+                      React.createElement("button", { key: d.name, onClick: () => setDiffSel(i), className: `ltp-card rounded-xl border-2 px-3 py-1.5 text-[11px] font-bold active:scale-95 ${
                           diffSel === i
                             ? "border-amber-300/80 bg-gradient-to-b from-amber-400/30 to-orange-500/20 text-amber-100 shadow-[0_0_16px_rgba(251,191,36,.4)]"
                             : "border-white/12 bg-white/5 text-white/55"
-                        }`
-},
-  d.emoji,
-  " ",
-  trk("diff_" + i),
-  " ",
-  d.seed !== 1 ? `(🌱×${d.seed})` : ""
-)
-                    )),
-  React.createElement(
-  "button",
-  {
-  onClick: () => setDailyRun((v) => !v),
-  className: `ltp-card rounded-xl border-2 px-3 py-1.5 text-[11px] font-bold active:scale-95 ${
+                        }` }, d.emoji, " ", trk("diff_" + i), " ", d.seed !== 1 ? `(🌱×${d.seed})` : "")
+                    )), React.createElement("button", { onClick: () => setDailyRun((v) => !v), className: `ltp-card rounded-xl border-2 px-3 py-1.5 text-[11px] font-bold active:scale-95 ${
                         dailyRun
                           ? "border-fuchsia-300/80 bg-gradient-to-b from-fuchsia-400/30 to-violet-500/20 text-fuchsia-100 shadow-[0_0_16px_rgba(232,121,249,.45)]"
                           : "border-white/12 bg-white/5 text-white/55"
-                      }`
-},
-  trk("daily_btn"),
-  " ",
-  dailyRun ? trk("daily_on") : ""
-)
-),
-  dailyRun && (() => {
+                      }` }, trk("daily_btn"), " ", dailyRun ? trk("daily_on") : "")), dailyRun && (() => {
                     const dd = (new Date().getDate() + new Date().getMonth()) % 3;
                     const d = DIFFS[dd] || DIFFS[1];
                     return (
-                      React.createElement(
-  "p",
-  { className: "max-w-md rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-2 text-[10px] text-fuchsia-200" },
-  trk("daily_note").replace("{d}", `${d.emoji} ${trk("diff_" + dd)}`)
-)
+                      React.createElement("p", { className: "max-w-md rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-2 text-[10px] text-fuchsia-200" }, trk("daily_note").replace("{d}", `${d.emoji} ${trk("diff_" + dd)}`))
                     );
-                  })(),
-  React.createElement(
-  "p",
-  { className: "max-w-md text-[10px] text-white/60 sm:text-[11px]" },
-  isTouch ? trk("hint_touch") : trk("hint_kbd")
-),
-  React.createElement(
-  "p",
-  { className: "max-w-md rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70 sm:text-[11px]" },
-  trk("legend")
-)
-)
-              ),
-  menuTab === "mp" && (
-                React.createElement(
-  "div",
-  { className: "flex w-full max-w-2xl flex-col items-center gap-2.5" },
-  mpUiState.role === "off" && (
-                    React.createElement(
-  React.Fragment,
-  null,
-  React.createElement(
-  "div",
-  { className: "grid w-full gap-2 sm:grid-cols-2" },
-  React.createElement(
-  "div",
-  { className: "ltp-glass flex flex-col items-center gap-2 rounded-2xl border border-emerald-300/25 p-4 text-center" },
-  React.createElement(
-  "span",
-  { className: "text-4xl drop-shadow-[0_0_10px_rgba(52,211,153,.5)]" },
-  "👪"
-),
-  React.createElement(
-  "span",
-  { className: "text-sm font-extrabold text-emerald-100" },
-  trk("mp_create")
-),
-  React.createElement(
-  "span",
-  { className: "text-[10px] leading-relaxed text-white/55" },
-  trk("mp_host_desc")
-),
-  React.createElement(
-  "button",
-  {
-  onClick: () => mpHostCreate(meta.lastName || "Hostitel", clsSel),
-  className: "ltp-btn mt-auto w-full rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 px-6 py-2.5 text-sm font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95"
-},
-  "▶ ",
-  trk("mp_create")
-)
-),
-  React.createElement(
-  "div",
-  { className: "ltp-glass flex flex-col items-center gap-2 rounded-2xl border border-amber-300/25 p-4 text-center" },
-  React.createElement(
-  "span",
-  { className: "text-4xl drop-shadow-[0_0_10px_rgba(251,191,36,.5)]" },
-  "🔑"
-),
-  React.createElement(
-  "span",
-  { className: "text-sm font-extrabold text-amber-100" },
-  trk("mp_join")
-),
-  React.createElement(
-  "span",
-  { className: "text-[10px] leading-relaxed text-white/55" },
-  trk("mp_guest_desc")
-),
-  React.createElement(
-  "div",
-  { className: "mt-auto flex w-full items-center gap-2" },
-  React.createElement("input", {
-  value: mpJoinCode,
-  onChange: (e) => setMpJoinCode(e.target.value.toUpperCase()),
-  placeholder: trk("mp_code_ph"),
-  maxLength: 5,
-  className: "w-full rounded-2xl border-2 border-white/15 bg-black/30 px-3 py-2 text-center text-lg font-black tracking-[0.3em] text-white placeholder:tracking-normal placeholder:text-sm placeholder:font-normal placeholder:text-white/35"
-}),
-  React.createElement(
-  "button",
-  {
-  onClick: () => {
+                  })(), React.createElement("p", { className: "max-w-md text-[10px] text-white/60 sm:text-[11px]" }, isTouch ? trk("hint_touch") : trk("hint_kbd")), React.createElement("p", { className: "max-w-md rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70 sm:text-[11px]" }, trk("legend")))
+              ), menuTab === "mp" && (
+                React.createElement("div", { className: "flex w-full max-w-2xl flex-col items-center gap-2.5" }, mpUiState.role === "off" && (
+                    React.createElement(React.Fragment, null, React.createElement("div", { className: "grid w-full gap-2 sm:grid-cols-2" }, React.createElement("div", { className: "ltp-glass flex flex-col items-center gap-2 rounded-2xl border border-emerald-300/25 p-4 text-center" }, React.createElement("span", { className: "text-4xl drop-shadow-[0_0_10px_rgba(52,211,153,.5)]" }, "👪"), React.createElement("span", { className: "text-sm font-extrabold text-emerald-100" }, trk("mp_create")), React.createElement("span", { className: "text-[10px] leading-relaxed text-white/55" }, trk("mp_host_desc")), React.createElement("button", { onClick: () => mpHostCreate(meta.lastName || "Hostitel", clsSel), className: "ltp-btn mt-auto w-full rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 px-6 py-2.5 text-sm font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95" }, "▶ ", trk("mp_create"))), React.createElement("div", { className: "ltp-glass flex flex-col items-center gap-2 rounded-2xl border border-amber-300/25 p-4 text-center" }, React.createElement("span", { className: "text-4xl drop-shadow-[0_0_10px_rgba(251,191,36,.5)]" }, "🔑"), React.createElement("span", { className: "text-sm font-extrabold text-amber-100" }, trk("mp_join")), React.createElement("span", { className: "text-[10px] leading-relaxed text-white/55" }, trk("mp_guest_desc")), React.createElement("div", { className: "mt-auto flex w-full items-center gap-2" }, React.createElement("input", { value: mpJoinCode, onChange: (e) => setMpJoinCode(e.target.value.toUpperCase()), placeholder: trk("mp_code_ph"), maxLength: 5, className: "w-full rounded-2xl border-2 border-white/15 bg-black/30 px-3 py-2 text-center text-lg font-black tracking-[0.3em] text-white placeholder:tracking-normal placeholder:text-sm placeholder:font-normal placeholder:text-white/35" }), React.createElement("button", { onClick: () => {
                                 if (mpJoinCode.trim().length >= 4) mpGuestJoin(mpJoinCode.trim(), meta.lastName || "Hráč", clsSel);
-                              },
-  className: "ltp-btn shrink-0 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-300 px-4 py-2 text-lg font-extrabold text-amber-950 transition hover:brightness-110 active:scale-95"
-},
-  "🔑"
-)
-)
-)
-),
-  React.createElement(
-  "p",
-  { className: "max-w-md rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70 sm:text-[11px]" },
-  trk("mp_note")
-)
-)
-                  ),
-  mpUiState.role !== "off" && (
-                    React.createElement(
-  "div",
-  { className: "flex w-full max-w-sm flex-col items-center gap-2.5" },
-  mpUiState.role === "host" ? (
-                        React.createElement(
-  "div",
-  { className: "ltp-glass flex w-full flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-emerald-300/40 px-6 py-3" },
-  React.createElement(
-  "span",
-  { className: "text-[10px] font-bold uppercase tracking-widest text-emerald-200/70" },
-  trk("mp_code_lbl")
-),
-  React.createElement(
-  "span",
-  { className: "text-3xl font-black tracking-[0.35em] text-emerald-100 drop-shadow-[0_0_12px_rgba(52,211,153,.45)]" },
-  mpUiState.code
-)
-)
+                              }, className: "ltp-btn shrink-0 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-300 px-4 py-2 text-lg font-extrabold text-amber-950 transition hover:brightness-110 active:scale-95" }, "🔑")))), React.createElement("p", { className: "max-w-md rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70 sm:text-[11px]" }, trk("mp_note")))
+                  ), mpUiState.role !== "off" && (
+                    React.createElement("div", { className: "flex w-full max-w-sm flex-col items-center gap-2.5" }, mpUiState.role === "host" ? (
+                        React.createElement("div", { className: "ltp-glass flex w-full flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-emerald-300/40 px-6 py-3" }, React.createElement("span", { className: "text-[10px] font-bold uppercase tracking-widest text-emerald-200/70" }, trk("mp_code_lbl")), React.createElement("span", { className: "text-3xl font-black tracking-[0.35em] text-emerald-100 drop-shadow-[0_0_12px_rgba(52,211,153,.45)]" }, mpUiState.code))
                       ) : (
-                        React.createElement(
-  "div",
-  {
-  className: 
+                        React.createElement("div", { className: 
                             "ltp-glass w-full rounded-2xl border-2 px-6 py-2.5 text-center text-xs font-bold " +
                             (mpUiState.status === "connected" ? "border-emerald-300/40 text-emerald-100" : "border-white/15 text-white/75")
-                          
-},
-  mpUiState.status === "connected"
+                           }, mpUiState.status === "connected"
                             ? "✅ " + trk("mp_waiting")
                             : mpUiState.status === "clsTaken"
                               ? "⚠️ " + trk("mp_cls_taken")
@@ -14515,498 +12453,127 @@ function LoukaTisicePriser() {
                                 ? "🚫 " + trk("mp_full")
                                 : mpUiState.status === "lost" || mpUiState.status === "fail"
                                   ? "💔 " + trk("mp_disc")
-                                  : "⏳ " + trk("mp_joining") + "…"
-)
-                      ),
-  mpUiState.role === "host" && (
-                        React.createElement(
-  "button",
-  {
-  onClick: () => {
+                                  : "⏳ " + trk("mp_joining") + "…")
+                      ), mpUiState.role === "host" && (
+                        React.createElement("button", { onClick: () => {
                             try {
                               navigator.clipboard.writeText(mpUiState.code);
                             } catch {}
                             setMpCopied(true);
                             setTimeout(() => setMpCopied(false), 1500);
-                          },
-  className: "ltp-btn rounded-xl border border-white/15 bg-white/10 px-4 py-1.5 text-[11px] font-bold text-white/80 active:scale-95"
-},
-  mpCopied ? "✅ " + trk("mp_copied") : "📋 " + trk("mp_copy")
-)
-                      ),
-  React.createElement(
-  "div",
-  { className: "ltp-glass flex w-full flex-col gap-1.5 rounded-2xl border border-white/12 bg-black/25 p-3" },
-  React.createElement(
-  "span",
-  { className: "text-[10px] font-bold uppercase tracking-widest text-white/50" },
-  trk("mp_players")
-),
-  [0, 1, 2].map((slot) => {
+                          }, className: "ltp-btn rounded-xl border border-white/15 bg-white/10 px-4 py-1.5 text-[11px] font-bold text-white/80 active:scale-95" }, mpCopied ? "✅ " + trk("mp_copied") : "📋 " + trk("mp_copy"))
+                      ), React.createElement("div", { className: "ltp-glass flex w-full flex-col gap-1.5 rounded-2xl border border-white/12 bg-black/25 p-3" }, React.createElement("span", { className: "text-[10px] font-bold uppercase tracking-widest text-white/50" }, trk("mp_players")), [0, 1, 2].map((slot) => {
                           const p = (mpUiState.players || [])[slot];
                           const pc = p ? CLASSES.find((c) => c.id === p.cls) : null;
                           return p ? (
-                            React.createElement(
-  "div",
-  {
-  key: p.id,
-  className: "flex items-center gap-2.5 rounded-xl border border-emerald-300/25 bg-gradient-to-r from-emerald-400/10 to-transparent px-3 py-2 text-xs font-bold text-white/90"
-},
-  React.createElement(
-  "span",
-  {
-  className: "flex h-8 w-8 items-center justify-center rounded-full text-lg",
-  style: { background: pc ? `radial-gradient(circle at 35% 30%, ${pc.color}55, rgba(0,0,0,.4))` : "rgba(255,255,255,.06)" }
-},
-  pc ? pc.emoji : "❓"
-),
-  React.createElement(
-  "span",
-  { className: "flex flex-col leading-tight" },
-  React.createElement(
-  "span",
-  null,
-  p.name || "Hráč",
-  " ",
-  p.local && React.createElement(
-  "span",
-  { className: "text-emerald-300" },
-  "· ",
-  trk("mp_you")
-)
-),
-  React.createElement(
-  "span",
-  { className: "text-[10px] font-semibold text-white/45" },
-  pc ? trk("cls_" + p.cls) : ""
-)
-)
-)
+                            React.createElement("div", { key: p.id, className: "flex items-center gap-2.5 rounded-xl border border-emerald-300/25 bg-gradient-to-r from-emerald-400/10 to-transparent px-3 py-2 text-xs font-bold text-white/90" }, React.createElement("span", { className: "flex h-8 w-8 items-center justify-center rounded-full text-lg", style: { background: pc ? `radial-gradient(circle at 35% 30%, ${pc.color}55, rgba(0,0,0,.4))` : "rgba(255,255,255,.06)" } }, pc ? pc.emoji : "❓"), React.createElement("span", { className: "flex flex-col leading-tight" }, React.createElement("span", null, p.name || "Hráč", " ", p.local && React.createElement("span", { className: "text-emerald-300" }, "· ", trk("mp_you"))), React.createElement("span", { className: "text-[10px] font-semibold text-white/45" }, pc ? trk("cls_" + p.cls) : "")))
                           ) : (
-                            React.createElement(
-  "div",
-  {
-  key: "slot" + slot,
-  className: "flex items-center gap-2.5 rounded-xl border border-dashed border-white/15 bg-white/[.02] px-3 py-2 text-[11px] font-semibold text-white/35"
-},
-  React.createElement(
-  "span",
-  { className: "flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-white/15 text-white/25" },
-  "+"
-),
-  trk("mp_slot_empty")
-)
+                            React.createElement("div", { key: "slot" + slot, className: "flex items-center gap-2.5 rounded-xl border border-dashed border-white/15 bg-white/[.02] px-3 py-2 text-[11px] font-semibold text-white/35" }, React.createElement("span", { className: "flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-white/15 text-white/25" }, "+"), trk("mp_slot_empty"))
                           );
-                        })
-),
-  React.createElement(
-  "p",
-  { className: "max-w-md text-[10px] leading-relaxed text-white/60 sm:text-[11px]" },
-  mpUiState.role === "host" ? trk("mp_host_hint") : trk("mp_guest_hint")
-),
-  React.createElement(
-  "button",
-  {
-  onClick: () => {
+                        })), React.createElement("p", { className: "max-w-md text-[10px] leading-relaxed text-white/60 sm:text-[11px]" }, mpUiState.role === "host" ? trk("mp_host_hint") : trk("mp_guest_hint")), React.createElement("button", { onClick: () => {
                           mpTeardown();
                           setMpUi({ role: "off", code: "", status: "", players: [] });
-                        },
-  className: "ltp-btn rounded-xl border border-red-300/30 bg-red-500/15 px-4 py-1.5 text-[11px] font-bold text-red-200 active:scale-95"
-},
-  trk("mp_leave")
-)
-)
-                  )
-)
-              ),
-  menuTab === "board" && (
-                React.createElement(
-  "div",
-  { className: "ltp-glass flex w-full max-w-2xl flex-col gap-2 rounded-2xl p-3" },
-  React.createElement(
-  "h3",
-  { className: "bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 bg-clip-text text-sm font-black text-transparent sm:text-base" },
-  "🥇 ",
-  trk("board_title")
-),
-  React.createElement(
-  "div",
-  { className: "text-center text-[10px] font-bold sm:text-[11px]" },
-  lbStatus === "online" ? (
-                      React.createElement(
-  "span",
-  { className: "text-emerald-300" },
-  "🌍 ",
-  trk("board_global")
-)
+                        }, className: "ltp-btn rounded-xl border border-red-300/30 bg-red-500/15 px-4 py-1.5 text-[11px] font-bold text-red-200 active:scale-95" }, trk("mp_leave")))
+                  ))
+              ), menuTab === "board" && (
+                React.createElement("div", { className: "ltp-glass flex w-full max-w-2xl flex-col gap-2 rounded-2xl p-3" }, React.createElement("h3", { className: "bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 bg-clip-text text-sm font-black text-transparent sm:text-base" }, "🥇 ", trk("board_title")), React.createElement("div", { className: "text-center text-[10px] font-bold sm:text-[11px]" }, lbStatus === "online" ? (
+                      React.createElement("span", { className: "text-emerald-300" }, "🌍 ", trk("board_global"))
                     ) : lbStatus === "loading" ? (
-                      React.createElement(
-  "span",
-  { className: "text-white/50" },
-  "⏳ ",
-  trk("board_loading")
-)
+                      React.createElement("span", { className: "text-white/50" }, "⏳ ", trk("board_loading"))
                     ) : lbStatus === "offline" ? (
-                      React.createElement(
-  "span",
-  { className: "text-amber-200/80" },
-  "📰 ",
-  trk("board_offline")
-)
+                      React.createElement("span", { className: "text-amber-200/80" }, "📰 ", trk("board_offline"))
                     ) : (
-                      React.createElement(
-  "span",
-  { className: "text-white/40" },
-  "💾 ",
-  trk("board_note")
-)
-                    )
-),
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap justify-center gap-1" },
-  [
+                      React.createElement("span", { className: "text-white/40" }, "💾 ", trk("board_note"))
+                    )), React.createElement("div", { className: "flex flex-wrap justify-center gap-1" }, [
                       { id: "", label: "🌍" },
                       ...CLASSES.map((c) => ({ id: "c:" + c.id, label: c.emoji })),
                       { id: "d:0", label: "🌿" },
                       { id: "d:1", label: "⚔️" },
                       { id: "d:2", label: "😈" },
                     ].map((flt) => (
-                      React.createElement(
-  "button",
-  {
-  key: flt.id,
-  onClick: () => setBoardFilter(flt.id),
-  className: `rounded-lg border px-2 py-0.5 text-[12px] transition active:scale-95 ${
+                      React.createElement("button", { key: flt.id, onClick: () => setBoardFilter(flt.id), className: `rounded-lg border px-2 py-0.5 text-[12px] transition active:scale-95 ${
                           boardFilter === flt.id
                             ? "border-amber-300/70 bg-amber-400/25 shadow-[0_0_10px_rgba(251,191,36,.4)]"
                             : "border-white/10 bg-white/5 opacity-50 hover:opacity-90"
-                        }`
-},
-  flt.label
-)
-                    ))
-),
-  (() => {
+                        }` }, flt.label)
+                    ))), (() => {
                     // 🌍 online = globální rekordy všech hráčů, jinak lokální top 10 z prohlížeče
-                    const show  =
+                    const show=
                       (lbStatus === "online" && lbRows ? lbRows.slice(0, LB_SHOW) : (meta.board || []).slice(0, BOARD_MAX)).filter((en) =>
                         !boardFilter || (boardFilter.startsWith("c:") ? en.cls === boardFilter.slice(2) : en.diff === +boardFilter.slice(2)));
                     return show.length === 0 ? (
-                    React.createElement(
-  "div",
-  { className: "rounded-xl border border-white/10 bg-white/5 p-4 text-xs text-white/55 sm:text-sm" },
-  trk("board_empty")
-)
+                    React.createElement("div", { className: "rounded-xl border border-white/10 bg-white/5 p-4 text-xs text-white/55 sm:text-sm" }, trk("board_empty"))
                   ) : (
-                    React.createElement(
-  "div",
-  { className: "flex flex-col gap-1" },
-  show.map((en, i) => {
+                    React.createElement("div", { className: "flex flex-col gap-1" }, show.map((en, i) => {
                         const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
                         const c = CLASSES.find((x) => x.id === en.cls);
                         return (
-                          React.createElement(
-  "div",
-  {
-  key: i,
-  className: `flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-[11px] sm:text-xs ${
+                          React.createElement("div", { key: i, className: `flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-[11px] sm:text-xs ${
                               i === 0
                                 ? "border-amber-300/60 bg-gradient-to-r from-amber-400/20 via-amber-300/10 to-transparent shadow-[0_0_16px_rgba(251,191,36,.25)]"
                                 : i < 3
                                   ? "border-amber-300/30 bg-amber-400/10"
                                   : "border-white/10 bg-white/5"
-                            }`
-},
-  React.createElement(
-  "span",
-  { className: "w-8 shrink-0 text-left font-black text-amber-200" },
-  medal
-),
-  React.createElement(
-  "span",
-  { className: "flex-1 truncate text-left font-bold text-white/90" },
-  en.name
-),
-  React.createElement(
-  "span",
-  { title: trk("cls_" + en.cls) },
-  c ? c.emoji : "❔"
-),
-  React.createElement(
-  "span",
-  { className: "shrink-0 font-bold text-lime-200" },
-  "🌱",
-  en.score
-),
-  React.createElement(
-  "span",
-  { className: "hidden shrink-0 text-white/55 sm:inline" },
-  "Lv ",
-  en.level
-),
-  React.createElement(
-  "span",
-  { className: "hidden shrink-0 text-white/55 sm:inline" },
-  "☠️",
-  en.kills
-),
-  React.createElement(
-  "span",
-  { className: "hidden shrink-0 text-white/55 md:inline" },
-  Math.floor(en.time / 60),
-  ":",
-  Math.floor(en.time % 60).toString().padStart(2, "0")
-),
-  React.createElement(
-  "span",
-  { className: "hidden shrink-0 text-white/40 lg:inline" },
-  en.date
-)
-)
+                            }` }, React.createElement("span", { className: "w-8 shrink-0 text-left font-black text-amber-200" }, medal), React.createElement("span", { className: "flex-1 truncate text-left font-bold text-white/90" }, en.name), React.createElement("span", { title: trk("cls_" + en.cls) }, c ? c.emoji : "❔"), React.createElement("span", { className: "shrink-0 font-bold text-lime-200" }, "🌱", en.score), React.createElement("span", { className: "hidden shrink-0 text-white/55 sm:inline" }, "Lv ", en.level), React.createElement("span", { className: "hidden shrink-0 text-white/55 sm:inline" }, "☠️", en.kills), React.createElement("span", { className: "hidden shrink-0 text-white/55 md:inline" }, Math.floor(en.time / 60), ":", Math.floor(en.time % 60).toString().padStart(2, "0")), React.createElement("span", { className: "hidden shrink-0 text-white/40 lg:inline" }, en.date))
                         );
-                      }),
-  lbStatus !== "online" && (
-                      React.createElement(
-  "button",
-  {
-  onClick: clearBoard,
-  className: `mt-1 self-center rounded-xl border-2 px-4 py-1.5 text-[11px] font-bold transition active:scale-95 sm:text-xs ${
+                      }), lbStatus !== "online" && (
+                      React.createElement("button", { onClick: clearBoard, className: `mt-1 self-center rounded-xl border-2 px-4 py-1.5 text-[11px] font-bold transition active:scale-95 sm:text-xs ${
                           boardClearConfirm
                             ? "border-red-400/70 bg-red-500/30 text-red-100"
                             : "border-white/15 bg-white/5 text-white/50 hover:bg-white/10"
-                        }`
-},
-  boardClearConfirm ? `😱 ${trk("board_confirm")}` : trk("board_clear")
-)
-                      )
-)
+                        }` }, boardClearConfirm ? `😱 ${trk("board_confirm")}` : trk("board_clear"))
+                      ))
                   );
-                  })(),
-  React.createElement(
-  "p",
-  { className: "text-center text-[10px] text-white/40" },
-  lbStatus === "online" ? trk("board_global_note") : trk("board_note")
-),
-  Object.keys(meta.best || {}).length > 0 && (
-                    React.createElement(
-  "div",
-  { className: "rounded-xl border border-white/10 bg-white/5 p-2" },
-  React.createElement(
-  "p",
-  { className: "mb-1 text-[10px] font-bold text-white/70" },
-  trk("records")
-),
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap gap-1.5" },
-  Object.entries(meta.best || {}).map(([cid, sc]) => {
+                  })(), React.createElement("p", { className: "text-center text-[10px] text-white/40" }, lbStatus === "online" ? trk("board_global_note") : trk("board_note")), Object.keys(meta.best || {}).length > 0 && (
+                    React.createElement("div", { className: "rounded-xl border border-white/10 bg-white/5 p-2" }, React.createElement("p", { className: "mb-1 text-[10px] font-bold text-white/70" }, trk("records")), React.createElement("div", { className: "flex flex-wrap gap-1.5" }, Object.entries(meta.best || {}).map(([cid, sc]) => {
                           const c = CLASSES.find((x) => x.id === cid);
                           return (
-                            React.createElement(
-  "span",
-  { key: cid, className: "rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-[10px] text-white/70" },
-  c ? `${c.emoji} ${trk("cls_" + cid)}` : cid,
-  ": 🌱",
-  sc
-)
+                            React.createElement("span", { key: cid, className: "rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-[10px] text-white/70" }, c ? `${c.emoji} ${trk("cls_" + cid)}` : cid, ": 🌱", sc)
                           );
-                        })
-)
-)
-                  ),
-  meta.daily?.best ? (
-                    React.createElement(
-  "div",
-  { className: "rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-2 text-center text-[11px] text-fuchsia-200" },
-  "📅 ",
-  trk("daily_best").replace("📅 ", ""),
-  " 🌱",
-  meta.daily.best
-)
-                  ) : null
-)
-              ),
-  menuTab === "more" && (
-                React.createElement(
-  "div",
-  { className: "flex w-full max-w-2xl flex-col items-center gap-2.5" },
-  React.createElement(
-  "div",
-  { className: "ltp-glass flex w-full flex-col gap-2 rounded-2xl p-3" },
-  React.createElement(
-  "span",
-  { className: "text-[10px] font-bold uppercase tracking-widest text-white/50" },
-  trk("more_lang")
-),
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap items-center justify-center gap-1.5" },
-  LANGS.map((lg) => (
-                        React.createElement(
-  "button",
-  {
-  key: lg.id,
-  onClick: () => changeLang(lg.id),
-  className: `rounded-xl border-2 px-3 py-1.5 text-[11px] font-bold transition active:scale-95 ${
+                        })))
+                  ), meta.daily?.best ? (
+                    React.createElement("div", { className: "rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-2 text-center text-[11px] text-fuchsia-200" }, "📅 ", trk("daily_best").replace("📅 ", ""), " 🌱", meta.daily.best)
+                  ) : null)
+              ), menuTab === "more" && (
+                React.createElement("div", { className: "flex w-full max-w-2xl flex-col items-center gap-2.5" }, React.createElement("div", { className: "ltp-glass flex w-full flex-col gap-2 rounded-2xl p-3" }, React.createElement("span", { className: "text-[10px] font-bold uppercase tracking-widest text-white/50" }, trk("more_lang")), React.createElement("div", { className: "flex flex-wrap items-center justify-center gap-1.5" }, LANGS.map((lg) => (
+                        React.createElement("button", { key: lg.id, onClick: () => changeLang(lg.id), className: `rounded-xl border-2 px-3 py-1.5 text-[11px] font-bold transition active:scale-95 ${
                             lang === lg.id ? "border-sky-400/70 bg-sky-500/25 text-sky-100" : "border-white/10 bg-white/5 text-white/55"
-                          }`
-},
-  lg.flag,
-  " ",
-  lg.label
-)
-                      )),
-  React.createElement(
-  "button",
-  {
-  "aria-label": "Editor HUD",
-  onClick: () => {
+                          }` }, lg.flag, " ", lg.label)
+                      )), React.createElement("button", { "aria-label": "Editor HUD", onClick: () => {
                           setHudSel("bars");
                           setHudEdit(true);
-                        },
-  className: "rounded-xl border-2 border-sky-400/50 bg-sky-500/20 px-3 py-1.5 text-[11px] font-bold text-sky-100 transition active:scale-95"
-},
-  trk("hud_edit")
-)
-)
-),
-  React.createElement(
-  "div",
-  { className: "ltp-glass flex w-full flex-col gap-2 rounded-2xl p-3" },
-  React.createElement(
-  "button",
-  {
-  onClick: () => setSandboxSel((s) => !s),
-  className: `ltp-card ltp-sheen w-full rounded-2xl border-2 p-3 active:scale-95 ${
+                        }, className: "rounded-xl border-2 border-sky-400/50 bg-sky-500/20 px-3 py-1.5 text-[11px] font-bold text-sky-100 transition active:scale-95" }, trk("hud_edit")))), React.createElement("div", { className: "ltp-glass flex w-full flex-col gap-2 rounded-2xl p-3" }, React.createElement("button", { onClick: () => setSandboxSel((s) => !s), className: `ltp-card ltp-sheen w-full rounded-2xl border-2 p-3 active:scale-95 ${
                         sandboxSel
                           ? "border-fuchsia-300/80 bg-gradient-to-br from-fuchsia-500/30 to-violet-600/25 text-fuchsia-100 shadow-[0_0_26px_rgba(232,121,249,.5)]"
                           : "border-white/15 bg-white/5 text-white/60"
-                      }`
-},
-  React.createElement(
-  "p",
-  { className: "text-sm font-bold" },
-  sandboxSel ? trk("sbx_on") : trk("sbx_off")
-),
-  React.createElement(
-  "p",
-  { className: "text-[10px] opacity-70" },
-  sandboxSel ? trk("sbx_click_on") : trk("sbx_click_off")
-)
-),
-  React.createElement(
-  "button",
-  {
-  "aria-label": meta.classic ? trk("mode_classic") : trk("mode_castle"),
-  onClick: () => {
+                      }` }, React.createElement("p", { className: "text-sm font-bold" }, sandboxSel ? trk("sbx_on") : trk("sbx_off")), React.createElement("p", { className: "text-[10px] opacity-70" }, sandboxSel ? trk("sbx_click_on") : trk("sbx_click_off"))), React.createElement("button", { "aria-label": meta.classic ? trk("mode_classic") : trk("mode_castle"), onClick: () => {
                         setMeta((m) => {
                           const nm = { ...m, classic: !m.classic };
                           saveMeta(nm);
                           return nm;
                         });
-                      },
-  className: `ltp-card w-full rounded-2xl border-2 px-3 py-2 text-[11px] font-bold active:scale-95 ${
+                      }, className: `ltp-card w-full rounded-2xl border-2 px-3 py-2 text-[11px] font-bold active:scale-95 ${
                         meta.classic
                           ? "border-lime-300/80 bg-gradient-to-b from-lime-400/30 to-emerald-500/20 text-lime-100 shadow-[0_0_16px_rgba(163,230,53,.45)]"
                           : "border-amber-300/80 bg-gradient-to-b from-amber-400/30 to-orange-500/20 text-amber-100 shadow-[0_0_16px_rgba(251,191,36,.4)]"
-                      }`
-},
-  meta.classic ? trk("mode_classic") : trk("mode_castle")
-),
-  React.createElement(
-  "p",
-  { className: "w-full rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70" },
-  trk("mode_note")
-),
-  React.createElement(
-  "ul",
-  { className: "w-full space-y-1.5 rounded-xl border border-white/15 bg-white/5 p-3 text-left text-[11px] text-white/70 sm:text-xs" },
-  React.createElement(
-  "li",
-  null,
-  trk("sbx_1")
-),
-  React.createElement(
-  "li",
-  null,
-  trk("sbx_2")
-),
-  React.createElement(
-  "li",
-  null,
-  trk("sbx_3")
-),
-  React.createElement(
-  "li",
-  null,
-  trk("sbx_4")
-)
-),
-  React.createElement(
-  "p",
-  { className: "text-[10px] text-white/45" },
-  trk("sbx_note")
-)
-),
-  React.createElement(
-  "div",
-  { className: "ltp-glass flex w-full flex-col gap-2 rounded-2xl p-3" },
-  React.createElement(
-  "h3",
-  { className: "bg-gradient-to-r from-sky-300 via-cyan-200 to-sky-300 bg-clip-text text-sm font-black text-transparent sm:text-base" },
-  trk("save_title")
-),
-  React.createElement(
-  "p",
-  { className: "text-left text-[10px] leading-relaxed text-white/60 sm:text-[11px]" },
-  trk("save_note")
-),
-  React.createElement("textarea", {
-  readOnly: true,
-  onFocus: (e) => e.currentTarget.select(),
-  value: (() => {
+                      }` }, meta.classic ? trk("mode_classic") : trk("mode_castle")), React.createElement("p", { className: "w-full rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70" }, trk("mode_note")), React.createElement("ul", { className: "w-full space-y-1.5 rounded-xl border border-white/15 bg-white/5 p-3 text-left text-[11px] text-white/70 sm:text-xs" }, React.createElement("li", null, trk("sbx_1")), React.createElement("li", null, trk("sbx_2")), React.createElement("li", null, trk("sbx_3")), React.createElement("li", null, trk("sbx_4"))), React.createElement("p", { className: "text-[10px] text-white/45" }, trk("sbx_note"))), React.createElement("div", { className: "ltp-glass flex w-full flex-col gap-2 rounded-2xl p-3" }, React.createElement("h3", { className: "bg-gradient-to-r from-sky-300 via-cyan-200 to-sky-300 bg-clip-text text-sm font-black text-transparent sm:text-base" }, trk("save_title")), React.createElement("p", { className: "text-left text-[10px] leading-relaxed text-white/60 sm:text-[11px]" }, trk("save_note")), React.createElement("textarea", { readOnly: true, onFocus: (e) => e.currentTarget.select(), value: (() => {
                         try {
                           return btoa(encodeURIComponent(JSON.stringify(meta)));
                         } catch {
                           return "";
                         }
-                      })(),
-  className: "h-20 w-full resize-none rounded-xl border border-white/15 bg-black/40 p-2 font-mono text-[10px] text-lime-200"
-}),
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap justify-center gap-2" },
-  React.createElement(
-  "button",
-  {
-  onClick: () => {
+                      })(), className: "h-20 w-full resize-none rounded-xl border border-white/15 bg-black/40 p-2 font-mono text-[10px] text-lime-200" }), React.createElement("div", { className: "flex flex-wrap justify-center gap-2" }, React.createElement("button", { onClick: () => {
                           try {
                             navigator.clipboard.writeText(btoa(encodeURIComponent(JSON.stringify(meta))));
                             setSaveMsg(trk("save_copied"));
                           } catch {
                             setSaveMsg(trk("save_bad"));
                           }
-                        },
-  className: "rounded-xl border-2 border-sky-400/50 bg-sky-500/20 px-4 py-1.5 text-[11px] font-bold text-sky-100 transition active:scale-95 sm:text-xs"
-},
-  trk("save_copy")
-)
-),
-  React.createElement("textarea", {
-  value: saveIn,
-  onChange: (e) => setSaveIn(e.target.value),
-  placeholder: trk("save_ph"),
-  className: "h-16 w-full resize-none rounded-xl border border-white/15 bg-black/40 p-2 font-mono text-[10px] text-amber-200"
-}),
-  React.createElement(
-  "button",
-  {
-  onClick: () => {
+                        }, className: "rounded-xl border-2 border-sky-400/50 bg-sky-500/20 px-4 py-1.5 text-[11px] font-bold text-sky-100 transition active:scale-95 sm:text-xs" }, trk("save_copy"))), React.createElement("textarea", { value: saveIn, onChange: (e) => setSaveIn(e.target.value), placeholder: trk("save_ph"), className: "h-16 w-full resize-none rounded-xl border border-white/15 bg-black/40 p-2 font-mono text-[10px] text-amber-200" }), React.createElement("button", { onClick: () => {
                         try {
                           const p2 = JSON.parse(decodeURIComponent(atob(saveIn.trim())));
                           if (p2 && typeof p2.pts === "number" && p2.lvl) {
-                            const nm2  = { ...loadMeta(), ...p2 };
+                            const nm2= { ...loadMeta(), ...p2 };
                             saveMeta(nm2);
                             setMeta(nm2);
                             setSaveMsg(trk("save_imported"));
@@ -15016,519 +12583,58 @@ function LoukaTisicePriser() {
                         } catch {
                           setSaveMsg(trk("save_bad"));
                         }
-                      },
-  className: "rounded-xl border-2 border-amber-400/50 bg-amber-500/20 px-4 py-1.5 text-[11px] font-bold text-amber-100 transition active:scale-95 sm:text-xs"
-},
-  trk("save_paste")
-),
-  saveMsg && React.createElement(
-  "p",
-  { className: "text-center text-[11px] font-bold text-white/80" },
-  saveMsg
-)
-)
-)
-              ),
-  menuTab === "tree" && (
-                React.createElement(
-  React.Fragment,
-  null,
-  React.createElement(SkillTree, { meta: meta, onBuy: buyTree }),
-  React.createElement(
-  "button",
-  {
-  onClick: resetGame,
-  className: `rounded-xl border-2 px-4 py-1.5 text-[11px] font-bold transition active:scale-95 sm:text-xs ${
+                      }, className: "rounded-xl border-2 border-amber-400/50 bg-amber-500/20 px-4 py-1.5 text-[11px] font-bold text-amber-100 transition active:scale-95 sm:text-xs" }, trk("save_paste")), saveMsg && React.createElement("p", { className: "text-center text-[11px] font-bold text-white/80" }, saveMsg)))
+              ), menuTab === "tree" && (
+                React.createElement(React.Fragment, null, React.createElement(SkillTree, { meta: meta, onBuy: buyTree }), React.createElement("button", { onClick: resetGame, className: `rounded-xl border-2 px-4 py-1.5 text-[11px] font-bold transition active:scale-95 sm:text-xs ${
                       resetStep === 0
                         ? "border-red-400/40 bg-red-500/10 text-red-300/80 hover:bg-red-500/20"
                         : resetStep === 1
                           ? "border-red-400/70 bg-red-500/30 text-red-200 hover:bg-red-500/40"
                           : "animate-pulse border-red-300 bg-red-500/60 text-white"
-                    }`
-},
-  resetDone ? trk("reset_done") : resetStep === 0 ? trk("reset_btn") : resetStep === 1 ? trk("reset_w1") : trk("reset_w2")
-)
-)
-              )
-),
-  sandboxSel && menuTab !== "more" && (
-              React.createElement(
-  "span",
-  { className: "rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/20 px-3 py-1 text-[10px] font-bold text-fuchsia-200 sm:text-[11px]" },
-  "🧪 ",
-  trk("sbx_badge").replace("🧪 ", "")
-)
-            )
-),
-  React.createElement("div", { className: "w-full shrink-0", style: { height: "132px" } })
-)
-        ),
-  upgrades && (
-          React.createElement(
-  "div",
-  { className: "absolute inset-0 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-black/80 p-3 backdrop-blur-md sm:gap-4 sm:p-6" },
-  React.createElement(
-  "h2",
-  {
-  className: "bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 bg-clip-text text-2xl font-black text-transparent drop-shadow-[0_0_14px_rgba(251,191,36,.5)] sm:text-3xl"
-},
-  trk("lvlup")
-),
-  React.createElement(
-  "div",
-  { className: "flex w-full max-w-2xl flex-1 flex-col justify-center gap-2 sm:grid sm:grid-cols-3 sm:gap-3" },
-  upgrades.map((u) => (
+                    }` }, resetDone ? trk("reset_done") : resetStep === 0 ? trk("reset_btn") : resetStep === 1 ? trk("reset_w1") : trk("reset_w2")))
+              )), sandboxSel && menuTab !== "more" && (
+              React.createElement("span", { className: "rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/20 px-3 py-1 text-[10px] font-bold text-fuchsia-200 sm:text-[11px]" }, "🧪 ", trk("sbx_badge").replace("🧪 ", ""))
+            )), React.createElement("div", { className: "w-full shrink-0", style: { height: "132px" } }))
+        ), upgrades && (
+          React.createElement("div", { className: "absolute inset-0 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-black/80 p-3 backdrop-blur-md sm:gap-4 sm:p-6" }, React.createElement("h2", { className: "bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 bg-clip-text text-2xl font-black text-transparent drop-shadow-[0_0_14px_rgba(251,191,36,.5)] sm:text-3xl" }, trk("lvlup")), React.createElement("div", { className: "flex w-full max-w-2xl flex-1 flex-col justify-center gap-2 sm:grid sm:grid-cols-3 sm:gap-3" }, upgrades.map((u) => (
                 React.createElement(UpgradeCard, { key: u.id, u: u, onPick: applyUpgrade })
-              ))
-),
-  React.createElement(
-  "p",
-  { className: "text-[10px] text-white/45" },
-  !isTouch ? trk("keys_pick") : ""
-)
-)
-        ),
-  crate && (
-          React.createElement(
-  "div",
-  { className: "absolute inset-0 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-black/85 p-3 backdrop-blur-md sm:gap-4 sm:p-6" },
-  React.createElement(
-  "h2",
-  {
-  className: "bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 bg-clip-text text-2xl font-black text-transparent drop-shadow-[0_0_14px_rgba(251,191,36,.5)] sm:text-3xl"
-},
-  trk("crate")
-),
-  React.createElement(
-  "div",
-  { className: "flex w-full max-w-3xl flex-1 flex-col justify-center gap-2 overflow-y-auto sm:grid sm:grid-cols-3 sm:gap-3" },
-  crate.map((u) => (
+              ))), React.createElement("p", { className: "text-[10px] text-white/45" }, !isTouch ? trk("keys_pick") : ""))
+        ), crate && (
+          React.createElement("div", { className: "absolute inset-0 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-black/85 p-3 backdrop-blur-md sm:gap-4 sm:p-6" }, React.createElement("h2", { className: "bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 bg-clip-text text-2xl font-black text-transparent drop-shadow-[0_0_14px_rgba(251,191,36,.5)] sm:text-3xl" }, trk("crate")), React.createElement("div", { className: "flex w-full max-w-3xl flex-1 flex-col justify-center gap-2 overflow-y-auto sm:grid sm:grid-cols-3 sm:gap-3" }, crate.map((u) => (
                 React.createElement(UpgradeCard, { key: u.id, u: u, onPick: applyCrate })
-              ))
-),
-  !isTouch && React.createElement(
-  "p",
-  { className: "text-[10px] text-white/45" },
-  trk("crate_keys")
-)
-)
-        ),
-  sbx && (
-          React.createElement(
-  "div",
-  {
-  className: "absolute inset-0 z-40 flex flex-col overflow-hidden backdrop-blur-md",
-  style: { background: "radial-gradient(120% 90% at 50% 0%, rgba(76,29,149,.55) 0%, rgba(13,6,24,.94) 55%, rgba(5,2,10,.97) 100%)" }
-},
-  React.createElement(
-  "div",
-  { className: "shrink-0 border-b border-fuchsia-400/25 px-3 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+12px)]", style: { background: "rgba(13,6,24,.85)" } },
-  React.createElement(
-  "h2",
-  {
-  className: "bg-gradient-to-r from-fuchsia-300 via-violet-300 to-fuchsia-300 bg-clip-text text-center text-2xl font-black text-transparent sm:text-3xl",
-  style: { animation: "ltpHdr 2.8s ease-in-out infinite" }
-},
-  trk("sbx_title")
-),
-  sbxMsg && (
-              React.createElement(
-  "p",
-  {
-  className: "mx-auto mt-1.5 w-fit max-w-full rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-center text-xs font-bold text-emerald-200 sm:text-sm"
-},
-  sbxMsg
-)
-            ),
-  React.createElement(
-  "p",
-  { className: "mt-2 text-center text-[10px] font-extrabold uppercase tracking-[.16em] text-fuchsia-200/70" },
-  trk("sbx_live")
-),
-  React.createElement(
-  "div",
-  { className: "mt-1.5 flex flex-wrap items-center justify-center gap-1.5" },
-  React.createElement(
-  "span",
-  { className: "ltp-chip border-red-400/40 bg-red-500/20 text-red-200" },
-  "❤️ ",
-  Math.ceil(gameRef.current.hero.hp),
-  "/",
-  gameRef.current.hero.maxHp
-),
-  React.createElement(
-  "span",
-  { className: "ltp-chip border-amber-400/40 bg-amber-500/20 text-amber-200" },
-  "💪 +",
-  Math.round(gameRef.current.stats.dmgMul * 100),
-  "% ",
-  trk("dmg")
-),
-  React.createElement(
-  "span",
-  { className: "ltp-chip border-yellow-400/40 bg-yellow-500/20 text-yellow-200" },
-  "⚡ +",
-  Math.round(gameRef.current.stats.fireMul * 100),
-  "% ",
-  trk("kadence")
-),
-  React.createElement(
-  "span",
-  { className: "ltp-chip border-emerald-400/40 bg-emerald-500/20 text-emerald-200" },
-  "👟 +",
-  Math.round(gameRef.current.stats.speedMul * 100),
-  "% ",
-  trk("rychlost")
-),
-  React.createElement(
-  "span",
-  { className: "ltp-chip border-orange-400/40 bg-orange-500/20 text-orange-200" },
-  "🎯 ",
-  Math.round(gameRef.current.stats.crit * 100),
-  "% ",
-  trk("crit")
-),
-  React.createElement(
-  "span",
-  { className: "ltp-chip border-fuchsia-400/40 bg-fuchsia-500/20 text-fuchsia-200" },
-  "🧿 ",
-  Math.round(gameRef.current.stats.home * 100),
-  "% ",
-  trk("navad")
-),
-  React.createElement(
-  "span",
-  { className: "ltp-chip border-sky-400/40 bg-sky-500/20 text-sky-200" },
-  "🛡️ ",
-  Math.round(gameRef.current.stats.armor * 100),
-  "% ",
-  trk("zbroj")
-),
-  React.createElement(
-  "span",
-  { className: "ltp-chip border-violet-400/40 bg-violet-500/20 text-violet-200" },
-  "🏹 ",
-  Math.round(gameRef.current.stats.multishot),
-  "× ",
-  trk("projektil")
-)
-)
-),
-  React.createElement(
-  "div",
-  { className: "flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5" },
-  React.createElement(
-  "div",
-  { className: "ltp-sbxsec mx-auto w-full max-w-3xl" },
-  React.createElement(
-  "h4",
-  null,
-  trk("sbx_sec_actions")
-),
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap items-center justify-center gap-1.5" },
-  React.createElement(
-  "button",
-  { onClick: () => sbxClear(), className: "ltp-spawn border-sky-400/60 bg-sky-500/25 text-sky-200" },
-  trk("sbx_clear")
-),
-  React.createElement(
-  "button",
-  { onClick: () => sbxBoss(-1, true), className: "ltp-spawn border-red-400/60 bg-red-500/25 text-red-200" },
-  trk("sbx_final")
-)
-)
-),
-  React.createElement(
-  "div",
-  { className: "ltp-sbxsec mx-auto mt-3 w-full max-w-3xl" },
-  React.createElement(
-  "h4",
-  null,
-  trk("sbx_sec_boss")
-),
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap items-center justify-center gap-1.5" },
-  BOSS_TYPES.map((bt, i) => (
-                  React.createElement(
-  "button",
-  { key: bt.name, onClick: () => sbxBoss(i), className: "ltp-spawn border-red-400/40 bg-red-500/15 text-red-100" },
-  "👑 ",
-  bt.name
-)
-                )),
-  BOSS_TYPES.map((bt, i) => (
-                  React.createElement(
-  "button",
-  { key: `fin-${bt.name}`, onClick: () => sbxBoss(i, true), className: "ltp-spawn border-rose-500/50 bg-rose-600/20 text-rose-100" },
-  "☠️ ",
-  bt.name,
-  " FINÁL"
-)
-                ))
-)
-),
-  React.createElement(
-  "div",
-  { className: "ltp-sbxsec mx-auto mt-3 w-full max-w-3xl" },
-  React.createElement(
-  "h4",
-  null,
-  trk("sbx_sec_mini")
-),
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap items-center justify-center gap-1.5" },
-  MINI_TYPES.map((mt, i) => (
-                  React.createElement(
-  "button",
-  { key: mt.name, onClick: () => sbxMini(i), className: "ltp-spawn border-amber-400/40 bg-amber-500/15 text-amber-100" },
-  "🌟 ",
-  mt.name
-)
-                ))
-)
-),
-  React.createElement(
-  "div",
-  { className: "ltp-sbxsec mx-auto mt-3 w-full max-w-3xl" },
-  React.createElement(
-  "h4",
-  null,
-  trk("sbx_sec_enemies")
-),
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap items-center justify-center gap-1.5" },
-  SBX_ENEMIES.map((se) => (
-                  React.createElement(
-  "button",
-  { key: se.k, onClick: () => sbxEnemy(se.k), className: "ltp-spawn border-emerald-400/40 bg-emerald-500/15 text-emerald-100" },
-  se.emoji,
-  " ",
-  se.name
-)
-                ))
-)
-),
-  React.createElement(
-  "p",
-  { className: "mx-auto mt-3 w-full max-w-3xl text-center text-[10px] text-fuchsia-100/50 sm:text-xs" },
-  trk("sbx_hint")
-),
-  React.createElement(
-  "div",
-  { className: "mx-auto mt-3 grid w-full max-w-4xl grid-cols-1 gap-2 pb-2 sm:grid-cols-3 sm:gap-3" },
-  sbx.map((u) => (
+              ))), !isTouch && React.createElement("p", { className: "text-[10px] text-white/45" }, trk("crate_keys")))
+        ), sbx && (
+          React.createElement("div", { className: "absolute inset-0 z-40 flex flex-col overflow-hidden backdrop-blur-md", style: { background: "radial-gradient(120% 90% at 50% 0%, rgba(76,29,149,.55) 0%, rgba(13,6,24,.94) 55%, rgba(5,2,10,.97) 100%)" } }, React.createElement("div", { className: "shrink-0 border-b border-fuchsia-400/25 px-3 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+12px)]", style: { background: "rgba(13,6,24,.85)" } }, React.createElement("h2", { className: "bg-gradient-to-r from-fuchsia-300 via-violet-300 to-fuchsia-300 bg-clip-text text-center text-2xl font-black text-transparent sm:text-3xl", style: { animation: "ltpHdr 2.8s ease-in-out infinite" } }, trk("sbx_title")), sbxMsg && (
+              React.createElement("p", { className: "mx-auto mt-1.5 w-fit max-w-full rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-center text-xs font-bold text-emerald-200 sm:text-sm" }, sbxMsg)
+            ), React.createElement("p", { className: "mt-2 text-center text-[10px] font-extrabold uppercase tracking-[.16em] text-fuchsia-200/70" }, trk("sbx_live")), React.createElement("div", { className: "mt-1.5 flex flex-wrap items-center justify-center gap-1.5" }, React.createElement("span", { className: "ltp-chip border-red-400/40 bg-red-500/20 text-red-200" }, "❤️ ", Math.ceil(gameRef.current.hero.hp), "/", gameRef.current.hero.maxHp), React.createElement("span", { className: "ltp-chip border-amber-400/40 bg-amber-500/20 text-amber-200" }, "💪 +", Math.round(gameRef.current.stats.dmgMul * 100), "% ", trk("dmg")), React.createElement("span", { className: "ltp-chip border-yellow-400/40 bg-yellow-500/20 text-yellow-200" }, "⚡ +", Math.round(gameRef.current.stats.fireMul * 100), "% ", trk("kadence")), React.createElement("span", { className: "ltp-chip border-emerald-400/40 bg-emerald-500/20 text-emerald-200" }, "👟 +", Math.round(gameRef.current.stats.speedMul * 100), "% ", trk("rychlost")), React.createElement("span", { className: "ltp-chip border-orange-400/40 bg-orange-500/20 text-orange-200" }, "🎯 ", Math.round(gameRef.current.stats.crit * 100), "% ", trk("crit")), React.createElement("span", { className: "ltp-chip border-fuchsia-400/40 bg-fuchsia-500/20 text-fuchsia-200" }, "🧿 ", Math.round(gameRef.current.stats.home * 100), "% ", trk("navad")), React.createElement("span", { className: "ltp-chip border-sky-400/40 bg-sky-500/20 text-sky-200" }, "🛡️ ", Math.round(gameRef.current.stats.armor * 100), "% ", trk("zbroj")), React.createElement("span", { className: "ltp-chip border-violet-400/40 bg-violet-500/20 text-violet-200" }, "🏹 ", Math.round(gameRef.current.stats.multishot), "× ", trk("projektil")))), React.createElement("div", { className: "flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5" }, React.createElement("div", { className: "ltp-sbxsec mx-auto w-full max-w-3xl" }, React.createElement("h4", null, trk("sbx_sec_actions")), React.createElement("div", { className: "flex flex-wrap items-center justify-center gap-1.5" }, React.createElement("button", { onClick: () => sbxClear(), className: "ltp-spawn border-sky-400/60 bg-sky-500/25 text-sky-200" }, trk("sbx_clear")), React.createElement("button", { onClick: () => sbxBoss(-1, true), className: "ltp-spawn border-red-400/60 bg-red-500/25 text-red-200" }, trk("sbx_final")))), React.createElement("div", { className: "ltp-sbxsec mx-auto mt-3 w-full max-w-3xl" }, React.createElement("h4", null, trk("sbx_sec_boss")), React.createElement("div", { className: "flex flex-wrap items-center justify-center gap-1.5" }, BOSS_TYPES.map((bt, i) => (
+                  React.createElement("button", { key: bt.name, onClick: () => sbxBoss(i), className: "ltp-spawn border-red-400/40 bg-red-500/15 text-red-100" }, "👑 ", bt.name)
+                )), BOSS_TYPES.map((bt, i) => (
+                  React.createElement("button", { key: `fin-${bt.name}`, onClick: () => sbxBoss(i, true), className: "ltp-spawn border-rose-500/50 bg-rose-600/20 text-rose-100" }, "☠️ ", bt.name, " FINÁL")
+                )))), React.createElement("div", { className: "ltp-sbxsec mx-auto mt-3 w-full max-w-3xl" }, React.createElement("h4", null, trk("sbx_sec_mini")), React.createElement("div", { className: "flex flex-wrap items-center justify-center gap-1.5" }, MINI_TYPES.map((mt, i) => (
+                  React.createElement("button", { key: mt.name, onClick: () => sbxMini(i), className: "ltp-spawn border-amber-400/40 bg-amber-500/15 text-amber-100" }, "🌟 ", mt.name)
+                )))), React.createElement("div", { className: "ltp-sbxsec mx-auto mt-3 w-full max-w-3xl" }, React.createElement("h4", null, trk("sbx_sec_enemies")), React.createElement("div", { className: "flex flex-wrap items-center justify-center gap-1.5" }, SBX_ENEMIES.map((se) => (
+                  React.createElement("button", { key: se.k, onClick: () => sbxEnemy(se.k), className: "ltp-spawn border-emerald-400/40 bg-emerald-500/15 text-emerald-100" }, se.emoji, " ", se.name)
+                )))), React.createElement("p", { className: "mx-auto mt-3 w-full max-w-3xl text-center text-[10px] text-fuchsia-100/50 sm:text-xs" }, trk("sbx_hint")), React.createElement("div", { className: "mx-auto mt-3 grid w-full max-w-4xl grid-cols-1 gap-2 pb-2 sm:grid-cols-3 sm:gap-3" }, sbx.map((u) => (
                 React.createElement(SbxCard, { key: u.id, u: u, onPick: sbxApply })
-              ))
-)
-),
-  React.createElement(
-  "div",
-  { className: "shrink-0 border-t border-fuchsia-400/25 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] pt-2.5", style: { background: "rgba(13,6,24,.88)" } },
-  React.createElement(
-  "button",
-  {
-  onClick: sbxClose,
-  className: "mx-auto block w-full max-w-md rounded-2xl bg-gradient-to-r from-fuchsia-400 via-violet-400 to-fuchsia-400 px-8 py-3 text-base font-extrabold text-fuchsia-950 transition hover:brightness-110 active:scale-95"
-},
-  trk("sbx_close")
-)
-)
-)
-        ),
-  ui.paused && !upgrades && !crate && !over && started && !hudEdit && (
-          React.createElement(
-  "div",
-  {
-  className: "absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-black/60 p-4 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] text-center backdrop-blur-lg"
-},
-  React.createElement(
-  "div",
-  { className: "mx-auto flex min-h-full w-full max-w-xl flex-col items-center justify-center gap-3" },
-  React.createElement(
-  "h2",
-  {
-  className: "bg-gradient-to-r from-emerald-200 via-teal-200 to-emerald-200 bg-clip-text text-2xl font-black text-transparent drop-shadow-[0_0_14px_rgba(52,211,153,.5)] sm:text-3xl"
-},
-  trk("pause")
-),
-  React.createElement(
-  "div",
-  { className: "grid w-full max-w-md grid-cols-3 gap-1.5" },
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "⏱ ",
-  mm,
-  ":",
-  String(ss).padStart(2, "0")
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "⭐ ",
-  trk("level"),
-  " ",
-  ui.level
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "💀 ",
-  ui.kills,
-  " ",
-  trk("kills")
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "☠️ ",
-  ui.bk,
-  " ",
-  trk("bosses")
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "❤️ ",
-  ui.hp,
-  "/",
-  ui.maxHp
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "🗡️ +",
-  Math.round((ui.dmg - 1) * 100),
-  " % ",
-  trk("dmg")
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "🌀 +",
-  Math.round((ui.fire - 1) * 100),
-  " % ",
-  trk("kadence")
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "👟 +",
-  Math.round((ui.spd - 1) * 100),
-  " % ",
-  trk("rychlost")
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "🎯 ",
-  Math.round(ui.crit * 100),
-  " % ",
-  trk("crit")
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "🧿 ",
-  Math.round(ui.home * 100),
-  " % ",
-  trk("navad")
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "🛡️ ",
-  Math.round(ui.arm * 100),
-  " % ",
-  trk("zbroj")
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "🩸 ",
-  ui.ls,
-  " ",
-  trk("hp_kill")
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "✳️ +",
-  Math.round(ui.ms),
-  " ",
-  trk("projektil")
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  "🔥 ",
-  trk("kombo"),
-  " ",
-  ui.combo,
-  " (max ",
-  gameRef.current.comboBest,
-  ")"
-),
-  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  trk("boss_in").replace("{n}", String(Math.max(0, Math.ceil(gameRef.current.nextBoss - gameRef.current.time))))
-),
-  (() => {
+              )))), React.createElement("div", { className: "shrink-0 border-t border-fuchsia-400/25 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] pt-2.5", style: { background: "rgba(13,6,24,.88)" } }, React.createElement("button", { onClick: sbxClose, className: "mx-auto block w-full max-w-md rounded-2xl bg-gradient-to-r from-fuchsia-400 via-violet-400 to-fuchsia-400 px-8 py-3 text-base font-extrabold text-fuchsia-950 transition hover:brightness-110 active:scale-95" }, trk("sbx_close"))))
+        ), ui.paused && !upgrades && !crate && !over && started && !hudEdit && (
+          React.createElement("div", { className: "absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-black/60 p-4 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] text-center backdrop-blur-lg" }, React.createElement("div", { className: "mx-auto flex min-h-full w-full max-w-xl flex-col items-center justify-center gap-3" }, React.createElement("h2", { className: "bg-gradient-to-r from-emerald-200 via-teal-200 to-emerald-200 bg-clip-text text-2xl font-black text-transparent drop-shadow-[0_0_14px_rgba(52,211,153,.5)] sm:text-3xl" }, trk("pause")), React.createElement("div", { className: "grid w-full max-w-md grid-cols-3 gap-1.5" }, React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "⏱ ", mm, ":", String(ss).padStart(2, "0")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "⭐ ", trk("level"), " ", ui.level), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "💀 ", ui.kills, " ", trk("kills")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "☠️ ", ui.bk, " ", trk("bosses")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "❤️ ", ui.hp, "/", ui.maxHp), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🗡️ +", Math.round((ui.dmg - 1) * 100), " % ", trk("dmg")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🌀 +", Math.round((ui.fire - 1) * 100), " % ", trk("kadence")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "👟 +", Math.round((ui.spd - 1) * 100), " % ", trk("rychlost")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🎯 ", Math.round(ui.crit * 100), " % ", trk("crit")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🧿 ", Math.round(ui.home * 100), " % ", trk("navad")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🛡️ ", Math.round(ui.arm * 100), " % ", trk("zbroj")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🩸 ", ui.ls, " ", trk("hp_kill")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "✳️ +", Math.round(ui.ms), " ", trk("projektil")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🔥 ", trk("kombo"), " ", ui.combo, " (max ", gameRef.current.comboBest, ")"), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, trk("boss_in").replace("{n}", String(Math.max(0, Math.ceil(gameRef.current.nextBoss - gameRef.current.time))))), (() => {
                 const cyc = gameRef.current.time % 600;
                 return (
-                  React.createElement(
-  "div",
-  { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" },
-  cyc < 300 ? trk("night_in").replace("{n}", String(Math.ceil(300 - cyc))) : trk("day_in").replace("{n}", String(Math.ceil(600 - cyc)))
-)
+                  React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, cyc < 300 ? trk("night_in").replace("{n}", String(Math.ceil(300 - cyc))) : trk("day_in").replace("{n}", String(Math.ceil(600 - cyc))))
                 );
-              })()
-),
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap items-center justify-center gap-1.5" },
-  (
+              })()), React.createElement("div", { className: "flex flex-wrap items-center justify-center gap-1.5" }, (
                 [
                   { key: "snd" },
                   { key: "shk" },
                   { key: "nums" },
-                ]  
-              ).map((ob) => (
-                React.createElement(
-  "button",
-  {
-  key: ob.key,
-  onClick: () => toggleOpt(ob.key),
-  className: `rounded-xl border-2 px-3 py-1.5 text-[11px] font-bold transition active:scale-95 ${
+                ] ).map((ob) => (
+                React.createElement("button", { key: ob.key, onClick: () => toggleOpt(ob.key), className: `rounded-xl border-2 px-3 py-1.5 text-[11px] font-bold transition active:scale-95 ${
                     gameRef.current.opts[ob.key]
                       ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
                       : "border-white/15 bg-white/5 text-white/45"
-                  }`
-},
-  gameRef.current.opts[ob.key] ? trk(ob.key) : trk(ob.key + "_off")
-)
-              )),
-  React.createElement(
-  "div",
-  { className: "flex items-center gap-2 rounded-xl border-2 border-white/15 bg-white/5 px-3 py-1.5" },
-  React.createElement(
-  "span",
-  { className: "text-[11px] font-bold text-white/60" },
-  "🔊"
-),
-  React.createElement("input", {
-  type: "range",
-  min: 0,
-  max: 100,
-  step: 5,
-  value: meta.vol ?? 100,
-  onChange: (ev) => {
+                  }` }, gameRef.current.opts[ob.key] ? trk(ob.key) : trk(ob.key + "_off"))
+              )), React.createElement("div", { className: "flex items-center gap-2 rounded-xl border-2 border-white/15 bg-white/5 px-3 py-1.5" }, React.createElement("span", { className: "text-[11px] font-bold text-white/60" }, "🔊"), React.createElement("input", { type: "range", min: 0, max: 100, step: 5, value: meta.vol ?? 100, onChange: (ev) => {
                     const v = Number(ev.target.value);
                     setMasterVol(v / 100);
                     setMeta((m) => {
@@ -15536,116 +12642,27 @@ function LoukaTisicePriser() {
                       saveMeta(nm);
                       return nm;
                     });
-                  },
-  className: "h-1.5 w-28 accent-lime-400"
-}),
-  React.createElement(
-  "span",
-  { className: "text-[11px] font-bold text-white/60" },
-  meta.vol ?? 100,
-  " %"
-)
-),
-  React.createElement(
-  "button",
-  {
-  onClick: () => setHudEdit(true),
-  className: "rounded-xl border-2 border-sky-400/50 bg-sky-500/20 px-3 py-1.5 text-[11px] font-bold text-sky-100 transition active:scale-95"
-},
-  trk("hud_edit")
-),
-  React.createElement(
-  "button",
-  { onClick: toggleFs, className: "rounded-xl border-2 border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white/80 transition active:scale-95" },
-  isFs ? trk("fs_exit") : trk("fs_full")
-)
-),
-  (() => {
-              const src = Object.entries(gameRef.current.dmgSrc).sort((a, b) => (b[1]  ) - (a[1]  )).slice(0, 5);
-              const total = src.reduce((s, [, v]) => s + (v  ), 0) || 1;
+                  }, className: "h-1.5 w-28 accent-lime-400" }), React.createElement("span", { className: "text-[11px] font-bold text-white/60" }, meta.vol ?? 100, " %")), React.createElement("button", { onClick: () => setHudEdit(true), className: "rounded-xl border-2 border-sky-400/50 bg-sky-500/20 px-3 py-1.5 text-[11px] font-bold text-sky-100 transition active:scale-95" }, trk("hud_edit")), React.createElement("button", { onClick: toggleFs, className: "rounded-xl border-2 border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white/80 transition active:scale-95" }, isFs ? trk("fs_exit") : trk("fs_full"))), (() => {
+              const src = Object.entries(gameRef.current.dmgSrc).sort((a, b) => (b[1] ) - (a[1] )).slice(0, 5);
+              const total = src.reduce((s, [, v]) => s + (v ), 0) || 1;
               if (src.length === 0) return null;
               return (
-                React.createElement(
-  "div",
-  { className: "w-full max-w-xs rounded-xl border border-white/10 bg-white/5 p-2" },
-  React.createElement(
-  "p",
-  { className: "mb-1 text-[10px] font-bold text-white/70" },
-  trk("src_title")
-),
-  src.map(([k, v]) => {
+                React.createElement("div", { className: "w-full max-w-xs rounded-xl border border-white/10 bg-white/5 p-2" }, React.createElement("p", { className: "mb-1 text-[10px] font-bold text-white/70" }, trk("src_title")), src.map(([k, v]) => {
                     const wd = WEAPONS[k];
                     const lbl = wd ? `${wd.emoji} ${trk("wpn_" + k)}` : k === "turret" ? trk("src_turret") : k === "ult" ? trk("src_ult") : `${trk("src_other")} ${k}`;
                     return (
-                      React.createElement(
-  "div",
-  { key: k, className: "flex items-center gap-1.5 text-[10px] text-white/60" },
-  React.createElement(
-  "span",
-  { className: "w-24 truncate text-right" },
-  lbl
-),
-  React.createElement(
-  "div",
-  { className: "h-1.5 flex-1 overflow-hidden rounded-full bg-black/50" },
-  React.createElement("div", { className: "h-full rounded-full bg-gradient-to-r from-fuchsia-400 to-orange-300", style: { width: `${((v  ) / total) * 100}%` } })
-),
-  React.createElement(
-  "span",
-  null,
-  Math.round(v  )
-)
-)
+                      React.createElement("div", { key: k, className: "flex items-center gap-1.5 text-[10px] text-white/60" }, React.createElement("span", { className: "w-24 truncate text-right" }, lbl), React.createElement("div", { className: "h-1.5 flex-1 overflow-hidden rounded-full bg-black/50" }, React.createElement("div", { className: "h-full rounded-full bg-gradient-to-r from-fuchsia-400 to-orange-300", style: { width: `${((v ) / total) * 100}%` } })), React.createElement("span", null, Math.round(v )))
                     );
-                  })
-)
+                  }))
               );
-            })(),
-  React.createElement(
-  "p",
-  { className: "max-w-xs text-[10px] leading-snug text-white/45 sm:text-[11px]" },
-  trk("pacts")
-),
-  gameRef.current.cls === "engineer" && (
-              React.createElement(
-  "p",
-  { className: "max-w-xs text-[10px] leading-snug text-white/45 sm:text-[11px]" },
-  "⚙️ ",
-  trk("turret_kinds"),
-  " ",
-  Object.values(TURRET_TYPES).map((t) => t.emoji).join(" ")
-)
-            ),
-  ["knight", "ninja"].indexOf(gameRef.current.cls) >= 0 && (
-              React.createElement(
-  "p",
-  { className: "max-w-xs text-[10px] leading-snug text-white/45 sm:text-[11px]" },
-  trk("spec_" + gameRef.current.cls)
-)
-            ),
-  React.createElement(
-  "p",
-  { className: "max-w-xs text-[10px] text-white/35" },
-  trk("autopause")
-),
-  React.createElement(
-  "div",
-  { className: "flex flex-col items-center gap-2" },
-  React.createElement(
-  "button",
-  {
-  onClick: () => {
+            })(), React.createElement("p", { className: "max-w-xs text-[10px] leading-snug text-white/45 sm:text-[11px]" }, trk("pacts")), gameRef.current.cls === "engineer" && (
+              React.createElement("p", { className: "max-w-xs text-[10px] leading-snug text-white/45 sm:text-[11px]" }, "⚙️ ", trk("turret_kinds"), " ", Object.values(TURRET_TYPES).map((t) => t.emoji).join(" "))
+            ), ["knight", "ninja"].indexOf(gameRef.current.cls) >= 0 && (
+              React.createElement("p", { className: "max-w-xs text-[10px] leading-snug text-white/45 sm:text-[11px]" }, trk("spec_" + gameRef.current.cls))
+            ), React.createElement("p", { className: "max-w-xs text-[10px] text-white/35" }, trk("autopause")), React.createElement("div", { className: "flex flex-col items-center gap-2" }, React.createElement("button", { onClick: () => {
                   gameRef.current.userPaused = false;
                   setConfirmQuit(false);
-                },
-  className: "ltp-btn ltp-sheen rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 px-8 py-3 font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95"
-},
-  trk("resume")
-),
-  React.createElement(
-  "button",
-  {
-  onClick: () => {
+                }, className: "ltp-btn ltp-sheen rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 px-8 py-3 font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95" }, trk("resume")), React.createElement("button", { onClick: () => {
                   if (!confirmQuit) {
                     setConfirmQuit(true);
                     return;
@@ -15653,367 +12670,43 @@ function LoukaTisicePriser() {
                   const g = gameRef.current;
                   g.userPaused = false;
                   g.over = true; // ukončit run - spustí obrazovku konce se semínky
-                },
-  className: `rounded-xl border-2 px-8 py-2.5 text-sm font-bold transition active:scale-95 ${
+                }, className: `rounded-xl border-2 px-8 py-2.5 text-sm font-bold transition active:scale-95 ${
                   confirmQuit
                     ? "border-red-300 bg-red-500/60 text-white"
                     : "border-red-400/50 bg-red-500/20 text-red-200 hover:bg-red-500/30"
-                }`
-},
-  confirmQuit ? trk("quit_confirm") : trk("quit")
-)
-),
-  React.createElement(
-  "p",
-  { className: "text-[11px] text-white/50" },
-  isTouch ? trk("pause_hint_touch") : trk("pause_hint_kbd")
-)
-)
-)
-        ),
-  over && (
-          React.createElement(
-  "div",
-  {
-  className: "absolute inset-0 z-30 overflow-y-auto overscroll-contain bg-black/75 p-4 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] text-center backdrop-blur-md"
-},
-  React.createElement(
-  "div",
-  { className: "mx-auto flex min-h-full w-full max-w-2xl flex-col items-center justify-center gap-2 sm:gap-3" },
-  React.createElement(
-  "h2",
-  {
-  className: "bg-gradient-to-r from-red-400 via-orange-300 to-amber-300 bg-clip-text text-3xl font-black text-transparent drop-shadow-[0_0_18px_rgba(248,113,113,.6)] sm:text-4xl"
-},
-  trk("over")
-),
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap justify-center gap-2 text-xs sm:text-sm" },
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-indigo-400/30 bg-indigo-500/25 px-3 py-1" },
-  trk("over_level"),
-  " ",
-  over.level
-),
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-red-400/30 bg-red-500/25 px-3 py-1" },
-  trk("over_kills"),
-  " ",
-  over.kills
-),
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-white/15 bg-white/10 px-3 py-1" },
-  trk("over_time"),
-  " ",
-  Math.floor(over.time / 60),
-  ":",
-  Math.floor(over.time % 60).toString().padStart(2, "0")
-),
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-amber-400/30 bg-amber-500/25 px-3 py-1 text-amber-200" },
-  trk("over_best"),
-  " 🌱",
-  Math.max(best, meta.best?.[gameRef.current.cls] || 0)
-),
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-fuchsia-400/30 bg-fuchsia-500/25 px-3 py-1 text-fuchsia-200" },
-  "🏅 ",
-  trk("over_rank"),
-  " #",
-  1 + (meta.board || []).filter((en) => en.score > over.earned).length
-),
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-emerald-400/30 bg-emerald-500/25 px-3 py-1 text-emerald-200" },
-  (DIFFS[gameRef.current.diff] || DIFFS[1]).emoji,
-  " ",
-  trk("diff_" + gameRef.current.diff)
-),
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-violet-400/30 bg-violet-500/25 px-3 py-1 text-violet-200" },
-  (() => {
+                }` }, confirmQuit ? trk("quit_confirm") : trk("quit"))), React.createElement("p", { className: "text-[11px] text-white/50" }, isTouch ? trk("pause_hint_touch") : trk("pause_hint_kbd"))))
+        ), over && (
+          React.createElement("div", { className: "absolute inset-0 z-30 overflow-y-auto overscroll-contain bg-black/75 p-4 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] text-center backdrop-blur-md" }, React.createElement("div", { className: "mx-auto flex min-h-full w-full max-w-2xl flex-col items-center justify-center gap-2 sm:gap-3" }, React.createElement("h2", { className: "bg-gradient-to-r from-red-400 via-orange-300 to-amber-300 bg-clip-text text-3xl font-black text-transparent drop-shadow-[0_0_18px_rgba(248,113,113,.6)] sm:text-4xl" }, trk("over")), React.createElement("div", { className: "flex flex-wrap justify-center gap-2 text-xs sm:text-sm" }, React.createElement("span", { className: "rounded-lg border border-indigo-400/30 bg-indigo-500/25 px-3 py-1" }, trk("over_level"), " ", over.level), React.createElement("span", { className: "rounded-lg border border-red-400/30 bg-red-500/25 px-3 py-1" }, trk("over_kills"), " ", over.kills), React.createElement("span", { className: "rounded-lg border border-white/15 bg-white/10 px-3 py-1" }, trk("over_time"), " ", Math.floor(over.time / 60), ":", Math.floor(over.time % 60).toString().padStart(2, "0")), React.createElement("span", { className: "rounded-lg border border-amber-400/30 bg-amber-500/25 px-3 py-1 text-amber-200" }, trk("over_best"), " 🌱", Math.max(best, meta.best?.[gameRef.current.cls] || 0)), React.createElement("span", { className: "rounded-lg border border-fuchsia-400/30 bg-fuchsia-500/25 px-3 py-1 text-fuchsia-200" }, "🏅 ", trk("over_rank"), " #", 1 + (meta.board || []).filter((en) => en.score > over.earned).length), React.createElement("span", { className: "rounded-lg border border-emerald-400/30 bg-emerald-500/25 px-3 py-1 text-emerald-200" }, (DIFFS[gameRef.current.diff] || DIFFS[1]).emoji, " ", trk("diff_" + gameRef.current.diff)), React.createElement("span", { className: "rounded-lg border border-violet-400/30 bg-violet-500/25 px-3 py-1 text-violet-200" }, (() => {
                   const c = CLASSES.find((x) => x.id === gameRef.current.cls);
                   return `${c ? c.emoji + " " + trk("cls_" + c.id) : "?"} ${trk("over_clsrec")} 🌱${Math.max(meta.best?.[gameRef.current.cls] || 0, over.earned)}`;
-                })()
-),
-  gameRef.current.comboBest > 0 && (
-                React.createElement(
-  "span",
-  { className: "rounded-lg border border-orange-400/30 bg-orange-500/25 px-3 py-1 text-orange-200" },
-  "🔥 ",
-  trk("over_combo"),
-  " ",
-  gameRef.current.comboBest
-)
-              ),
-  (() => {
+                })()), gameRef.current.comboBest > 0 && (
+                React.createElement("span", { className: "rounded-lg border border-orange-400/30 bg-orange-500/25 px-3 py-1 text-orange-200" }, "🔥 ", trk("over_combo"), " ", gameRef.current.comboBest)
+              ), (() => {
                 const nights = Math.max(0, Math.floor((over.time - 300) / 600));
                 return nights > 0 ? (
-                  React.createElement(
-  "span",
-  { className: "rounded-lg border border-indigo-400/30 bg-indigo-500/25 px-3 py-1 text-indigo-200" },
-  trk("over_nights"),
-  " ",
-  nights
-)
+                  React.createElement("span", { className: "rounded-lg border border-indigo-400/30 bg-indigo-500/25 px-3 py-1 text-indigo-200" }, trk("over_nights"), " ", nights)
                 ) : null;
-              })(),
-  gameRef.current.minibKills > 0 && (
-                React.createElement(
-  "span",
-  { className: "rounded-lg border border-amber-400/30 bg-amber-500/25 px-3 py-1 text-amber-200" },
-  trk("over_minib"),
-  " ",
-  gameRef.current.minibKills
-)
-              )
-),
-  React.createElement(
-  "div",
-  { className: "flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm" },
-  React.createElement(
-  "span",
-  { className: "rounded-lg border border-lime-400/30 bg-lime-500/25 px-3 py-1 font-bold text-lime-200" },
-  "🌱 ",
-  trk("seeds_got"),
-  " ",
-  over.earned,
-  " ",
-  trk("seeds"),
-  " (",
-  trk("seeds_total"),
-  " ",
-  meta.pts,
-  ")"
-),
-  gameRef.current.daily && meta.daily && meta.daily.key === new Date().toISOString().slice(0, 10) && over.earned >= meta.daily.best && (
-                React.createElement(
-  "span",
-  { className: "animate-pulse rounded-lg border border-fuchsia-400/50 bg-fuchsia-500/25 px-3 py-1 font-bold text-fuchsia-200" },
-  trk("daily_record")
-)
-              )
-),
-  over.earned > 0 && askName && !nameSaved && (
-              React.createElement(
-  "div",
-  { className: "ltp-glass flex w-full max-w-md flex-col items-center gap-2 rounded-2xl border-2 border-amber-300/50 bg-amber-400/10 p-3" },
-  React.createElement(
-  "div",
-  { className: "text-sm font-bold text-amber-200 sm:text-base" },
-  "🏆 ",
-  trk("ask_name"),
-  " ",
-  React.createElement(
-  "span",
-  { className: "text-lime-200" },
-  "🌱",
-  over.earned
-)
-),
-  React.createElement(
-  "div",
-  { className: "flex w-full flex-col items-center gap-2 sm:flex-row" },
-  React.createElement("input", {
-  value: nameVal,
-  onChange: (e) => setNameVal(e.target.value.slice(0, 12)),
-  onKeyDown: (e) => {
+              })(), gameRef.current.minibKills > 0 && (
+                React.createElement("span", { className: "rounded-lg border border-amber-400/30 bg-amber-500/25 px-3 py-1 text-amber-200" }, trk("over_minib"), " ", gameRef.current.minibKills)
+              )), React.createElement("div", { className: "flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm" }, React.createElement("span", { className: "rounded-lg border border-lime-400/30 bg-lime-500/25 px-3 py-1 font-bold text-lime-200" }, "🌱 ", trk("seeds_got"), " ", over.earned, " ", trk("seeds"), " (", trk("seeds_total"), " ", meta.pts, ")"), gameRef.current.daily && meta.daily && meta.daily.key === new Date().toISOString().slice(0, 10) && over.earned >= meta.daily.best && (
+                React.createElement("span", { className: "animate-pulse rounded-lg border border-fuchsia-400/50 bg-fuchsia-500/25 px-3 py-1 font-bold text-fuchsia-200" }, trk("daily_record"))
+              )), over.earned > 0 && askName && !nameSaved && (
+              React.createElement("div", { className: "ltp-glass flex w-full max-w-md flex-col items-center gap-2 rounded-2xl border-2 border-amber-300/50 bg-amber-400/10 p-3" }, React.createElement("div", { className: "text-sm font-bold text-amber-200 sm:text-base" }, "🏆 ", trk("ask_name"), " ", React.createElement("span", { className: "text-lime-200" }, "🌱", over.earned)), React.createElement("div", { className: "flex w-full flex-col items-center gap-2 sm:flex-row" }, React.createElement("input", { value: nameVal, onChange: (e) => setNameVal(e.target.value.slice(0, 12)), onKeyDown: (e) => {
                       e.stopPropagation();
                       if (e.key === "Enter") saveScore();
-                    },
-  placeholder: trk("name_ph"),
-  maxLength: 12,
-  autoCapitalize: "off",
-  autoCorrect: "off",
-  className: "w-full rounded-xl border-2 border-white/20 bg-black/40 px-3 py-2 text-center text-sm font-bold text-amber-100 outline-none placeholder:text-white/30 focus:border-amber-300/70 sm:text-base"
-}),
-  React.createElement(
-  "button",
-  {
-  onClick: saveScore,
-  className: "ltp-sheen w-full shrink-0 rounded-xl bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 px-5 py-2 text-sm font-extrabold text-amber-950 transition hover:brightness-110 active:scale-95 sm:w-auto"
-},
-  "💾 ",
-  trk("save_score")
-)
-),
-  React.createElement(
-  "div",
-  { className: "text-[10px] text-white/45" },
-  trk("board_note")
-)
-)
-            ),
-  nameSaved && (
-              React.createElement(
-  "span",
-  { className: "animate-pulse rounded-lg border border-amber-300/50 bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-100" },
-  "✅ ",
-  trk("saved_board")
-)
-            ),
-  React.createElement(
-  "button",
-  {
-  onClick: () => setShop(true),
-  className: "rounded-xl border-2 border-lime-400/50 bg-lime-500/15 px-6 py-2 text-sm font-bold text-lime-200 transition hover:bg-lime-500/25 active:scale-95"
-},
-  trk("shop_btn")
-),
-  React.createElement(
-  "button",
-  {
-  onClick: backToMenu,
-  className: "ltp-btn ltp-sheen rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 px-8 py-3 font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95"
-},
-  trk("again")
-)
-)
-)
-        ),
-  shop && (
-          React.createElement(
-  "div",
-  { className: "absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-black/80 p-3 backdrop-blur-md sm:gap-3 sm:p-6" },
-  React.createElement(
-  "h2",
-  { className: "bg-gradient-to-r from-lime-300 to-emerald-300 bg-clip-text text-lg font-bold text-transparent sm:text-2xl" },
-  trk("shop_title")
-),
-  React.createElement(SkillTree, { meta: meta, onBuy: buyTree }),
-  React.createElement(
-  "button",
-  {
-  onClick: () => setShop(false),
-  className: "ltp-sheen relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 px-6 py-2.5 font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95"
-},
-  trk("shop_close")
-)
-)
-        )
-),
-  started && !over && !ui.classic && (
-        React.createElement(
-  "div",
-  { style: { position: "absolute", zIndex: 40 }, className: "bottom-[calc(env(safe-area-inset-bottom,0px)+108px)] left-1/2 flex -translate-x-1/2 gap-2" },
-  React.createElement(
-  "button",
-  {
-  onPointerDown: (e) => { e.stopPropagation(); e.preventDefault(); trapBtnAct(); },
-  onClick: trapBtnAct,
-  className: "rounded-2xl border border-orange-300/60 bg-gradient-to-r from-orange-500 to-amber-500 px-3.5 py-2.5 text-sm font-extrabold text-orange-950 shadow-lg shadow-orange-500/40 transition hover:brightness-110 active:scale-95"
-},
-  "🪤 ",
-  React.createElement(
-  "span",
-  { className: "opacity-70" },
-  "(G)"
-)
-),
-  ui.chp < ui.cmax && (
-            React.createElement(
-  "button",
-  {
-  onPointerDown: (e) => { e.stopPropagation(); e.preventDefault(); repairBtnAct(); },
-  onClick: repairBtnAct,
-  className: "rounded-2xl border border-stone-300/60 bg-gradient-to-r from-stone-500 to-stone-400 px-3.5 py-2.5 text-sm font-extrabold text-stone-950 shadow-lg shadow-stone-500/40 transition hover:brightness-110 active:scale-95"
-},
-  "🧱 ",
-  React.createElement(
-  "span",
-  { className: "opacity-70" },
-  "(R)"
-)
-)
-          ),
-  ui.dead > 0 && (
-            React.createElement(
-  "div",
-  {
-  style: { position: "absolute", left: "50%", bottom: "46%", transform: "translateX(-50%)", zIndex: 30 },
-  className: "pointer-events-none rounded-2xl border border-white/15 bg-black/70 px-6 py-3 text-center"
-},
-  React.createElement(
-  "div",
-  { className: "text-2xl" },
-  "👻"
-),
-  React.createElement(
-  "div",
-  { className: "text-xs font-extrabold text-white/85" },
-  trk("mp_respawn").replace("{n}", String(ui.dead))
-)
-)
-          ),
-  ui.twKind && (
-            React.createElement(
-  "button",
-  {
-  onPointerDown: (e) => { e.stopPropagation(); e.preventDefault(); twKindBtnAct(); },
-  onClick: twKindBtnAct,
-  className: "rounded-2xl border border-sky-300/60 bg-gradient-to-r from-sky-500 to-cyan-400 px-3.5 py-2.5 text-sm font-extrabold text-sky-950 shadow-lg shadow-sky-500/40 transition hover:brightness-110 active:scale-95"
-},
-  ui.twKind,
-  " ",
-  React.createElement(
-  "span",
-  { className: "opacity-70" },
-  "(V)"
-)
-)
-          ),
-  ui.twLabel && (
-            React.createElement(
-  "button",
-  {
-  onPointerDown: (e) => { e.stopPropagation(); e.preventDefault(); twBtnAct(); },
-  onClick: twBtnAct,
-  className: "ltp-btn rounded-2xl border border-yellow-300/60 bg-gradient-to-r from-yellow-500 to-amber-400 px-5 py-2.5 text-sm font-extrabold text-yellow-950 shadow-lg shadow-amber-500/40 transition hover:brightness-110 active:scale-95"
-},
-  ui.twLabel,
-  " ",
-  React.createElement(
-  "span",
-  { className: "opacity-70" },
-  "(F)"
-)
-)
-          )
-)
-      ),
-  !isTouch && started && !over && !upgrades && !crate && !sbx && ui.time < 12 && (
-        React.createElement(
-  "div",
-  {
-  className: "pointer-events-none absolute bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] left-1/2 z-20 max-w-[92%] -translate-x-1/2 rounded-full border border-white/10 bg-black/50 px-3 py-1 text-center text-[10px] font-semibold text-white/60 backdrop-blur-sm"
-},
-  trk("hint_kbd")
-)
-      ),
-  !started && !over && (
-        React.createElement(
-  "div",
-  { className: "ltp-startbar" },
-  React.createElement(
-  "button",
-  {
-  onClick: startRun,
-  className: "ltp-btn ltp-sheen mx-auto block w-full max-w-md rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 px-10 py-3.5 text-base font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95 sm:px-14 sm:text-lg"
-},
-  trk("start"),
-  " ",
-  sandboxSel ? "🧪" : "▶"
-)
-)
-      )
-)
+                    }, placeholder: trk("name_ph"), maxLength: 12, autoCapitalize: "off", autoCorrect: "off", className: "w-full rounded-xl border-2 border-white/20 bg-black/40 px-3 py-2 text-center text-sm font-bold text-amber-100 outline-none placeholder:text-white/30 focus:border-amber-300/70 sm:text-base" }), React.createElement("button", { onClick: saveScore, className: "ltp-sheen w-full shrink-0 rounded-xl bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 px-5 py-2 text-sm font-extrabold text-amber-950 transition hover:brightness-110 active:scale-95 sm:w-auto" }, "💾 ", trk("save_score"))), React.createElement("div", { className: "text-[10px] text-white/45" }, trk("board_note")))
+            ), nameSaved && (
+              React.createElement("span", { className: "animate-pulse rounded-lg border border-amber-300/50 bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-100" }, "✅ ", trk("saved_board"))
+            ), React.createElement("button", { onClick: () => setShop(true), className: "rounded-xl border-2 border-lime-400/50 bg-lime-500/15 px-6 py-2 text-sm font-bold text-lime-200 transition hover:bg-lime-500/25 active:scale-95" }, trk("shop_btn")), React.createElement("button", { onClick: backToMenu, className: "ltp-btn ltp-sheen rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 px-8 py-3 font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95" }, trk("again"))))
+        ), shop && (
+          React.createElement("div", { className: "absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-black/80 p-3 backdrop-blur-md sm:gap-3 sm:p-6" }, React.createElement("h2", { className: "bg-gradient-to-r from-lime-300 to-emerald-300 bg-clip-text text-lg font-bold text-transparent sm:text-2xl" }, trk("shop_title")), React.createElement(SkillTree, { meta: meta, onBuy: buyTree }), React.createElement("button", { onClick: () => setShop(false), className: "ltp-sheen relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 px-6 py-2.5 font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95" }, trk("shop_close")))
+        )), started && !over && ui.dead > 0 && (
+        React.createElement("div", { style: { position: "absolute", left: "50%", bottom: "46%", transform: "translateX(-50%)", zIndex: 30 }, className: "pointer-events-none rounded-2xl border border-white/15 bg-black/70 px-6 py-3 text-center" }, React.createElement("div", { className: "text-2xl" }, "👻"), React.createElement("div", { className: "text-xs font-extrabold text-white/85" }, trk("mp_respawn").replace("{n}", String(ui.dead))))
+      ), !isTouch && started && !over && !upgrades && !crate && !sbx && ui.time < 12 && (
+        React.createElement("div", { className: "pointer-events-none absolute bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] left-1/2 z-20 max-w-[92%] -translate-x-1/2 rounded-full border border-white/10 bg-black/50 px-3 py-1 text-center text-[10px] font-semibold text-white/60 backdrop-blur-sm" }, trk("hint_kbd"))
+      ), !started && !over && (
+        React.createElement("div", { className: "ltp-startbar" }, React.createElement("button", { onClick: startRun, className: "ltp-btn ltp-sheen mx-auto block w-full max-w-md rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 px-10 py-3.5 text-base font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95 sm:px-14 sm:text-lg" }, trk("start"), " ", sandboxSel ? "🧪" : "▶"))
+      ))
   );
 }
 

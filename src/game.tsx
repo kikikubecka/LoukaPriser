@@ -34,7 +34,7 @@ function setArenaMode(classic: boolean): void {
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.29.0";
+const GAME_VERSION = "1.30.0";
 const GAME_BUILD = "13. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
@@ -50,7 +50,7 @@ const JOY_R = 46;
 const HERO = {
   speed: 235,
   hp: 100,
-  magnet: 110,
+  magnet: 130,
   dashCd: 1.6,
   dashSpeed: 780,
   dashDur: 0.22,
@@ -444,6 +444,8 @@ type HeroUnit = {
   poisT: number;
   invis: number;
   shieldT: number;
+  mvx: number;
+  mvy: number;
 };
 // 👥 vstup hosta: směr pohybu + dash/ulta/akce tlačítek (vykoná je hostitel)
 type MpInput = { mx: number; my: number; dash: boolean; ult: boolean; act: string };
@@ -1715,7 +1717,7 @@ function loadMeta(): Meta {
           ach: p.ach || {},
           best: p.best || {},
           unlock: p.unlock || {},
-          opts: p.opts ? { snd: true, shk: true, nums: true, ...meta.opts } : { snd: true, shk: true, nums: true },
+          opts: p.opts ? { snd: true, shk: true, nums: true, ...p.opts } : { snd: true, shk: true, nums: true },
           vol: p.vol,
           lang: p.lang,
           daily: p.daily || { key: "", best: 0 },
@@ -2118,7 +2120,8 @@ const LANG: Record<string, Record<string, string>> = {
     spec_ninja: "🌫️ Stínový úhyb: úhyb = 0,55 s nezranitelnost",
     autopause: "🏚️ Přepneš na jinou kartu? Hra se sama pozastaví (auto-pauza).",
     resume: "▶ Pokračovat", quit: "🏁 Ukončit run", quit_confirm: "😱 Opravdu? Klikni znovu!",
-    pause_hint_touch: "Tlačítkem ▶ Pokračovat se vrátíš do hry", pause_hint_kbd: "Nebo stiskni P pro pokračování",
+    pause_hint_touch: "Tlačítkem ▶ Pokračovat se vrátíš do hry", pause_hint_kbd: "Nebo stiskni P / Esc pro pokračování",
+    fs_full: "🖥️ Celá obrazovka", fs_exit: "🗗 Zmenšit",
     over: "💀 Hrdina padl",
     over_level: "Level", over_kills: "Zabití", over_time: "Přežito",
     over_best: "🏆 Rekord", over_clsrec: "rekord", over_combo: "kombo max",
@@ -2130,7 +2133,7 @@ const LANG: Record<string, Record<string, string>> = {
     shop_title: "🌳 Strom dovedností",
     shop_close: "✖ Zavřít",
     hint_touch: "👇 Táhni prstem = pohyb · 💨 = úhyb · ⚡ = ultimátum · zbraně střílí samy",
-    hint_kbd: "⌨️ WASD / šipky = pohyb · Mezerník = úhyb · E = ultimátum · zbraně střílí samy · P = pauza",
+    hint_kbd: "⌨️ WASD / šipky = pohyb · Mezerník = úhyb · E = ultimátum · zbraně střílí samy · P / Esc = pauza",
     legend: "📜 Legenda praví: louka kdysi patřila slepicím. Pak přišly příšery — a pak přišel ty. 🎒 2 zbraně od startu (další sloty v 🌳 stromu) · ⭐ 5. tier = ULTIMÁTNÍ FORMA · ⚔️ fyzické classy neberou magii (a 🪄 naopak) · každé 3 minuty 💀 boss a 📦 bedna",
     records: "🏅 Rekordy za classy", daily_best: "📅 Nejlepší denní výzva:",
     daily_btn: "📅 Denní výzva", daily_on: "ZAP",
@@ -2241,7 +2244,8 @@ const LANG: Record<string, Record<string, string>> = {
     spec_ninja: "🌫️ Shadow Dodge: dash = 0.55 s invulnerability",
     autopause: "🏚️ Switch to another tab? The game auto-pauses.",
     resume: "▶ Resume", quit: "🏁 End run", quit_confirm: "😱 Really? Click again!",
-    pause_hint_touch: "Tap ▶ Resume to return to the game", pause_hint_kbd: "Or press P to continue",
+    pause_hint_touch: "Tap ▶ Resume to return to the game", pause_hint_kbd: "Or press P / Esc to continue",
+    fs_full: "🖥️ Fullscreen", fs_exit: "🗗 Exit fullscreen",
     over: "💀 The hero has fallen",
     over_level: "Level", over_kills: "Kills", over_time: "Survived",
     over_best: "🏆 Best", over_clsrec: "record", over_combo: "combo max",
@@ -2253,7 +2257,7 @@ const LANG: Record<string, Record<string, string>> = {
     shop_title: "🌳 Skill tree",
     shop_close: "✖ Close",
     hint_touch: "👇 Drag your finger = move · 💨 = dash · ⚡ = ultimate · weapons fire on their own",
-    hint_kbd: "⌨️ WASD / arrows = move · Space = dash · E = ultimate · weapons fire on their own · P = pause",
+    hint_kbd: "⌨️ WASD / arrows = move · Space = dash · E = ultimate · weapons fire on their own · P / Esc = pause",
     legend: "📜 Legend says: the meadow once belonged to hens. Then the monsters came — and then you came. 🎒 2 weapons from the start (more slots in the 🌳 tree) · ⭐ tier 5 = ULTIMATE FORM · ⚔️ physical classes take no magic (and 🪄 vice versa) · every 3 minutes a 💀 boss and a 📦 crate",
     records: "🏅 Records per class", daily_best: "📅 Best daily challenge:",
     daily_btn: "📅 Daily challenge", daily_on: "ON",
@@ -2364,7 +2368,8 @@ const LANG: Record<string, Record<string, string>> = {
     spec_ninja: "🌫️ Unik w cień: unik = 0,55 s nietykalności",
     autopause: "🏚️ Przełączysz na inną kartę? Gra się sama zatrzyma (auto-pauza).",
     resume: "▶ Kontynuuj", quit: "🏁 Zakończ run", quit_confirm: "😱 Na pewno? Kliknij ponownie!",
-    pause_hint_touch: "Przyciskiem ▶ Kontynuuj wrócisz do gry", pause_hint_kbd: "Albo naciśnij P, aby kontynuować",
+    pause_hint_touch: "Przyciskiem ▶ Kontynuuj wrócisz do gry", pause_hint_kbd: "Albo naciśnij P / Esc, aby kontynuować",
+    fs_full: "🖥️ Pełny ekran", fs_exit: "🗗 Zmniejsz",
     over: "💀 Bohater poległ",
     over_level: "Poziom", over_kills: "Zabójstwa", over_time: "Przetrwane",
     over_best: "🏆 Rekord", over_clsrec: "rekord", over_combo: "kombo maks.",
@@ -2376,7 +2381,7 @@ const LANG: Record<string, Record<string, string>> = {
     shop_title: "🌳 Drzewko umiejętności",
     shop_close: "✖ Zamknij",
     hint_touch: "👇 Przeciągnij palcem = ruch · 💨 = unik · ⚡ = ultimatum · bronie strzelają same",
-    hint_kbd: "⌨️ WASD / strzałki = ruch · Spacja = unik · E = ultimatum · bronie strzelają same · P = pauza",
+    hint_kbd: "⌨️ WASD / strzałki = ruch · Spacja = unik · E = ultimatum · bronie strzelają same · P / Esc = pauza",
     legend: "📜 Legenda głosi: łąka niegdyś należała do kur. Potem przyszły potwory — a potem przyszedłeś ty. 🎒 2 bronie od startu (kolejne sloty w 🌳 drzewku) · ⭐ 5. poziom = FORMA OSTATECZNA · ⚔️ fizyczne klasy nie biorą magii (i 🪄 odwrotnie) · co 3 minuty 💀 boss i 📦 skrzynia",
     records: "🏅 Rekordy według klas", daily_best: "📅 Najlepsze dzienne wyzwanie:",
     daily_btn: "📅 Dzienne wyzwanie", daily_on: "WŁ.",
@@ -2896,6 +2901,8 @@ function mpAddGuest(g: Game, slot: string, m: any): void {
     poisT: 0,
     invis: 0,
     shieldT: 0,
+    mvx: 0,
+    mvy: 0,
   };
   const rec: PlayerRec = {
     id: slot,
@@ -3310,8 +3317,12 @@ function mpGuestTick(g: Game, dt: number, move: Vec, wantDash: boolean): void {
       vy = (mlen > 0.01 ? move.y : Math.sin(h.angle)) * HERO.dashSpeed;
     } else {
       const sp = HERO.speed * (1 + g.stats.speedMul) * (h.slowT > 0 ? 0.55 : 1) * (h.shieldT > 0 ? 0.5 : 1);
-      vx = move.x * sp;
-      vy = move.y * sp;
+      // 🏃 v1.30: stejná jemná interpolace pohybu jako na hostiteli, ať predikce sedí
+      const acc = 1 - Math.exp(-dt * 13);
+      h.mvx += (move.x - h.mvx) * acc;
+      h.mvy += (move.y - h.mvy) * acc;
+      vx = h.mvx * sp;
+      vy = h.mvy * sp;
     }
     h.x = Math.max(20, Math.min(ARENA_W - 20, h.x + vx * dt));
     h.y = Math.max(MEADOW_TOP, Math.min(MEADOW_BOT, h.y + vy * dt));
@@ -3380,6 +3391,8 @@ function initGame(clsId = "archer", sandbox = false, meta: Meta | null = null, d
       poisT: 0,
       invis: 0,
       shieldT: 0,
+      mvx: 0,
+      mvy: 0,
     },
     weapons: [{ id: cls.weapon, cd: 0.3, lvl: 1 }],
     cls: cls.id,
@@ -5249,8 +5262,12 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
   } else {
     // 🐢 rytíř se vztyčeným štítem se valí jen poloviční rychlostí (dash zůstává plný)
     const sp = HERO.speed * (1 + g.stats.speedMul) * (h.slowT > 0 ? 0.55 : 1) * (h.shieldT > 0 ? 0.5 : 1);
-    vx = mv.x * sp;
-    vy = mv.y * sp;
+    // 🏃 v1.30: jemné rozjezdnění a brzdění - pohyb na klávesnici už nepůsobí roboticky
+    const acc = 1 - Math.exp(-dt * 13);
+    h.mvx += (mv.x - h.mvx) * acc;
+    h.mvy += (mv.y - h.mvy) * acc;
+    vx = h.mvx * sp;
+    vy = h.mvy * sp;
   }
   h.x = Math.max(20, Math.min(ARENA_W - 20, h.x + vx * dt));
   h.y = Math.max(MEADOW_TOP, Math.min(MEADOW_BOT, h.y + vy * dt)); // 🌳 v1.20: jen po louce
@@ -12448,6 +12465,24 @@ function LoukaTisicePriser() {
   const [started, setStarted] = useState(false);
   const [best, setBest] = useState(0);
   const [isTouch, setIsTouch] = useState(false);
+  // 🖥️ v1.30: celá obrazovka - na PC i na mobilu na šířku schová lišty prohlížeče
+  const [isFs, setIsFs] = useState(false);
+  useEffect(() => {
+    const sync = () => setIsFs(!!(document as any).fullscreenElement);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  const toggleFs = useCallback(() => {
+    try {
+      const d = document as any;
+      const el = document.documentElement as any;
+      if (!d.fullscreenElement && !d.webkitFullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else if (d.exitFullscreen) d.exitFullscreen();
+      else if (d.webkitExitFullscreen) d.webkitExitFullscreen();
+    } catch {}
+  }, []);
   const [clsSel, setClsSel] = useState("archer");
   const [sandboxSel, setSandboxSel] = useState(false);
   const [menuTab, setMenuTab] = useState<"cls" | "mp" | "board" | "tree" | "more">("cls");
@@ -13125,7 +13160,7 @@ function LoukaTisicePriser() {
         if (MPNET.role === "guest") mpGuestAct("twkind");
         else cycleTowerSel(gameRef.current);
       }
-      if (e.code === "KeyP") {
+      if (e.code === "KeyP" || e.code === "Escape") {
         const g = gameRef.current;
         if (g.running && !g.paused && !g.over) g.userPaused = !g.userPaused;
       }
@@ -13180,6 +13215,21 @@ function LoukaTisicePriser() {
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [upgrades, crate]);
+
+  // ⏎ v1.30: Enter v menu spustí run - na PC se dá hrát celé jen z klávesnice
+  useEffect(() => {
+    const onEnter = (e: KeyboardEvent) => {
+      if (e.code !== "Enter" || started || over) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (upgrades || crate || shop || hudEdit || sbx) return;
+      e.preventDefault();
+      startRun();
+    };
+    window.addEventListener("keydown", onEnter);
+    return () => window.removeEventListener("keydown", onEnter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, over, upgrades, crate, shop, hudEdit, sbx]);
 
   const toCanvasPos = (e: React.PointerEvent<HTMLCanvasElement>): Vec => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -13388,6 +13438,12 @@ function LoukaTisicePriser() {
         @media (min-width: 640px) { .ltp-chip { font-size: 11px; } }
         .ltp-startbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 60; padding: .9rem 1rem calc(env(safe-area-inset-bottom,0px) + 12px); background: #061410; border-top: 1px solid rgba(52,211,153,.3); box-shadow: 0 -12px 32px rgba(0,0,0,.5); pointer-events: none; }
         .ltp-startbar > * { pointer-events: auto; }
+        /* 📱 v1.30: na mobilu na šířku je málo výšky - dotykové ovládání a HUD se zkomprimují */
+        @media (orientation: landscape) and (max-height: 500px) {
+          .ltp-tbtn { height: 52px !important; width: 52px !important; font-size: 20px !important; }
+          .ltp-pbtn { height: 34px !important; width: 34px !important; }
+          .ltp-hud { gap: .25rem !important; }
+        }
         .ltp-sbxsec { border: 1px solid rgba(255,255,255,.1); border-radius: 1rem; background: rgba(255,255,255,.04); padding: .6rem .7rem; }
         .ltp-sbxsec h4 { margin: 0 0 .5rem .2rem; font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(240,171,252,.8); text-align: left; }
         .ltp-spawn { border-radius: .7rem; border: 1px solid; padding: .32rem .6rem; font-size: 10px; font-weight: 700; transition: transform .12s ease, filter .12s ease; }
@@ -13588,7 +13644,7 @@ function LoukaTisicePriser() {
           {isTouch && started && !over && !upgrades && !crate && !sbx && (
             <button
               aria-label="Pauza"
-              className="pointer-events-auto flex h-9 w-9 touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black/50 text-xs active:bg-white/25 sm:h-10 sm:w-10 sm:text-sm"
+              className="ltp-pbtn pointer-events-auto flex h-9 w-9 touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black/50 text-xs active:bg-white/25 sm:h-10 sm:w-10 sm:text-sm"
               onClick={() => {
                 if (hudEdit) return; // 🎨 v editoru HUD tlačítko nereaguje
                 const g = gameRef.current;
@@ -13673,7 +13729,7 @@ function LoukaTisicePriser() {
             >
               <button
                 aria-label="Úhyb"
-                className="relative flex h-16 w-16 touch-none select-none items-center justify-center rounded-full border-2 border-sky-300/60 text-2xl transition active:scale-95 active:bg-sky-400/70 sm:h-20 sm:w-20 sm:text-3xl"
+                className="ltp-tbtn relative flex h-16 w-16 touch-none select-none items-center justify-center rounded-full border-2 border-sky-300/60 text-2xl transition active:scale-95 active:bg-sky-400/70 sm:h-20 sm:w-20 sm:text-3xl"
                 style={{
                   background: ui.dash >= 1 ? "rgba(56,189,248,0.35)" : "rgba(30,41,59,0.6)",
                   opacity: ui.dash >= 1 ? 1 : 0.55,
@@ -13694,7 +13750,7 @@ function LoukaTisicePriser() {
               </button>
               <button
                 aria-label="Ultimátum"
-                className="relative flex h-14 w-14 touch-none select-none items-center justify-center rounded-full border-2 border-fuchsia-300/60 text-xl transition active:scale-95 sm:h-16 sm:w-16 sm:text-2xl"
+                className="ltp-tbtn relative flex h-14 w-14 touch-none select-none items-center justify-center rounded-full border-2 border-fuchsia-300/60 text-xl transition active:scale-95 sm:h-16 sm:w-16 sm:text-2xl"
                 style={{
                   background: ui.ult <= 0 ? "rgba(217,70,239,0.45)" : "rgba(30,41,59,0.6)",
                   opacity: ui.ult <= 0 ? 1 : 0.6,
@@ -13805,7 +13861,16 @@ function LoukaTisicePriser() {
               <h2 className="ltp-title">
                 🌾 {trk("title")}
               </h2>
-              <div className="text-[10px] font-semibold tracking-wide text-white/40">v{GAME_VERSION} · {GAME_BUILD}</div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-semibold tracking-wide text-white/40">v{GAME_VERSION} · {GAME_BUILD}</span>
+                <button
+                  aria-label="Fullscreen"
+                  onClick={toggleFs}
+                  className="rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold text-white/60 transition active:scale-95 hover:bg-white/15"
+                >
+                  {isFs ? "🗗" : "🖥️"}
+                </button>
+              </div>
               <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
                 <span className="ltp-chip">🏆 {trk("menu_best")}: 🌱{Math.max(best, ...Object.values(meta.best || {}))}</span>
                 <span className="ltp-chip">🌱 {meta.pts} {trk("seeds")}</span>
@@ -14577,6 +14642,13 @@ function LoukaTisicePriser() {
               >
                 {trk("hud_edit")}
               </button>
+              {/* 🖥️ v1.30: celá obrazovka přímo z pauzy */}
+              <button
+                onClick={toggleFs}
+                className="rounded-xl border-2 border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white/80 transition active:scale-95"
+              >
+                {isFs ? trk("fs_exit") : trk("fs_full")}
+              </button>
             </div>
             {/* 📊 rozpad poškození podle zdrojů (top 5) */}
             {(() => {
@@ -14828,6 +14900,12 @@ function LoukaTisicePriser() {
               {ui.twLabel} <span className="opacity-70">(F)</span>
             </button>
           )}
+        </div>
+      )}
+      {/* ⌨️ v1.30: na PC si první vteřiny runu připomeneš ovládání */}
+      {!isTouch && started && !over && !upgrades && !crate && !sbx && ui.time < 12 && (
+        <div className="pointer-events-none absolute bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] left-1/2 z-20 max-w-[92%] -translate-x-1/2 rounded-full border border-white/10 bg-black/50 px-3 py-1 text-center text-[10px] font-semibold text-white/60 backdrop-blur-sm">
+          {trk("hint_kbd")}
         </div>
       )}
       {/* 📌 Spustit run - vlastní vrstva mimo herní scénu, přilepená ke spodku fixního rootu:

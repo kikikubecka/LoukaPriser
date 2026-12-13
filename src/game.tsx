@@ -34,8 +34,8 @@ function setArenaMode(classic: boolean): void {
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.28.0";
-const GAME_BUILD = "12. 12. 2026";
+const GAME_VERSION = "1.29.0";
+const GAME_BUILD = "13. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
 let VW = 960;
@@ -561,7 +561,6 @@ type Game = {
   crateBonus: number;
   dmgSrc: Record<string, number>;
   opts: { snd: boolean; shk: boolean; nums: boolean };
-  achToast: string[];
   lastBoomSfx?: number;
   // ✨ v1.27: pasti, eventy, typy věží, evoluce, statistiky trofejí
   traps: { x: number; y: number; t: number }[];
@@ -2053,7 +2052,7 @@ function trk(k: string): string {
 const LANG: Record<string, Record<string, string>> = {
   cs: {
     title: "Louka příšer",
-    tab_mp: "Hráči",
+    tab_mp: "Ko-op",
     mp_create: "Vytvořit místnost",
     mp_join: "Připojit se",
     mp_code_lbl: "Kód místnosti",
@@ -2072,7 +2071,11 @@ const LANG: Record<string, Record<string, string>> = {
     mp_note: "Online ko-op pro až 3 hráče přes P2P spojení (experimentální, bez serveru). Každý hraje jinou classu, peníze i hrad sdílíte, upgrady má každý vlastní.",
     mp_respawn: "Oživení za {n} s…",
     mp_leave: "🚪 Opustit místnost",
-    tab_cls: "Classa", tab_trophy: "Trofeje", tab_sbx: "Sandbox", tab_meta: "Semínka", tab_board: "Žebříček", tab_tree: "Strom", menu_best: "Rekord",
+    mp_host_desc: "Vytvoříš místnost a kód pošleš kamarádům. Jsi hostitel — ty spouštíš run.",
+    mp_guest_desc: "Zadej kód od hostitele a připoj se k jeho hře.",
+    mp_slot_empty: "Čeká na hráče…",
+    more_lang: "🌍 Jazyk",
+    tab_cls: "Hráč", tab_sbx: "Sandbox", tab_meta: "Semínka", tab_board: "Žebříček", tab_tree: "Strom", tab_more: "Více", menu_best: "Rekord",
     sbx_live: "Živé staty", sbx_sec_actions: "⚡ Akce", sbx_sec_boss: "👑 Bossové", sbx_sec_mini: "🌟 Mini-bossové", sbx_sec_enemies: "👾 Nepřátelé",
     board_title: "Žebříček nejlepších runů",
     board_empty: "Zatím tu nic není. Zahaj run, zapis se a vyhrávej 🥇",
@@ -2149,7 +2152,7 @@ const LANG: Record<string, Record<string, string>> = {
     reset_btn: "🔄 Restart upgradů (smaže semínka, strom i koruny)",
     reset_w1: "⚠️ OPRAVDU? Smažou se upgrady, semínka i koruny! (potvrď 2×)",
     reset_w2: "😱 POSLEDNÍ ŠANCE — po kliknutí už nic nevrátíš!",
-    reset_done: "✅ Upgrady smazány — rekordy a trofeje zůstávají",
+    reset_done: "✅ Upgrady smazány — rekordy zůstávají",
     locked: "chybí 🌱",
     diff_0: "Procházka", diff_1: "Normál", diff_2: "Peklo",
     w_rain: "Déšť", w_storm: "Bouřka", w_wind: "Silný vítr",
@@ -2165,14 +2168,14 @@ const LANG: Record<string, Record<string, string>> = {
     tw_build: "🔧 Postavit věž", tw_up: "⬆️ Vylepšit věž", tw_sniper: "🎯 Odstřelovačka",
     twk_guard: "🛡️ Stráž", twk_mortar: "💣 Minomet", twk_frost: "❄️ Mrazák", twk_tesla: "⚡ Tesla",
     save_title: "💾 Tvoje postava",
-    save_note: "Zkopíruj si kód postavy a schovej ho. Na jiném zařízení ho vlož níže a dostaneš semínka, strom, koruny, trofeje i žebříček.",
+    save_note: "Zkopíruj si kód postavy a schovej ho. Na jiném zařízení ho vlož níže a dostaneš semínka, strom, koruny i žebříček.",
     save_copy: "📋 Zkopírovat", save_paste: "📥 Načíst kód", save_copied: "✅ Zkopírováno!",
     save_imported: "✅ Postava načtena!", save_bad: "❌ Neplatný kód", save_ph: "Vlož kód postavy…",
     over_rank: "Umístění",
   },
   en: {
     title: "Meadow of Monsters",
-    tab_mp: "Players",
+    tab_mp: "Co-op",
     mp_create: "Create room",
     mp_join: "Join",
     mp_code_lbl: "Room code",
@@ -2191,7 +2194,11 @@ const LANG: Record<string, Record<string, string>> = {
     mp_note: "Online co-op for up to 3 players over P2P (experimental, no server). Different class each, shared coins and castle, own upgrades.",
     mp_respawn: "Reviving in {n}s…",
     mp_leave: "🚪 Leave room",
-    tab_cls: "Classes", tab_trophy: "Trophies", tab_sbx: "Sandbox", tab_meta: "Seeds", tab_board: "Leaderboard", tab_tree: "Tree", menu_best: "Best",
+    mp_host_desc: "You create the room and share the code with friends. You are the host — you start the run.",
+    mp_guest_desc: "Enter the code from the host and join their game.",
+    mp_slot_empty: "Waiting for a player…",
+    more_lang: "🌍 Language",
+    tab_cls: "Player", tab_sbx: "Sandbox", tab_meta: "Seeds", tab_board: "Leaderboard", tab_tree: "Tree", tab_more: "More", menu_best: "Best",
     sbx_live: "Live stats", sbx_sec_actions: "⚡ Actions", sbx_sec_boss: "👑 Bosses", sbx_sec_mini: "🌟 Mini-bosses", sbx_sec_enemies: "👾 Enemies",
     board_title: "Best runs leaderboard",
     board_empty: "Nothing here yet. Start a run, sign in and win 🥇",
@@ -2268,7 +2275,7 @@ const LANG: Record<string, Record<string, string>> = {
     reset_btn: "🔄 Restart upgrades (wipes seeds, tree and crowns)",
     reset_w1: "⚠️ REALLY? Upgrades, seeds and crowns will be wiped! (confirm 2×)",
     reset_w2: "😱 LAST CHANCE — there is no undo after this!",
-    reset_done: "✅ Upgrades wiped — records and trophies stay",
+    reset_done: "✅ Upgrades wiped — records stay",
     locked: "need 🌱",
     diff_0: "Walk", diff_1: "Normal", diff_2: "Hell",
     w_rain: "Rain", w_storm: "Storm", w_wind: "Strong wind",
@@ -2284,14 +2291,14 @@ const LANG: Record<string, Record<string, string>> = {
     tw_build: "🔧 Build tower", tw_up: "⬆️ Upgrade tower", tw_sniper: "🎯 Sniper",
     twk_guard: "🛡️ Guard", twk_mortar: "💣 Mortar", twk_frost: "❄️ Frost", twk_tesla: "⚡ Tesla",
     save_title: "💾 Your hero",
-    save_note: "Copy your hero code and keep it safe. Paste it on another device to restore seeds, the skill tree, crowns, trophies and the leaderboard.",
+    save_note: "Copy your hero code and keep it safe. Paste it on another device to restore seeds, the skill tree, crowns and the leaderboard.",
     save_copy: "📋 Copy", save_paste: "📥 Load code", save_copied: "✅ Copied!",
     save_imported: "✅ Hero imported!", save_bad: "❌ Invalid code", save_ph: "Paste hero code…",
     over_rank: "Rank",
   },
   pl: {
     title: "Łąka potworów",
-    tab_mp: "Gracze",
+    tab_mp: "Ko-op",
     mp_create: "Utwórz pokój",
     mp_join: "Dołącz",
     mp_code_lbl: "Kod pokoju",
@@ -2310,7 +2317,11 @@ const LANG: Record<string, Record<string, string>> = {
     mp_note: "Online ko-op dla do 3 graczy przez P2P (eksperymentalne, bez serwera). Każdy z inną klasą, wspólne monety i zamek, własne ulepszenia.",
     mp_respawn: "Odrodzenie za {n}s…",
     mp_leave: "🚪 Opuść pokój",
-    tab_cls: "Klasy", tab_trophy: "Trofea", tab_sbx: "Sandbox", tab_meta: "Nasiona", tab_board: "Tablica", tab_tree: "Drzewko", menu_best: "Rekord",
+    mp_host_desc: "Tworzysz pokój i wysyłasz kod znajomym. Jesteś hostem — to ty startujesz grę.",
+    mp_guest_desc: "Wpisz kod od hosta i dołącz do jego gry.",
+    mp_slot_empty: "Czekanie na gracza…",
+    more_lang: "🌍 Język",
+    tab_cls: "Gracz", tab_sbx: "Sandbox", tab_meta: "Nasiona", tab_board: "Tablica", tab_tree: "Drzewko", tab_more: "Więcej", menu_best: "Rekord",
     sbx_live: "Staty na żywo", sbx_sec_actions: "⚡ Akcje", sbx_sec_boss: "👑 Bossowie", sbx_sec_mini: "🌟 Mini-bossowie", sbx_sec_enemies: "👾 Wrogowie",
     board_title: "Tablica najlepszych runów",
     board_empty: "Jeszcze nic tu nie ma. Zacznij run, zapisz się i wygrywaj 🥇",
@@ -2387,7 +2398,7 @@ const LANG: Record<string, Record<string, string>> = {
     reset_btn: "🔄 Restart ulepszeń (kasuje nasiona, drzewko i korony)",
     reset_w1: "⚠️ NAPRAWDĘ? Skasują się ulepszenia, nasiona i korony! (potwierdź 2×)",
     reset_w2: "😱 OSTATNIA SZANSA — po kliknięciu nie ma odwrotu!",
-    reset_done: "✅ Ulepszenia skasowane — rekordy i trofea zostają",
+    reset_done: "✅ Ulepszenia skasowane — rekordy zostają",
     locked: "brak 🌱",
     diff_0: "Spacer", diff_1: "Norma", diff_2: "Piekło",
     w_rain: "Deszcz", w_storm: "Burza", w_wind: "Silny wiatr",
@@ -2403,36 +2414,12 @@ const LANG: Record<string, Record<string, string>> = {
     tw_build: "🔧 Postaw wieżę", tw_up: "⬆️ Ulepsz wieżę", tw_sniper: "🎯 Snajper",
     twk_guard: "🛡️ Straż", twk_mortar: "💣 Moździerz", twk_frost: "❄️ Mroźak", twk_tesla: "⚡ Tesla",
     save_title: "💾 Twój bohater",
-    save_note: "Skopiuj kod bohatera i zachowaj go. Wklej go na innym urządzeniu, aby odzyskać nasiona, drzewko, korony, trofea i tablicę wyników.",
+    save_note: "Skopiuj kod bohatera i zachowaj go. Wklej go na innym urządzeniu, aby odzyskać nasiona, drzewko, korony i tablicę wyników.",
     save_copy: "📋 Kopiuj", save_paste: "📥 Wczytaj kod", save_copied: "✅ Skopiowano!",
     save_imported: "✅ Bohater wczytany!", save_bad: "❌ Nieprawidłowy kod", save_ph: "Wklej kod bohatera…",
     over_rank: "Miejsce",
   },
 };
-
-// 🏆 TROFEJE - trvalé úspěchy s odměnou do semínek (kontrolují se v průběhu i na konci runu)
-const ACHIEVEMENTS: { id: string; emoji: string; name: string; desc: string; reward: number; cond: (g: Game) => boolean }[] = [
-  { id: "first_blood", emoji: "🗡️", name: "První krev", desc: "Zabij 25 nepřátel v jednom runu", reward: 25, cond: (g) => g.kills >= 25 },
-  { id: "slayer", emoji: "💀", name: "Pobití louky", desc: "Zabij 300 nepřátel v jednom runu", reward: 125, cond: (g) => g.kills >= 300 },
-  { id: "boss1", emoji: "👑", name: "Královrah", desc: "Zabij prvního bosse", reward: 75, cond: (g) => g.bossKills >= 1 },
-  { id: "boss5", emoji: "☠️", name: "Kat bosů", desc: "Zabij 5 bossů v jednom runu", reward: 200, cond: (g) => g.bossKills >= 5 },
-  { id: "lv20", emoji: "⭐", name: "Dvouciferný", desc: "Dosáhni 20. levelu", reward: 100, cond: (g) => g.level >= 20 },
-  { id: "survive10", emoji: "⏱️", name: "Maratónec", desc: "Přežij 10 minut", reward: 150, cond: (g) => g.time >= 600 },
-  { id: "combo20", emoji: "🔥", name: "Nepřetržitý řetěz", desc: "Dosáhni kombo 20", reward: 75, cond: (g) => g.comboBest >= 20 },
-  { id: "nightowl", emoji: "🌙", name: "Dítě noci", desc: "Zabij 100 nepřátel v noci (v jednom runu)", reward: 100, cond: (g) => g.nightKills >= 100 },
-  { id: "plasma", emoji: "💥", name: "Plazmový architekt", desc: "Odemkni plazmovou turetku", reward: 150, cond: (g) => g.tKinds.includes("plasma") },
-  { id: "hellrun", emoji: "😈", name: "Pekelník", desc: "Zabij bosse v Pekle", reward: 250, cond: (g) => g.bossKills >= 1 && g.diff === 2 },
-  { id: "pact3", emoji: "📜", name: "Sběratel kleteb", desc: "Uzavři 3 pakty v jednom runu", reward: 100, cond: (g) => g.pactTaken.length >= 3 },
-  { id: "turret10", emoji: "⚙️", name: "Zámečník", desc: "Polož 10 turetek v jednom runu", reward: 50, cond: (g) => g.nextTid >= 11 },
-  { id: "trapper", emoji: "🪤", name: "Pastíř", desc: "Polož 10 pastí v jednom runu", reward: 75, cond: (g) => g.trapsPlaced >= 10 },
-  { id: "mason", emoji: "🧱", name: "Zedník", desc: "5× oprav hrad za jeden run", reward: 75, cond: (g) => g.repairs >= 5 },
-  { id: "gob3", emoji: "🧨", name: "Skřítkobijec", desc: "Chyť 3 pokladní skřítky v jednom runu", reward: 100, cond: (g) => g.goblinsKilled >= 3 },
-  { id: "moon1", emoji: "🩸", name: "Dítě krvavého měsíce", desc: "Přežij krvavý měsíc", reward: 100, cond: (g) => g.bloodMoons >= 1 },
-  { id: "rich", emoji: "💰", name: "Bohatý pastýř", desc: "Vydělej 100 mincí v jednom runu", reward: 100, cond: (g) => g.coinsEarned >= 100 },
-  { id: "evol", emoji: "✨", name: "Evolucionář", desc: "Vyviň zbraň na 5. úrovni", reward: 150, cond: (g) => g.evolvedN >= 1 },
-  { id: "sniper", emoji: "🎯", name: "Odstřelovač", desc: "Postav odstřelovačku", reward: 75, cond: (g) => g.towers4 >= 1 },
-  { id: "twvar", emoji: "🔬", name: "Věžový alchymista", desc: "Postav 3 různé druhy věží v jednom runu", reward: 150, cond: (g) => g.towerKindsArr.length >= 3 },
-];
 
 // 🌦️ POČASÍ - náhodné epizody se zvláštními pravidly
 const WEATHERS: Record<string, { emoji: string; name: string }> = {
@@ -2448,18 +2435,6 @@ function heroDmgMul(g: Game): number {
 }
 function comboXpMul(g: Game): number {
   return 1 + Math.min(1, g.combo * 0.03);
-}
-
-// 🏆 kontrola trofejí v průběhu runu - grant přidá odměnu do mety (React callback)
-function checkAch(g: Game, grant: (id: string, reward: number) => void): void {
-  for (const a of ACHIEVEMENTS) {
-    if (g.achToast.indexOf(a.id) === -1 && a.cond(g)) {
-      g.achToast.push(a.id);
-      addText(g, g.hero.x, g.hero.y - 70, `${a.emoji} TROFEJ: ${a.name}!`, 48, 17);
-      playSfx(g, "ding");
-      grant(a.id, a.reward);
-    }
-  }
 }
 
 // ⚖️ OBTÍŽNOSTI: multiplikátory HP/dmg nepřátel a výnosu semínek
@@ -3509,7 +3484,6 @@ function initGame(clsId = "archer", sandbox = false, meta: Meta | null = null, d
     crateBonus: 0,
     dmgSrc: {},
     opts: meta && meta.opts ? { snd: true, shk: true, nums: true, ...meta.opts } : { snd: true, shk: true, nums: true },
-    achToast: [],
     traps: [],
     towerCdMul: 1,
     coinLuck: 1,
@@ -3569,7 +3543,6 @@ function initGame(clsId = "archer", sandbox = false, meta: Meta | null = null, d
       const tl = meta.tree?.[tn.id] || 0;
       if (tl > 0) tn.apply(g, tl);
     }
-    if (meta.ach) g.achToast = Object.keys(meta.ach);
   }
   // 👥 v1.28: místní hráč = první záznam v seznamu hráčů. Objekty (hero/stats/weapons)
   // aliasují g.*, takže všechen singleplayer kód běží beze změn; primitiva drží
@@ -12477,7 +12450,7 @@ function LoukaTisicePriser() {
   const [isTouch, setIsTouch] = useState(false);
   const [clsSel, setClsSel] = useState("archer");
   const [sandboxSel, setSandboxSel] = useState(false);
-  const [menuTab, setMenuTab] = useState<"cls" | "mp" | "trophy" | "board" | "sbx" | "tree" | "save">("cls");
+  const [menuTab, setMenuTab] = useState<"cls" | "mp" | "board" | "tree" | "more">("cls");
   // 🔄 restart hry - potvrzení 0..2 (třikrát kliknout) + krátké "hotovo" hlášení
   const [resetStep, setResetStep] = useState(0);
   const [resetDone, setResetDone] = useState(false);
@@ -12506,8 +12479,6 @@ function LoukaTisicePriser() {
   // ⚖️ obtížnost, 🐾 mazlíček, 📅 denní výzva, 💰 otevřený obchod
   const [diffSel, setDiffSel] = useState(1);
   const [dailyRun, setDailyRun] = useState(false);
-  // 🏆 trofeje odemčené během právě probíhajícího runu (zobrazí se na konci)
-  const [newAch, setNewAch] = useState<string[]>([]);
   // 😱 dvojité potvrzení ukončení runu (nechceme nechtěné kliky)
   const [confirmQuit, setConfirmQuit] = useState(false);
   // 🌍 jazyk rozhraní (🇨🇿/🇬🇧/🇵🇱) - perzistuje se do mety
@@ -12615,7 +12586,6 @@ function LoukaTisicePriser() {
       setUpgrades(null);
       setCrate(null);
       setSbx(null);
-      setNewAch([]);
       setConfirmQuit(false);
       setStarted(true);
       addText(g0, g0.hero.x, g0.hero.y - 60, "👥 Multiplayer — přežijte spolu!", 130, 18);
@@ -12865,7 +12835,6 @@ function LoukaTisicePriser() {
     setUpgrades(null);
     setCrate(null);
     setSbx(null);
-    setNewAch([]);
     setConfirmQuit(false);
     setStarted(true);
     // 📣 hlásatel - úvodní pokřik nového runu
@@ -12938,7 +12907,6 @@ function LoukaTisicePriser() {
     let raf = 0;
     let last = performance.now();
     let uiT = 0;
-    let achT = 0;
     let qTime = 0;
     let qFrames = 0;
     let prevOver = false;
@@ -13024,24 +12992,6 @@ function LoukaTisicePriser() {
         g.crateOpen = false;
         g.paused = true;
         setCrate(pickCrateUpgrades(g));
-      }
-
-
-      // 🏆 trofeje - kontrola každé ~2 s, odměna se zapisuje do mety jen jednou
-      achT += dt;
-      if (achT > 2) {
-        achT = 0;
-        if (g.running && !g.over && !g.sandbox) {
-          checkAch(g, (id, reward) => {
-            setNewAch((a) => (a.indexOf(id) === -1 ? [...a, id] : a));
-            setMeta((m) => {
-              if (m.ach?.[id]) return m;
-              const nm = { ...m, pts: m.pts + reward, ach: { ...(m.ach || {}), [id]: true } };
-              saveMeta(nm);
-              return nm;
-            });
-          });
-        }
       }
 
       // 👑 koruna za finálního bosse - hned připsaná do mety (i kdyby ses hned potom zabil)
@@ -13862,42 +13812,15 @@ function LoukaTisicePriser() {
                 {(meta.board || [])[0] && <span className="ltp-chip border-amber-300/40 bg-amber-400/15 text-amber-200">🥇 {(meta.board || [])[0].name} · 🌱{(meta.board || [])[0].score}</span>}
               </div>
             </div>
-            {/* 🌍 výběr jazyka */}
-            <div className="flex shrink-0 items-center justify-center gap-1.5">
-              {LANGS.map((lg) => (
-                <button
-                  key={lg.id}
-                  onClick={() => changeLang(lg.id)}
-                  className={`rounded-xl border-2 px-2.5 py-1 text-[10px] font-bold transition active:scale-95 sm:text-xs ${
-                    lang === lg.id ? "border-sky-400/70 bg-sky-500/25 text-sky-100" : "border-white/10 bg-white/5 text-white/55"
-                  }`}
-                >
-                  {lg.flag} {lg.label}
-                </button>
-              ))}
-              {/* 🎨 v1.19 editor HUD - rozházej si minimapu, životy a abilitky po obrazovce dle libosti */}
-              <button
-                aria-label="Editor HUD"
-                onClick={() => {
-                  setHudSel("bars");
-                  setHudEdit(true);
-                }}
-                className="rounded-xl border-2 border-sky-400/50 bg-sky-500/20 px-2.5 py-1 text-[10px] font-bold text-sky-100 transition active:scale-95 sm:text-xs"
-              >
-                🎨
-              </button>
-            </div>
-            {/* taby: classa / trofeje / sandbox / semínka */}
+            {/* taby: hráč / ko-op / strom / žebříček / více */}
             <div className="ltp-glass relative z-10 flex w-full max-w-2xl shrink-0 items-center justify-center gap-1.5 rounded-2xl p-1.5">
               {(
                 [
-                  { id: "cls", emoji: "🎭", label: "Classa" },
-                  { id: "mp", emoji: "👥", label: "Hráči" },
-                  { id: "trophy", emoji: "🏆", label: "Trofeje" },
-                  { id: "board", emoji: "🥇", label: "Žebříček" },
-                  { id: "sbx", emoji: "🧪", label: "Sandbox" },
+                  { id: "cls", emoji: "🎭", label: "Hráč" },
+                  { id: "mp", emoji: "👥", label: "Ko-op" },
                   { id: "tree", emoji: "🌳", label: "Strom" },
-                  { id: "save", emoji: "💾", label: "Postava" },
+                  { id: "board", emoji: "🥇", label: "Žebříček" },
+                  { id: "more", emoji: "⚙️", label: "Více" },
                 ] as const
               ).map((tb) => (
                 <button
@@ -14032,28 +13955,42 @@ function LoukaTisicePriser() {
                 <div className="flex w-full max-w-2xl flex-col items-center gap-2.5">
                   {mpUiState.role === "off" && (
                     <>
-                      <button
-                        onClick={() => mpHostCreate(meta.lastName || "Hostitel", clsSel)}
-                        className="ltp-btn w-full max-w-sm rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 px-6 py-3 text-sm font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95"
-                      >
-                        👪 {trk("mp_create")}
-                      </button>
-                      <div className="flex w-full max-w-sm items-center gap-2">
-                        <input
-                          value={mpJoinCode}
-                          onChange={(e) => setMpJoinCode(e.target.value.toUpperCase())}
-                          placeholder={trk("mp_code_ph")}
-                          maxLength={5}
-                          className="ltp-glass w-full rounded-2xl border-2 border-white/15 bg-black/30 px-4 py-2.5 text-center text-lg font-black tracking-[0.3em] text-white placeholder:tracking-normal placeholder:text-sm placeholder:font-normal placeholder:text-white/35"
-                        />
-                        <button
-                          onClick={() => {
-                            if (mpJoinCode.trim().length >= 4) mpGuestJoin(mpJoinCode.trim(), meta.lastName || "Hráč", clsSel);
-                          }}
-                          className="ltp-btn shrink-0 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-300 px-4 py-2.5 text-sm font-extrabold text-amber-950 transition hover:brightness-110 active:scale-95"
-                        >
-                          🔑 {trk("mp_join")}
-                        </button>
+                      <div className="grid w-full gap-2 sm:grid-cols-2">
+                        {/* 👪 hostitel - založí místnost a rozešle kód */}
+                        <div className="ltp-glass flex flex-col items-center gap-2 rounded-2xl border border-emerald-300/25 p-4 text-center">
+                          <span className="text-4xl drop-shadow-[0_0_10px_rgba(52,211,153,.5)]">👪</span>
+                          <span className="text-sm font-extrabold text-emerald-100">{trk("mp_create")}</span>
+                          <span className="text-[10px] leading-relaxed text-white/55">{trk("mp_host_desc")}</span>
+                          <button
+                            onClick={() => mpHostCreate(meta.lastName || "Hostitel", clsSel)}
+                            className="ltp-btn mt-auto w-full rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 px-6 py-2.5 text-sm font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95"
+                          >
+                            ▶ {trk("mp_create")}
+                          </button>
+                        </div>
+                        {/* 🔑 host - zadá kód od hostitele */}
+                        <div className="ltp-glass flex flex-col items-center gap-2 rounded-2xl border border-amber-300/25 p-4 text-center">
+                          <span className="text-4xl drop-shadow-[0_0_10px_rgba(251,191,36,.5)]">🔑</span>
+                          <span className="text-sm font-extrabold text-amber-100">{trk("mp_join")}</span>
+                          <span className="text-[10px] leading-relaxed text-white/55">{trk("mp_guest_desc")}</span>
+                          <div className="mt-auto flex w-full items-center gap-2">
+                            <input
+                              value={mpJoinCode}
+                              onChange={(e) => setMpJoinCode(e.target.value.toUpperCase())}
+                              placeholder={trk("mp_code_ph")}
+                              maxLength={5}
+                              className="w-full rounded-2xl border-2 border-white/15 bg-black/30 px-3 py-2 text-center text-lg font-black tracking-[0.3em] text-white placeholder:tracking-normal placeholder:text-sm placeholder:font-normal placeholder:text-white/35"
+                            />
+                            <button
+                              onClick={() => {
+                                if (mpJoinCode.trim().length >= 4) mpGuestJoin(mpJoinCode.trim(), meta.lastName || "Hráč", clsSel);
+                              }}
+                              className="ltp-btn shrink-0 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-300 px-4 py-2 text-lg font-extrabold text-amber-950 transition hover:brightness-110 active:scale-95"
+                            >
+                              🔑
+                            </button>
+                          </div>
+                        </div>
                       </div>
                       <p className="max-w-md rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70 sm:text-[11px]">
                         {trk("mp_note")}
@@ -14061,28 +13998,19 @@ function LoukaTisicePriser() {
                     </>
                   )}
                   {mpUiState.role !== "off" && (
-                    <>
+                    <div className="flex w-full max-w-sm flex-col items-center gap-2.5">
                       {mpUiState.role === "host" ? (
-                        <>
-                          <div className="ltp-glass flex flex-col items-center gap-1 rounded-2xl border-2 border-emerald-300/40 px-8 py-3">
-                            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-200/70">{trk("mp_code_lbl")}</span>
-                            <span className="text-3xl font-black tracking-[0.35em] text-emerald-100">{mpUiState.code}</span>
-                          </div>
-                          <button
-                            onClick={() => {
-                              try {
-                                navigator.clipboard.writeText(mpUiState.code);
-                              } catch {}
-                              setMpCopied(true);
-                              setTimeout(() => setMpCopied(false), 1500);
-                            }}
-                            className="ltp-btn rounded-xl border border-white/15 bg-white/10 px-4 py-1.5 text-[11px] font-bold text-white/80 active:scale-95"
-                          >
-                            {mpCopied ? "✅ " + trk("mp_copied") : "📋 " + trk("mp_copy")}
-                          </button>
-                        </>
+                        <div className="ltp-glass flex w-full flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-emerald-300/40 px-6 py-3">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-200/70">{trk("mp_code_lbl")}</span>
+                          <span className="text-3xl font-black tracking-[0.35em] text-emerald-100 drop-shadow-[0_0_12px_rgba(52,211,153,.45)]">{mpUiState.code}</span>
+                        </div>
                       ) : (
-                        <div className={"ltp-glass rounded-2xl border-2 px-6 py-3 text-center text-sm font-bold " + (mpUiState.status === "connected" ? "border-emerald-300/40 text-emerald-100" : "border-white/15 text-white/75")}>
+                        <div
+                          className={
+                            "ltp-glass w-full rounded-2xl border-2 px-6 py-2.5 text-center text-xs font-bold " +
+                            (mpUiState.status === "connected" ? "border-emerald-300/40 text-emerald-100" : "border-white/15 text-white/75")
+                          }
+                        >
                           {mpUiState.status === "connected"
                             ? "✅ " + trk("mp_waiting")
                             : mpUiState.status === "clsTaken"
@@ -14094,17 +14022,51 @@ function LoukaTisicePriser() {
                                   : "⏳ " + trk("mp_joining") + "…"}
                         </div>
                       )}
-                      <div className="ltp-glass flex w-full max-w-sm flex-col gap-1.5 rounded-2xl border border-white/12 bg-black/25 p-3">
+                      {mpUiState.role === "host" && (
+                        <button
+                          onClick={() => {
+                            try {
+                              navigator.clipboard.writeText(mpUiState.code);
+                            } catch {}
+                            setMpCopied(true);
+                            setTimeout(() => setMpCopied(false), 1500);
+                          }}
+                          className="ltp-btn rounded-xl border border-white/15 bg-white/10 px-4 py-1.5 text-[11px] font-bold text-white/80 active:scale-95"
+                        >
+                          {mpCopied ? "✅ " + trk("mp_copied") : "📋 " + trk("mp_copy")}
+                        </button>
+                      )}
+                      {/* 🪑 sloty hráčů - obsazené i prázdné, ať je vidět kapacita místnosti */}
+                      <div className="ltp-glass flex w-full flex-col gap-1.5 rounded-2xl border border-white/12 bg-black/25 p-3">
                         <span className="text-[10px] font-bold uppercase tracking-widest text-white/50">{trk("mp_players")}</span>
-                        {(mpUiState.players || []).map((p) => {
-                          const pc = CLASSES.find((c) => c.id === p.cls);
-                          return (
-                            <div key={p.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-white/85">
-                              <span className="text-base">{pc ? pc.emoji : "❓"}</span>
-                              <span>{p.name || "Hráč"}</span>
-                              <span className="ml-auto text-[10px] font-semibold text-white/40">
-                                {pc ? trk("cls_" + p.cls) : ""} {p.local ? "· " + trk("mp_you") : ""}
+                        {[0, 1, 2].map((slot) => {
+                          const p = (mpUiState.players || [])[slot];
+                          const pc = p ? CLASSES.find((c) => c.id === p.cls) : null;
+                          return p ? (
+                            <div
+                              key={p.id}
+                              className="flex items-center gap-2.5 rounded-xl border border-emerald-300/25 bg-gradient-to-r from-emerald-400/10 to-transparent px-3 py-2 text-xs font-bold text-white/90"
+                            >
+                              <span
+                                className="flex h-8 w-8 items-center justify-center rounded-full text-lg"
+                                style={{ background: pc ? `radial-gradient(circle at 35% 30%, ${pc.color}55, rgba(0,0,0,.4))` : "rgba(255,255,255,.06)" }}
+                              >
+                                {pc ? pc.emoji : "❓"}
                               </span>
+                              <span className="flex flex-col leading-tight">
+                                <span>
+                                  {p.name || "Hráč"} {p.local && <span className="text-emerald-300">· {trk("mp_you")}</span>}
+                                </span>
+                                <span className="text-[10px] font-semibold text-white/45">{pc ? trk("cls_" + p.cls) : ""}</span>
+                              </span>
+                            </div>
+                          ) : (
+                            <div
+                              key={"slot" + slot}
+                              className="flex items-center gap-2.5 rounded-xl border border-dashed border-white/15 bg-white/[.02] px-3 py-2 text-[11px] font-semibold text-white/35"
+                            >
+                              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-white/15 text-white/25">+</span>
+                              {trk("mp_slot_empty")}
                             </div>
                           );
                         })}
@@ -14121,52 +14083,8 @@ function LoukaTisicePriser() {
                       >
                         {trk("mp_leave")}
                       </button>
-                    </>
-                  )}
-                </div>
-              )}
-              {menuTab === "trophy" && (
-                <div className="grid w-full max-w-2xl grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  {ACHIEVEMENTS.map((a) => {
-                    const got = !!meta.ach?.[a.id];
-                    return (
-                      <div
-                        key={a.id}
-                        className={`ltp-card flex items-center gap-2.5 rounded-xl border-2 p-2.5 ${
-                          got
-                            ? "ltp-gold border-amber-300/60 bg-gradient-to-r from-amber-400/15 via-amber-300/10 to-transparent shadow-[0_0_18px_rgba(251,191,36,.25)]"
-                            : "border-white/10 bg-white/5 opacity-60"
-                        }`}
-                      >
-                        <span className="text-2xl drop-shadow-[0_0_6px_rgba(251,191,36,.4)]">{got ? a.emoji : "🔒"}</span>
-                        <span className="flex-1">
-                          <span className="block text-xs font-bold text-white/85">{a.name}</span>
-                          <span className="block text-[10px] text-white/55">{a.desc}</span>
-                        </span>
-                        <span className={`text-[11px] font-bold ${got ? "text-lime-300" : "text-white/40"}`}>🌱{a.reward}</span>
-                      </div>
-                    );
-                  })}
-                  {Object.keys(meta.best || {}).length > 0 && (
-                    <div className="col-span-full mt-1 rounded-xl border border-white/10 bg-white/5 p-2">
-                      <p className="mb-1 text-[10px] font-bold text-white/70">{trk("records")}</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {Object.entries(meta.best || {}).map(([cid, sc]) => {
-                          const c = CLASSES.find((x) => x.id === cid);
-                          return (
-                            <span key={cid} className="rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-[10px] text-white/70">
-                              {c ? `${c.emoji} ${trk("cls_" + cid)}` : cid}: 🌱{sc}
-                            </span>
-                          );
-                        })}
-                      </div>
                     </div>
                   )}
-                  {meta.daily?.best ? (
-                    <div className="col-span-full rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-2 text-center text-[11px] text-fuchsia-200">
-                      📅 {trk("daily_best").replace("📅 ", "")} 🌱{meta.daily.best}
-                    </div>
-                  ) : null}
                 </div>
               )}
 
@@ -14266,111 +14184,162 @@ function LoukaTisicePriser() {
                   <p className="text-center text-[10px] text-white/40">
                     {lbStatus === "online" ? trk("board_global_note") : trk("board_note")}
                   </p>
+                  {/* 🏅 rekordy za classy + denní rekord (dříve v tabu Trofeje) */}
+                  {Object.keys(meta.best || {}).length > 0 && (
+                    <div className="rounded-xl border border-white/10 bg-white/5 p-2">
+                      <p className="mb-1 text-[10px] font-bold text-white/70">{trk("records")}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {Object.entries(meta.best || {}).map(([cid, sc]) => {
+                          const c = CLASSES.find((x) => x.id === cid);
+                          return (
+                            <span key={cid} className="rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-[10px] text-white/70">
+                              {c ? `${c.emoji} ${trk("cls_" + cid)}` : cid}: 🌱{sc}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  {meta.daily?.best ? (
+                    <div className="rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-2 text-center text-[11px] text-fuchsia-200">
+                      📅 {trk("daily_best").replace("📅 ", "")} 🌱{meta.daily.best}
+                    </div>
+                  ) : null}
                 </div>
               )}
-              {menuTab === "save" && (
-                <div className="ltp-glass flex w-full max-w-2xl flex-col gap-2 rounded-2xl p-3">
-                  <h3 className="bg-gradient-to-r from-sky-300 via-cyan-200 to-sky-300 bg-clip-text text-sm font-black text-transparent sm:text-base">
-                    {trk("save_title")}
-                  </h3>
-                  <p className="text-left text-[10px] leading-relaxed text-white/60 sm:text-[11px]">{trk("save_note")}</p>
-                  <textarea
-                    readOnly
-                    onFocus={(e) => e.currentTarget.select()}
-                    value={(() => {
-                      try {
-                        return btoa(encodeURIComponent(JSON.stringify(meta)));
-                      } catch {
-                        return "";
-                      }
-                    })()}
-                    className="h-20 w-full resize-none rounded-xl border border-white/15 bg-black/40 p-2 font-mono text-[10px] text-lime-200"
-                  />
-                  <div className="flex flex-wrap justify-center gap-2">
+              {menuTab === "more" && (
+                <div className="flex w-full max-w-2xl flex-col items-center gap-2.5">
+                  {/* 🌍 jazyk + 🎨 editor HUD (dříve v horní liště menu) */}
+                  <div className="ltp-glass flex w-full flex-col gap-2 rounded-2xl p-3">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-white/50">{trk("more_lang")}</span>
+                    <div className="flex flex-wrap items-center justify-center gap-1.5">
+                      {LANGS.map((lg) => (
+                        <button
+                          key={lg.id}
+                          onClick={() => changeLang(lg.id)}
+                          className={`rounded-xl border-2 px-3 py-1.5 text-[11px] font-bold transition active:scale-95 ${
+                            lang === lg.id ? "border-sky-400/70 bg-sky-500/25 text-sky-100" : "border-white/10 bg-white/5 text-white/55"
+                          }`}
+                        >
+                          {lg.flag} {lg.label}
+                        </button>
+                      ))}
+                      {/* 🎨 v1.19 editor HUD - rozházej si minimapu, životy a abilitky po obrazovce dle libosti */}
+                      <button
+                        aria-label="Editor HUD"
+                        onClick={() => {
+                          setHudSel("bars");
+                          setHudEdit(true);
+                        }}
+                        className="rounded-xl border-2 border-sky-400/50 bg-sky-500/20 px-3 py-1.5 text-[11px] font-bold text-sky-100 transition active:scale-95"
+                      >
+                        {trk("hud_edit")}
+                      </button>
+                    </div>
+                  </div>
+                  {/* 🧪 sandbox - experimenty a režim mapy */}
+                  <div className="ltp-glass flex w-full flex-col gap-2 rounded-2xl p-3">
+                    <button
+                      onClick={() => setSandboxSel((s) => !s)}
+                      className={`ltp-card ltp-sheen w-full rounded-2xl border-2 p-3 active:scale-95 ${
+                        sandboxSel
+                          ? "border-fuchsia-300/80 bg-gradient-to-br from-fuchsia-500/30 to-violet-600/25 text-fuchsia-100 shadow-[0_0_26px_rgba(232,121,249,.5)]"
+                          : "border-white/15 bg-white/5 text-white/60"
+                      }`}
+                    >
+                      <p className="text-sm font-bold">{sandboxSel ? trk("sbx_on") : trk("sbx_off")}</p>
+                      <p className="text-[10px] opacity-70">{sandboxSel ? trk("sbx_click_on") : trk("sbx_click_off")}</p>
+                    </button>
+                    {/* 🔄 přepínač režimu mapy - 🏰 hradová stezka, nebo 🌾 klasická louka bez hradu (platí od dalšího runu) */}
+                    <button
+                      aria-label={meta.classic ? trk("mode_classic") : trk("mode_castle")}
+                      onClick={() => {
+                        setMeta((m) => {
+                          const nm = { ...m, classic: !m.classic };
+                          saveMeta(nm);
+                          return nm;
+                        });
+                      }}
+                      className={`ltp-card w-full rounded-2xl border-2 px-3 py-2 text-[11px] font-bold active:scale-95 ${
+                        meta.classic
+                          ? "border-lime-300/80 bg-gradient-to-b from-lime-400/30 to-emerald-500/20 text-lime-100 shadow-[0_0_16px_rgba(163,230,53,.45)]"
+                          : "border-amber-300/80 bg-gradient-to-b from-amber-400/30 to-orange-500/20 text-amber-100 shadow-[0_0_16px_rgba(251,191,36,.4)]"
+                      }`}
+                    >
+                      {meta.classic ? trk("mode_classic") : trk("mode_castle")}
+                    </button>
+                    <p className="w-full rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70">
+                      {trk("mode_note")}
+                    </p>
+                    <ul className="w-full space-y-1.5 rounded-xl border border-white/15 bg-white/5 p-3 text-left text-[11px] text-white/70 sm:text-xs">
+                      <li>{trk("sbx_1")}</li>
+                      <li>{trk("sbx_2")}</li>
+                      <li>{trk("sbx_3")}</li>
+                      <li>{trk("sbx_4")}</li>
+                    </ul>
+                    <p className="text-[10px] text-white/45">{trk("sbx_note")}</p>
+                  </div>
+                  {/* 💾 přenos postavy mezi zařízeními */}
+                  <div className="ltp-glass flex w-full flex-col gap-2 rounded-2xl p-3">
+                    <h3 className="bg-gradient-to-r from-sky-300 via-cyan-200 to-sky-300 bg-clip-text text-sm font-black text-transparent sm:text-base">
+                      {trk("save_title")}
+                    </h3>
+                    <p className="text-left text-[10px] leading-relaxed text-white/60 sm:text-[11px]">{trk("save_note")}</p>
+                    <textarea
+                      readOnly
+                      onFocus={(e) => e.currentTarget.select()}
+                      value={(() => {
+                        try {
+                          return btoa(encodeURIComponent(JSON.stringify(meta)));
+                        } catch {
+                          return "";
+                        }
+                      })()}
+                      className="h-20 w-full resize-none rounded-xl border border-white/15 bg-black/40 p-2 font-mono text-[10px] text-lime-200"
+                    />
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <button
+                        onClick={() => {
+                          try {
+                            navigator.clipboard.writeText(btoa(encodeURIComponent(JSON.stringify(meta))));
+                            setSaveMsg(trk("save_copied"));
+                          } catch {
+                            setSaveMsg(trk("save_bad"));
+                          }
+                        }}
+                        className="rounded-xl border-2 border-sky-400/50 bg-sky-500/20 px-4 py-1.5 text-[11px] font-bold text-sky-100 transition active:scale-95 sm:text-xs"
+                      >
+                        {trk("save_copy")}
+                      </button>
+                    </div>
+                    <textarea
+                      value={saveIn}
+                      onChange={(e) => setSaveIn(e.target.value)}
+                      placeholder={trk("save_ph")}
+                      className="h-16 w-full resize-none rounded-xl border border-white/15 bg-black/40 p-2 font-mono text-[10px] text-amber-200"
+                    />
                     <button
                       onClick={() => {
                         try {
-                          navigator.clipboard.writeText(btoa(encodeURIComponent(JSON.stringify(meta))));
-                          setSaveMsg(trk("save_copied"));
+                          const p2 = JSON.parse(decodeURIComponent(atob(saveIn.trim())));
+                          if (p2 && typeof p2.pts === "number" && p2.lvl) {
+                            const nm2: Meta = { ...loadMeta(), ...p2 };
+                            saveMeta(nm2);
+                            setMeta(nm2);
+                            setSaveMsg(trk("save_imported"));
+                          } else {
+                            setSaveMsg(trk("save_bad"));
+                          }
                         } catch {
                           setSaveMsg(trk("save_bad"));
                         }
                       }}
-                      className="rounded-xl border-2 border-sky-400/50 bg-sky-500/20 px-4 py-1.5 text-[11px] font-bold text-sky-100 transition active:scale-95 sm:text-xs"
+                      className="rounded-xl border-2 border-amber-400/50 bg-amber-500/20 px-4 py-1.5 text-[11px] font-bold text-amber-100 transition active:scale-95 sm:text-xs"
                     >
-                      {trk("save_copy")}
+                      {trk("save_paste")}
                     </button>
+                    {saveMsg && <p className="text-center text-[11px] font-bold text-white/80">{saveMsg}</p>}
                   </div>
-                  <textarea
-                    value={saveIn}
-                    onChange={(e) => setSaveIn(e.target.value)}
-                    placeholder={trk("save_ph")}
-                    className="h-16 w-full resize-none rounded-xl border border-white/15 bg-black/40 p-2 font-mono text-[10px] text-amber-200"
-                  />
-                  <button
-                    onClick={() => {
-                      try {
-                        const p2 = JSON.parse(decodeURIComponent(atob(saveIn.trim())));
-                        if (p2 && typeof p2.pts === "number" && p2.lvl) {
-                          const nm2: Meta = { ...loadMeta(), ...p2 };
-                          saveMeta(nm2);
-                          setMeta(nm2);
-                          setSaveMsg(trk("save_imported"));
-                        } else {
-                          setSaveMsg(trk("save_bad"));
-                        }
-                      } catch {
-                        setSaveMsg(trk("save_bad"));
-                      }
-                    }}
-                    className="rounded-xl border-2 border-amber-400/50 bg-amber-500/20 px-4 py-1.5 text-[11px] font-bold text-amber-100 transition active:scale-95 sm:text-xs"
-                  >
-                    {trk("save_paste")}
-                  </button>
-                  {saveMsg && <p className="text-center text-[11px] font-bold text-white/80">{saveMsg}</p>}
-                </div>
-              )}
-              {menuTab === "sbx" && (
-                <div className="flex w-full max-w-md flex-col items-center gap-3">
-                  <button
-                    onClick={() => setSandboxSel((s) => !s)}
-                    className={`ltp-card ltp-sheen w-full rounded-2xl border-2 p-4 active:scale-95 ${
-                      sandboxSel
-                        ? "border-fuchsia-300/80 bg-gradient-to-br from-fuchsia-500/30 to-violet-600/25 text-fuchsia-100 shadow-[0_0_26px_rgba(232,121,249,.5)]"
-                        : "border-white/15 bg-white/5 text-white/60"
-                    }`}
-                  >
-                    <p className="text-lg font-bold">{sandboxSel ? trk("sbx_on") : trk("sbx_off")}</p>
-                    <p className="text-[11px] opacity-70">{sandboxSel ? trk("sbx_click_on") : trk("sbx_click_off")}</p>
-                  </button>
-                  {/* 🔄 přepínač režimu mapy - 🏰 hradová stezka, nebo 🌾 klasická louka bez hradu (platí od dalšího runu) */}
-                  <button
-                    aria-label={meta.classic ? trk("mode_classic") : trk("mode_castle")}
-                    onClick={() => {
-                      setMeta((m) => {
-                        const nm = { ...m, classic: !m.classic };
-                        saveMeta(nm);
-                        return nm;
-                      });
-                    }}
-                    className={`ltp-card w-full rounded-2xl border-2 px-3 py-2 text-[11px] font-bold active:scale-95 ${
-                      meta.classic
-                        ? "border-lime-300/80 bg-gradient-to-b from-lime-400/30 to-emerald-500/20 text-lime-100 shadow-[0_0_16px_rgba(163,230,53,.45)]"
-                        : "border-amber-300/80 bg-gradient-to-b from-amber-400/30 to-orange-500/20 text-amber-100 shadow-[0_0_16px_rgba(251,191,36,.4)]"
-                    }`}
-                  >
-                    {meta.classic ? trk("mode_classic") : trk("mode_castle")}
-                  </button>
-                  <p className="w-full rounded-xl border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed text-white/70">
-                    {trk("mode_note")}
-                  </p>
-                  <ul className="w-full space-y-1.5 rounded-xl border border-white/15 bg-white/5 p-3 text-left text-[11px] text-white/70 sm:text-xs">
-                    <li>{trk("sbx_1")}</li>
-                    <li>{trk("sbx_2")}</li>
-                    <li>{trk("sbx_3")}</li>
-                    <li>{trk("sbx_4")}</li>
-                  </ul>
-                  <p className="text-[10px] text-white/45">{trk("sbx_note")}</p>
                 </div>
               )}
               {menuTab === "tree" && (
@@ -14393,7 +14362,7 @@ function LoukaTisicePriser() {
               )}
             </div>
 
-            {sandboxSel && menuTab !== "sbx" && (
+            {sandboxSel && menuTab !== "more" && (
               <span className="rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/20 px-3 py-1 text-[10px] font-bold text-fuchsia-200 sm:text-[11px]">
                 🧪 {trk("sbx_badge").replace("🧪 ", "")}
               </span>
@@ -14782,23 +14751,6 @@ function LoukaTisicePriser() {
               <span className="animate-pulse rounded-lg border border-amber-300/50 bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-100">
                 ✅ {trk("saved_board")}
               </span>
-            )}
-            {/* 🏆 nově odemčené trofeje z tohoto runu */}
-            {newAch.length > 0 && (
-              <div className="flex max-w-[90%] flex-wrap items-center justify-center gap-1.5">
-                {newAch.map((id) => {
-                  const a = ACHIEVEMENTS.find((x) => x.id === id);
-                  if (!a) return null;
-                  return (
-                    <span
-                      key={id}
-                      className="animate-pulse rounded-lg border border-yellow-300/50 bg-yellow-400/15 px-2.5 py-1 text-[11px] font-bold text-yellow-100 sm:text-xs"
-                    >
-                      {a.emoji} {trk("new_trophy")} {a.name} (+{a.reward} 🌱)
-                    </span>
-                  );
-                })}
-              </div>
             )}
             <button
               onClick={() => setShop(true)}

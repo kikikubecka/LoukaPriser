@@ -35,7 +35,7 @@ function setArenaMode(classic){
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.31.0";
+const GAME_VERSION = "1.31.1";
 const GAME_BUILD = "13. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
@@ -2140,6 +2140,8 @@ const DIFFS= [
 let MP_CTX= null;
 let MP_CUR= null;
 function mpSwapIn(g, pl){
+  // v1.31.1 fix: singleplayer neswapuje (jinak level-up čte zastaralou kopii pl.xp a upgrady se neotevřou)
+  if (!g.mp) return;
   if (MP_CUR === pl) return;
   if (MP_CUR) mpSwapOut(g);
   MP_CTX = { hero: g.hero, stats: g.stats, weapons: g.weapons, cls: g.cls, xp: g.xp, level: g.level, need: g.need, pending: g.pending, ultCd: g.ultCd, revive: g.revive, tKinds: g.tKinds, allWeapons: g.allWeapons, weaponBonus: g.weaponBonus, seedBonus: g.seedBonus };
@@ -2160,7 +2162,7 @@ function mpSwapIn(g, pl){
   g.seedBonus = pl.seedBonus;
 }
 function mpSwapOut(g){
-  if (!MP_CUR) return;
+  if (!g.mp || !MP_CUR) return; // v1.31.1 fix: singleplayer neswapuje
   const pl = MP_CUR;
   pl.xp = g.xp;
   pl.level = g.level;

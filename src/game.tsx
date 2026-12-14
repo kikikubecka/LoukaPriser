@@ -35,8 +35,8 @@ function setArenaMode(classic: boolean): void {
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.31.1";
-const GAME_BUILD = "13. 12. 2026";
+const GAME_VERSION = "1.32.0";
+const GAME_BUILD = "14. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
 let VW = 960;
@@ -885,6 +885,9 @@ let musStepDur = 0.3;
 let musFever = false;
 // 💀 příznak děsivého stingu při pádu pod kritické HP
 let musDangerSting = false;
+// 🎚 v1.32 INTENZITA CELE HUDBY: globální násobec hlasitosti všech hudebních hlasů
+// (noty, bubínky, tympany i tlukoucí srdce) - základ 1×, u bosse se všechno škáluje 3×
+let musIvol = 1;
 
 // jedna skladba jukeboxu - pattern (0 = pauza), výchozí délka 16 kroků
 interface Song {
@@ -1053,7 +1056,8 @@ function musicNote(type: OscillatorType, f: number, t: number, dur: number, peak
     musTrackVoice(vl);
   }
   gg.gain.setValueAtTime(0.0001, t);
-  gg.gain.linearRampToValueAtTime(peak, t + 0.01);
+  // 🎚 v1.32: každá nota se násobí globální intenzitou (boss = 3×), se stropem proti zkreslení
+  gg.gain.linearRampToValueAtTime(Math.min(peak * musIvol, 0.38), t + 0.01);
   gg.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(gg);
   gg.connect(audioOut());
@@ -1074,7 +1078,8 @@ function musicDrum(t: number, dur: number, peak: number, f: number): void {
   flt.type = "lowpass";
   flt.frequency.setValueAtTime(f, t);
   const gg = AC!.createGain();
-  gg.gain.setValueAtTime(peak, t);
+  // 🎚 v1.32: bubínky taky škálují s intenzitou (boss = 3×)
+  gg.gain.setValueAtTime(Math.min(peak * musIvol, 0.4), t);
   gg.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   src.connect(flt);
   flt.connect(gg);
@@ -1091,7 +1096,8 @@ function musicThump(t: number, peak: number): void {
   o.type = "sine";
   o.frequency.setValueAtTime(88, t);
   o.frequency.exponentialRampToValueAtTime(27, t + 0.13);
-  gg.gain.setValueAtTime(peak, t);
+  // 🎚 v1.32: tympan i tlukoucí srdce bijí s intenzitou (boss = 3×)
+  gg.gain.setValueAtTime(Math.min(peak * musIvol, 0.4), t);
   gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
   o.connect(gg);
   gg.connect(audioOut());
@@ -1220,8 +1226,13 @@ function musicTick(g: Game): void {
     // (10+ brass staby, 20+ marš + zdvojený lead, 40+ plná vřava a zrychlení) - boss řve vždy naplno
     const bossOn = song === SONG_BOSS || song === SONG_FINAL;
     const fury = bossOn ? 3 : g.enemies.length >= 40 ? 3 : g.enemies.length >= 20 ? 2 : g.enemies.length >= 10 ? 1 : 0;
+    // 🎚 v1.32 INTENZITA: celá hudba se škáluje jedním číslem - základ 1×, boss 3× naplno
+    // (hlasitost každé noty i bubínku, tempo navíc zrychlí, vrstvy přibydou níže v patternu)
+    const inten = bossOn ? 3 : 1;
+    musIvol = inten;
     // finální fáze bosse (3+) ještě zrychlí tempo - hra se zní jako smršť; dav 40+ přidá spěch
-    const stepDur = song === SONG_BOSS && bossPhase >= 3 ? song.step * 0.88 : song.step * (fury >= 3 && !bossOn ? 0.94 : 1);
+    // 👹 v1.32: od příchodu bosse tempo zrychlí o ~9 % - celý orchestr se rozjede
+    const stepDur = song === SONG_BOSS && bossPhase >= 3 ? song.step * 0.88 : song.step * (bossOn ? 0.91 : fury >= 3 && !bossOn ? 0.94 : 1);
     musStepDur = stepDur;
     // 💀 DANGER - čím blíž smrti (pod 45 % HP), tím větší děs: 0 = v pohodě, 1 = skoro mrtvý
     // 👹 a když je na mapě boss, běží děs na 45 % i při plném HP - „teď už to máš spočítaný"
@@ -1255,13 +1266,16 @@ function musicTick(g: Game): void {
       if (l) {
         musicNote(song.leadWave, l * detune, t, stepDur * 0.9, epic ? 0.042 : 0.028);
         // 🌋 od davu 20+ melodie zdvojí oktávu a při 40+ přibude rozladěný sborový hlas - fortissimo
-        if (fury >= 2) musicNote(song.leadWave, l * 2 * detune, t, stepDur * 0.9, 0.013);
+        // ✨ v1.32: bitevní téma má oktávové zdvojení leadu od začátku - zní jako celá armáda
+        if (fury >= 2 || epic) musicNote(song.leadWave, l * 2 * detune, t, stepDur * 0.9, 0.013);
         if (fury >= 3) musicNote(song.leadWave, l * 1.008 * detune, t, stepDur * 0.9, 0.014);
       }
       // 🎺 EPICKÁ VRSTVA: brass fanfáry (power akord root+kvinta+oktáva), timpani pod kopákem, crash na takt
       if (epic) {
         if (song.fanfare && song.fanfare.includes(s)) {
           const f0 = song.chords[(musStep >> 3) % song.chords.length] * 2 * detune;
+          // ✨ v1.32: fanfáry posílila oktávová basová trumpeta - zní jako celá brass sekce
+          musicNote("sawtooth", f0 / 2, t, stepDur * 1.6, 0.032);
           musicNote("sawtooth", f0, t, stepDur * 1.6, 0.036);
           musicNote("sawtooth", f0 * 1.5, t, stepDur * 1.6, 0.03);
           musicNote("sawtooth", f0 * 2, t, stepDur * 1.6, 0.026);
@@ -1270,6 +1284,8 @@ function musicTick(g: Game): void {
         if (song.kick.includes(s)) musicThump(t, 0.075);
         // 🥁 orchestrální crash na začátku každého taktu
         if (s === 0) musicDrum(t, 0.6, 0.02, 7000);
+        // ✨ v1.32: půlkový crash v půlce patternu - vlna orchestru se převaluje dál
+        if (s === 8) musicDrum(t, 0.5, 0.014, 7000);
       }
       // 🎹 pomalé polštářové kvinty - dávají trackům tělo
       const ch = song.chords[(musStep >> 3) % song.chords.length];
@@ -1282,9 +1298,18 @@ function musicTick(g: Game): void {
           musicNote("sawtooth", ch * 1.19 * detune, t, stepDur * 7.6, 0.015);
           musicNote("sawtooth", ch * 2 * detune, t, stepDur * 7.6, 0.013);
         }
+        // ✨ v1.32 ANDĚLSKÝ SBOR - nad harmonií se rozezní "ááá", bitevní téma zní
+        // od prvního taktu jako finále velkého filmu
+        if (epic) {
+          musicNote("triangle", ch * 2 * detune, t, stepDur * 7.5, 0.011);
+          musicNote("triangle", ch * 2 * 1.004 * detune, t, stepDur * 7.5, 0.009);
+          musicNote("sine", ch * 3 * detune, t, stepDur * 7.5, 0.006);
+          musicNote("sine", ch * 4 * detune, t, stepDur * 7.5, 0.004);
+        }
       }
       // 🎺 BITEVNÍ STABY - od davu 10+ zahouká brass power akord (root+kvinta+oktáva) každý takt
-      if (fury >= 1) {
+      // ✨ v1.32: bitevní téma má brass staby od začátku - jízda do útoku zní pořád
+      if (fury >= 1 || epic) {
         const st = song.chords[(musStep >> 3) % song.chords.length] * 2 * detune;
         if (s % 4 === 0) {
           musicNote("sawtooth", st, t, stepDur * 0.9, 0.02);
@@ -1292,13 +1317,24 @@ function musicTick(g: Game): void {
           musicNote("sawtooth", st * 2, t, stepDur * 0.9, 0.012);
         }
         // 🥁 VOJENSKÝ MARŠ - od davu 20+ bije bojový buben v osminách, jízda se řítí do útoku
-        if (fury >= 2 && s % 2 === 0 && !song.kick.includes(s)) musicDrum(t, 0.02, 0.05, 1800);
+        // ✨ v1.32: bitevní téma maršuje v osminách od začátku - válečný pochod neutichá
+        if ((fury >= 2 || epic) && s % 2 === 0 && !song.kick.includes(s)) musicDrum(t, 0.02, 0.05, 1800);
       }
       // 👹 BOSS ULTRA - válečné tomy, orchestrální crash a brass war staby navíc, boss = pořádná vřava
       if (bossOn) {
         if (s % 4 === 2) musicThump(t, 0.05);
         if (s % 4 === 3) musicThump(t, 0.035);
         if (s === 8) musicDrum(t, 0.018, 0.5, 7000);
+        // 👑 v1.32 BOSS 3×: dvojité crashy, sbor zatracených a válečné rohy - vřava naplno
+        if (s === 0) musicDrum(t, 0.6, 0.03, 7000);
+        if (s % 8 === 0) {
+          const bch = song.chords[(musStep >> 3) % song.chords.length] * detune;
+          musicNote("sawtooth", bch * 2, t, stepDur * 7.5, 0.02);
+          musicNote("sawtooth", bch * 2 * 1.007, t, stepDur * 7.5, 0.02);
+          musicNote("triangle", bch * 3, t, stepDur * 7.5, 0.012);
+          musicNote("sawtooth", bch / 2, t, stepDur * 3.2, 0.03);
+          musicNote("sawtooth", bch / 2 * 1.007, t, stepDur * 3.2, 0.024);
+        }
         if (s % 8 === 4) {
           const wch = song.chords[(musStep >> 3) % song.chords.length] * 2 * detune;
           musicNote("sawtooth", wch, t, stepDur * 1.2, 0.026);
@@ -1309,6 +1345,8 @@ function musicTick(g: Game): void {
       // 🎸 arp vrstva - u rave a finálního bosse vždy, u bosse ve fázi 3 taky, jinde jen ve fever kombu
       const ar = song.arp[s];
       if (ar && (song.arpAlways || bossPhase >= 3 || (musFever && song !== SONG_CALM))) musicNote("square", ar * detune, t, stepDur * 0.55, 0.014);
+      // ✨ v1.32: zvonkový třpyt - arp o dvě oktávy výš jako zlatý cinkot nad orchestrem
+      if (ar && epic) musicNote("sine", ar * 4 * detune, t, stepDur * 0.5, 0.006);
       // 💀 DREAD DRONE - na začátku každého taktu táhlý rozladěný akord (malá sekunda buší sama se sebou)
       if (s === 0 && (danger > 0.2 || song === SONG_BOSS || song === SONG_FINAL)) {
         const df = song === SONG_BOSS || song === SONG_FINAL ? 55 : 82.41; // A1 u bossů, E2 jinak
@@ -1424,9 +1462,10 @@ function spawnEnemy(g: Game, forceKind = -1, px?: number, py?: number, noPack = 
   if (forceKind >= 0) kind = forceKind;
   const d = ENEMY_DEFS[kind];
   // endgame křivka: po 5. minutách HP roste výrazně rychleji (obtížnost ji násobí)
-  // 💪 v1.21: nepřátelé mají o 25 % míň HP než v1.20 (4,5× místo 6×) a 3× dmg
+  // 💪 v1.32: nepřátelé začínají o dalších 25 % slabší (×1,8 místo ×2,4), ALE každých
+  // 10 přežitých sekund přibírají nově zrození netvoři +1 % HP - louka postupně zuří
   const df = DIFFS[g.diff] || DIFFS[1];
-  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 2.4;
+  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 2.4 * 0.75 * (1 + 0.01 * Math.floor(t / 10));
   // 🌟 elitní varianta: po minutě 6 % šance na korunku s náhodnou vlastností (3× HP, víc dropů)
   // korunky nedostanou podpůrné druhý (květomil by dvojitě léčil, dravec by byl nezabitelný) a na mapě je jich max 4
   let eliteCount = 0;
@@ -1469,7 +1508,8 @@ function spawnEnemy(g: Game, forceKind = -1, px?: number, py?: number, noPack = 
     r: d.r,
     hp: d.hp * hpMul * eMul,
     maxHp: d.hp * hpMul * eMul,
-    speed: d.speed,
+    // 🐌 v1.32: nepřátelé jsou o polovinu pomalejší - z louky je pochodující horda
+    speed: d.speed * 0.5,
     dmg: Math.round(d.dmg * (1 + t / 700) * (elite ? 1.3 : 1) * df.dmg * 1.4 * 3),
     hue: d.hue,
     big: d.big,
@@ -1505,8 +1545,8 @@ function spawnEnemy(g: Game, forceKind = -1, px?: number, py?: number, noPack = 
 function spawnEliteWave(g: Game): void {
   const t = g.time;
   const df = DIFFS[g.diff] || DIFFS[1];
-  // 💪 v1.21: elitní vlna drží 4,5× HP
-  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 2.4;
+  // 💪 v1.32: elitní vlna taky o 25 % slabší na start, +1 % HP každých 10 s přežití
+  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 2.4 * 0.75 * (1 + 0.01 * Math.floor(t / 10));
   // 🏰 elitní vlna vytáhne z hlubiny lesa úplně vlevo a vydá se na dlouhý pochod na východ
   // 🌾 klasika: zrodí se v kruhu kolem hrdiny, těsně mimo obrazovku
   const ea = Math.random() * Math.PI * 2;
@@ -1527,7 +1567,8 @@ function spawnEliteWave(g: Game): void {
       r: 30,
       hp: 190 * hpMul,
       maxHp: 190 * hpMul,
-      speed: 85,
+      // 🐌 v1.32: elitní vlna zpomalená na polovinu
+      speed: 42.5,
       dmg: Math.round(28 * (1 + t / 700) * df.dmg * 1.4 * 3),
       hue: 265,
       big: true,

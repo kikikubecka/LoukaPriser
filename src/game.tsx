@@ -35,7 +35,7 @@ function setArenaMode(classic: boolean): void {
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.31.0";
+const GAME_VERSION = "1.31.1";
 const GAME_BUILD = "13. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
@@ -2423,6 +2423,10 @@ const DIFFS: { emoji: string; name: string; hp: number; dmg: number; seed: numbe
 let MP_CTX: any = null;
 let MP_CUR: PlayerRec | null = null;
 function mpSwapIn(g: Game, pl: PlayerRec): void {
+  // ⚠️ v1.31.1 fix: v singleplayeru NESMÍ proběhnout swap — objekty (hero/stats/weapons) v pl
+  // aliasují g.*, ale primitiva (xp/level/pending…) ne. Bez guardu by level-up smyčka četla
+  // zastaralou kopii pl.xp (orb xp sbírá místní hrdina bez swapu) a upgrady by se nikdy neotevřely.
+  if (!g.mp) return;
   if (MP_CUR === pl) return;
   if (MP_CUR) mpSwapOut(g);
   MP_CTX = { hero: g.hero, stats: g.stats, weapons: g.weapons, cls: g.cls, xp: g.xp, level: g.level, need: g.need, pending: g.pending, ultCd: g.ultCd, revive: g.revive, tKinds: g.tKinds, allWeapons: g.allWeapons, weaponBonus: g.weaponBonus, seedBonus: g.seedBonus };
@@ -2443,7 +2447,7 @@ function mpSwapIn(g: Game, pl: PlayerRec): void {
   g.seedBonus = pl.seedBonus;
 }
 function mpSwapOut(g: Game): void {
-  if (!MP_CUR) return;
+  if (!g.mp || !MP_CUR) return; // ⚠️ v1.31.1 fix: singleplayer neswapuje (viz mpSwapIn)
   const pl = MP_CUR;
   pl.xp = g.xp;
   pl.level = g.level;

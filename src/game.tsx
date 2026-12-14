@@ -35,7 +35,7 @@ function setArenaMode(classic: boolean): void {
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.32.0";
+const GAME_VERSION = "1.33.0";
 const GAME_BUILD = "14. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
@@ -223,11 +223,11 @@ type Bolt = { x: number; y: number; vx: number; vy: number; life: number; dmg: n
 type Turret = { x: number; y: number; cd: number; windCd: number; t: number; aim: number; id: number; hp: number; maxHp: number; type: string };
 type Slash = { x: number; y: number; a: number; r: number; t: number; dur: number };
 // ☄️ létající vrstva: meteor mága, bombardér a bomby vojákova náletku
-type Meteor = { sx: number; sy: number; x: number; y: number; tx: number; ty: number; t: number; dur: number; dmg: number };
+type Meteor = { sx: number; sy: number; x: number; y: number; tx: number; ty: number; t: number; dur: number; dmg: number; hostile?: boolean };
 type Plane = { x: number; y: number; vx: number; t: number; dur: number };
 type Bomb = { sx: number; sy: number; x: number; y: number; tx: number; ty: number; t: number; dur: number };
 type Crate = { x: number; y: number; t: number };
-type Telegraph = { x: number; y: number; r: number; t: number; dur: number; dmg: number; dyn?: boolean; friendly?: boolean };
+type Telegraph = { x: number; y: number; r: number; t: number; dur: number; dmg: number; dyn?: boolean; friendly?: boolean; castle?: boolean; burn?: boolean };
 type Arena = { x: number; y: number; r: number; active: boolean };
 type Castle = { x: number; y: number; r: number; hp: number; maxHp: number; walls: number; bows: number; keep: boolean; regen: number; flash: number; hitT: number; cd: number };
 
@@ -547,6 +547,20 @@ type Game = {
   windT: number;
   diff: number;
   daily: boolean;
+  // 🎭 v1.33: modifikátory denní výzvy / sandboxu
+  mods: string[];
+  modSpd: number;
+  modHp: number;
+  modDmg: number;
+  modSpawn: number;
+  modXp: number;
+  modSeed: number;
+  timeScale: number;
+  tornado: { x: number; y: number; t: number; seed: number } | null;
+  tornadoT: number;
+  meteorT: number;
+  quakeT: number;
+  fireT: number;
   enemySpdMul: number;
   bossHpMul: number;
   crateBonus: number;
@@ -1465,7 +1479,7 @@ function spawnEnemy(g: Game, forceKind = -1, px?: number, py?: number, noPack = 
   // 💪 v1.32: nepřátelé začínají o dalších 25 % slabší (×1,8 místo ×2,4), ALE každých
   // 10 přežitých sekund přibírají nově zrození netvoři +1 % HP - louka postupně zuří
   const df = DIFFS[g.diff] || DIFFS[1];
-  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 2.4 * 0.75 * (1 + 0.01 * Math.floor(t / 10));
+  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 2.4 * 0.75 * (1 + 0.01 * Math.floor(t / 10)) * (g.modHp || 1);
   // 🌟 elitní varianta: po minutě 6 % šance na korunku s náhodnou vlastností (3× HP, víc dropů)
   // korunky nedostanou podpůrné druhý (květomil by dvojitě léčil, dravec by byl nezabitelný) a na mapě je jich max 4
   let eliteCount = 0;
@@ -1501,16 +1515,18 @@ function spawnEnemy(g: Game, forceKind = -1, px?: number, py?: number, noPack = 
     ex = 240 + Math.random() * 1400;
     ey = 80 + Math.random() * laneH;
   }
+  // 🎭 v1.33 ambush: netvoři vyrážejí mnohem blíž k hradu
+  if (px === undefined && forceKind < 0 && !g.classic && modOn(g, "ambush")) ex = Math.min(CASTLE_FRONT - 380, ex + 3200);
   g.enemies.push({
     id: g.nextId++,
     x: ex,
     y: ey,
     r: d.r,
-    hp: d.hp * hpMul * eMul,
-    maxHp: d.hp * hpMul * eMul,
+    hp: d.hp * hpMul * eMul * (g.modHp || 1),
+    maxHp: d.hp * hpMul * eMul * (g.modHp || 1),
     // 🐌 v1.32: nepřátelé jsou o polovinu pomalejší - z louky je pochodující horda
-    speed: d.speed * 0.5,
-    dmg: Math.round(d.dmg * (1 + t / 700) * (elite ? 1.3 : 1) * df.dmg * 1.4 * 3),
+    speed: d.speed * 0.5 * (g.modSpd || 1),
+    dmg: Math.round(d.dmg * (1 + t / 700) * (elite ? 1.3 : 1) * df.dmg * 1.4 * 3 * (g.modDmg || 1)),
     hue: d.hue,
     big: d.big,
     flash: 0,
@@ -1546,7 +1562,7 @@ function spawnEliteWave(g: Game): void {
   const t = g.time;
   const df = DIFFS[g.diff] || DIFFS[1];
   // 💪 v1.32: elitní vlna taky o 25 % slabší na start, +1 % HP každých 10 s přežití
-  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 2.4 * 0.75 * (1 + 0.01 * Math.floor(t / 10));
+  const hpMul = (1 + t / 120 + Math.max(0, t - 300) / 60) * df.hp * 1.5 * 2.4 * 0.75 * (1 + 0.01 * Math.floor(t / 10)) * (g.modHp || 1);
   // 🏰 elitní vlna vytáhne z hlubiny lesa úplně vlevo a vydá se na dlouhý pochod na východ
   // 🌾 klasika: zrodí se v kruhu kolem hrdiny, těsně mimo obrazovku
   const ea = Math.random() * Math.PI * 2;
@@ -1568,8 +1584,8 @@ function spawnEliteWave(g: Game): void {
       hp: 190 * hpMul,
       maxHp: 190 * hpMul,
       // 🐌 v1.32: elitní vlna zpomalená na polovinu
-      speed: 42.5,
-      dmg: Math.round(28 * (1 + t / 700) * df.dmg * 1.4 * 3),
+      speed: 42.5 * (g.modSpd || 1),
+      dmg: Math.round(28 * (1 + t / 700) * df.dmg * 1.4 * 3 * (g.modDmg || 1)),
       hue: 265,
       big: true,
       flash: 0,
@@ -1785,6 +1801,25 @@ function saveHud(cfg: Record<string, HudPos>): void {
   HUD_LIVE = cfg;
   try {
     localStorage.setItem(HUD_KEY, JSON.stringify(cfg));
+  } catch {
+    // bez uložení
+  }
+}
+// ⠿ v1.33: pozice panelu editoru HUD (přesuneš si ho, kam potřebuješ)
+const HUDTB_KEY = "louka_hudtb_v1";
+const HUD_ELS = ["chips", "bars", "abils", "xp", "mini", "boss"];
+function loadHudTb(): { x?: number; y?: number } {
+  try {
+    const p = JSON.parse(localStorage.getItem(HUDTB_KEY) || "null");
+    if (p && typeof p.x === "number" && typeof p.y === "number") return { x: p.x, y: p.y };
+  } catch {
+    // bez uložení
+  }
+  return {};
+}
+function saveHudTb(t: { x?: number; y?: number }): void {
+  try {
+    localStorage.setItem(HUDTB_KEY, JSON.stringify(t));
   } catch {
     // bez uložení
   }
@@ -2126,6 +2161,7 @@ const LANG: Record<string, Record<string, string>> = {
     hud_edit: "🎨 HUD", hud_title: "🎨 Editor HUD", hud_hint: "Táhni prvek, kam chceš · klepnutím ho vybereš · ➖/➕ mění velikost", hud_done: "✅ Hotovo",
     hud_reset: "🔄 Tento prvek", hud_reset_all: "🚫 Vše výchozí",
     hud_n_chips: "🧭 Statistika nahoře", hud_n_bars: "❤️ Životy a bary", hud_n_abils: "⚡ Abilitky", hud_n_xp: "📈 XP bar", hud_n_mini: "🗺️ Minimapa", hud_n_boss: "💀 Boss bar",
+    hud_tb_drag: "⠿ Táhni - panel přesuneš, kam potřebuješ", daily_mods: "Dnešní modifikátory:", sbx_sec_mods: "🎭 Modifikátory", mod_on: "ZAPNUTO", mod_off: "VYPNUTO",
     boss_in: "☠️ Boss za {n} s", night_in: "🌙 Noc za {n} s", day_in: "☀️ Den za {n} s",
     snd: "🔊 Zvuk", snd_off: "🔇 Zvuk", shk: "📳 Třesení", shk_off: "📴 Třesení", nums: "🔢 Čísla dmg", nums_off: "➖ Čísla dmg",
     src_title: "📊 Odkud teče bolest", src_turret: "⚙️ Turetka", src_ult: "⚡ Ultimátum", src_other: "❔",
@@ -2248,6 +2284,7 @@ const LANG: Record<string, Record<string, string>> = {
     hud_edit: "🎨 HUD", hud_title: "🎨 HUD editor", hud_hint: "Drag any element anywhere · tap to select it · ➕/➕ changes size", hud_done: "✅ Done",
     hud_reset: "🔄 Reset this", hud_reset_all: "🚫 Reset all",
     hud_n_chips: "🧭 Top stats", hud_n_bars: "❤️ Health bars", hud_n_abils: "⚡ Ability buttons", hud_n_xp: "📈 XP bar", hud_n_mini: "🗺️ Minimap", hud_n_boss: "💀 Boss bar",
+    hud_tb_drag: "⠿ Drag - move the panel anywhere", daily_mods: "Today's modifiers:", sbx_sec_mods: "🎭 Modifiers", mod_on: "ON", mod_off: "OFF",
     boss_in: "☠️ Boss in {n} s", night_in: "🌙 Night in {n} s", day_in: "☀️ Day in {n} s",
     snd: "🔊 Sound", snd_off: "🔇 Sound", shk: "📳 Shake", shk_off: "📴 Shake", nums: "🔢 Dmg numbers", nums_off: "➖ Dmg numbers",
     src_title: "📊 Where the pain comes from", src_turret: "⚙️ Turret", src_ult: "⚡ Ultimate", src_other: "❔",
@@ -2370,6 +2407,7 @@ const LANG: Record<string, Record<string, string>> = {
     hud_edit: "🎨 HUD", hud_title: "🎨 Edytor HUD", hud_hint: "Przeciągnij element, gdzie chcesz · dotknięciem zaznaczysz · ➖/➕ zmienia rozmiar", hud_done: "✅ Gotowe",
     hud_reset: "🔄 Ten element", hud_reset_all: "🚫 Wszystko",
     hud_n_chips: "🧭 Staty na górze", hud_n_bars: "❤️ Paski życia", hud_n_abils: "⚡ Przyciski mocy", hud_n_xp: "📈 Pasek XP", hud_n_mini: "🗺️ Minimapa", hud_n_boss: "💀 Pasek bossa",
+    hud_tb_drag: "⠿ Znaj - przenieś panel, gdzie chcesz", daily_mods: "Dzisiejsze modyfikatory:", sbx_sec_mods: "🎭 Modyfikatory", mod_on: "WŁ.", mod_off: "WYŁ.",
     boss_in: "☠️ Boss za {n} s", night_in: "🌙 Noc za {n} s", day_in: "☀️ Dzień za {n} s",
     snd: "🔊 Dźwięk", snd_off: "🔇 Dźwięk", shk: "📳 Trzęsienie", shk_off: "📴 Trzęsienie", nums: "🔢 Liczby obr.", nums_off: "➖ Liczby obr.",
     src_title: "📊 Skąd płynie ból", src_turret: "⚙️ Wieżyczka", src_ult: "⚡ Ultimatum", src_other: "❔",
@@ -2457,6 +2495,83 @@ const DIFFS: { emoji: string; name: string; hp: number; dmg: number; seed: numbe
   { emoji: "⚔️", name: "Normál", hp: 1, dmg: 1, seed: 1 },
   { emoji: "😈", name: "Peklo", hp: 1.5, dmg: 1.3, seed: 1.6 },
 ];
+
+// 🎭 v1.33 MODIFIKÁTORY - speciální pravidla pro denní výzvy (2 podle data) i sandbox
+const MODS = [
+  { id: "snow", emoji: "❄️", n: { cs: "Sněžení", en: "Snowfall", pl: "Śnieg" }, d: { cs: "Nepřátelé jsou o 30 % pomalejší a sněží", en: "Enemies are 30 % slower, it snows", pl: "Wrogowie o 30 % wolniejsi, pada śnieg" } },
+  { id: "heat", emoji: "🥵", n: { cs: "Vlna veder", en: "Heatwave", pl: "Fala upałów" }, d: { cs: "Nepřátelé o 30 % rychlejší, ale o 25 % slabší", en: "Enemies 30 % faster but 25 % weaker", pl: "Wrogowie o 30 % szybsi, ale o 25 % słabsi" } },
+  { id: "giants", emoji: "🗿", n: { cs: "Obří příšery", en: "Giants", pl: "Olbrzymy" }, d: { cs: "Nepřátelé +50 % HP a +25 % dmg, rodí se vzácněji", en: "Enemies +50 % HP and +25 % dmg, spawn rarer", pl: "Wrogowie +50 % HP i +25 % obrażeń, rzadziej się rodzą" } },
+  { id: "horde", emoji: "👥", n: { cs: "Smečka", en: "The horde", pl: "Wataha" }, d: { cs: "Nepřátelé přicházejí o 60 % častěji, ale o 25 % slabší", en: "Enemies spawn 60 % more often, but 25 % weaker", pl: "Wrogowie o 60 % częściej, ale o 25 % słabsi" } },
+  { id: "slow", emoji: "🐌", n: { cs: "Líné odpoledne", en: "Lazy afternoon", pl: "Leniwe popołudnie" }, d: { cs: "Celý svět běží o 15 % pomaleji", en: "The whole world runs 15 % slower", pl: "Cały świat działa o 15 % wolniej" } },
+  { id: "lucky", emoji: "🍀", n: { cs: "Šťastný den", en: "Lucky day", pl: "Szczęśliwy dzień" }, d: { cs: "XP +50 % a semínka +25 %", en: "+50 % XP and +25 % seeds", pl: "+50 % XP i +25 % nasion" } },
+  { id: "cursed", emoji: "💀", n: { cs: "Prokletá louka", en: "Cursed meadow", pl: "Przeklęta łąka" }, d: { cs: "Nepřátelé +30 % dmg, ale XP +50 %", en: "Enemies +30 % dmg, but +50 % XP", pl: "Wrogowie +30 % obrażeń, ale +50 % XP" } },
+  { id: "eclipse", emoji: "🌑", n: { cs: "Zatmění", en: "Eclipse", pl: "Zaćmienie" }, d: { cs: "Trvalá noc - nepřátelé rychlejší a silnější", en: "Permanent night - faster and stronger enemies", pl: "Noc na stałe - wrogowie szybsi i silniejsi" } },
+  { id: "fortress", emoji: "🛡️", n: { cs: "Pevnost", en: "Fortress", pl: "Twierdza" }, d: { cs: "Hrad +50 % HP, ale nepřátelé +30 % HP", en: "Castle +50 % HP, but enemies +30 % HP", pl: "Zamek +50 % HP, ale wrogowie +30 % HP" } },
+  { id: "tempest", emoji: "⚡", n: { cs: "Věčná bouřka", en: "Endless storm", pl: "Wieczna burza" }, d: { cs: "Blesky bijí bez ustání - do hradu, do lesa (louka se rozšiřuje) i kolem tebe", en: "Lightning strikes nonstop - the castle, the forest (the meadow widens) and around you", pl: "Błyskawice bez końca - w zamek, w las (łąka się poszerza) i wokół ciebie" } },
+  { id: "tornado", emoji: "🌪️", n: { cs: "Tornádo", en: "Tornado", pl: "Tornado" }, d: { cs: "Tornádo táhne na hrad a ubírá mu životy, odhazuje i nepřátele", en: "A tornado marches on the castle, damaging it and flinging enemies", pl: "Tornado idzie na zamek i odbiera mu życie, odpycha też wrogów" } },
+  { id: "meteors", emoji: "☄️", n: { cs: "Meteorní déšť", en: "Meteor shower", pl: "Deszcz meteorów" }, d: { cs: "Meteory padají na všechno - pozor na hlavu i na hrad", en: "Meteors fall on everything - watch your head and the castle", pl: "Meteory spadają na wszystko - uważaj na głowę i zamek" } },
+  { id: "fog", emoji: "🌫️", n: { cs: "Hustá mlha", en: "Dense fog", pl: "Gęsta mgła" }, d: { cs: "Vidíš jen kousek kolem sebe", en: "You only see a small circle around you", pl: "Widzisz tylko kawałek wokół siebie" } },
+  { id: "gale", emoji: "🌬️", n: { cs: "Uragán", en: "Gale", pl: "Wichura" }, d: { cs: "Východní vítr žene nepřátele (i tebe) rychleji k hradu", en: "East wind pushes enemies (and you) toward the castle", pl: "Wschodni wiatr pcha wrogów (i ciebie) do zamku" } },
+  { id: "quake", emoji: "🌍", n: { cs: "Zemětřesení", en: "Earthquake", pl: "Trzęsienie ziemi" }, d: { cs: "Louka se chvěje - hrad i nepřátelé dostávají za uši", en: "The meadow shakes - the castle and enemies take a beating", pl: "Łąka drży - zamek i wrogowie dostają w skórę" } },
+  { id: "wildfire", emoji: "🔥", n: { cs: "Požár lesa", en: "Forest fire", pl: "Pożar lasu" }, d: { cs: "Les na okrajích hoří - louka se postupně rozšiřuje", en: "The forest burns at the edges - the meadow slowly widens", pl: "Las płonie na brzegach - łąka powoli się poszerza" } },
+  { id: "ambush", emoji: "🕵️", n: { cs: "Přepadení", en: "Ambush", pl: "Zasadzka" }, d: { cs: "Nepřátelé se rodí mnohem blíž k hradu", en: "Enemies spawn much closer to the castle", pl: "Wrogowie rodzą się dużo bliżej zamku" } },
+  { id: "ghosts", emoji: "👻", n: { cs: "Duchové", en: "Ghosts", pl: "Duchy" }, d: { cs: "Nepřátelé jsou poloprůhlední a o 25 % rychlejší", en: "Enemies are semi-transparent and 25 % faster", pl: "Wrogowie półprzezroczyni i o 25 % szybsi" } },
+  { id: "mushroom", emoji: "🍄", n: { cs: "Houbový den", en: "Mushroom day", pl: "Grzybowy dzień" }, d: { cs: "Orbíky dávají +25 % XP a léčí o 1 HP", en: "Orbs give +25 % XP and heal 1 HP", pl: "Kule dają +25 % XP i leczą 1 HP" } },
+  { id: "elite", emoji: "⭐", n: { cs: "Elitní den", en: "Elite day", pl: "Elitarny dzień" }, d: { cs: "Elitní vlny přicházejí skoro dvakrát častěji", en: "Elite waves come almost twice as often", pl: "Elitarne fale przychodzą prawie dwa razy częściej" } },
+];
+function modOn(g: Game, id: string): boolean {
+  return g.mods != null && g.mods.indexOf(id) !== -1;
+}
+function modsApply(g: Game): void {
+  g.modSpd = 1; g.modHp = 1; g.modDmg = 1; g.modSpawn = 1; g.modXp = 1; g.modSeed = 1; g.timeScale = 1;
+  if (modOn(g, "snow")) g.modSpd *= 0.7;
+  if (modOn(g, "heat")) { g.modSpd *= 1.3; g.modHp *= 0.75; }
+  if (modOn(g, "giants")) { g.modHp *= 1.5; g.modDmg *= 1.25; g.modSpawn *= 1.45; }
+  if (modOn(g, "horde")) { g.modSpawn *= 0.6; g.modHp *= 0.75; }
+  if (modOn(g, "slow")) g.timeScale = 0.85;
+  if (modOn(g, "lucky")) { g.modXp *= 1.5; g.modSeed *= 1.25; }
+  if (modOn(g, "cursed")) { g.modDmg *= 1.3; g.modXp *= 1.5; }
+  if (modOn(g, "ghosts")) g.modSpd *= 1.25;
+  if (modOn(g, "mushroom")) g.modXp *= 1.25;
+  if (modOn(g, "fortress")) g.modHp *= 1.3;
+  // 🛡️ hrad: fortress ho posiluje (průběžně, i když si mod zapneš v sandboxu)
+  const wantMax = Math.round(900 * (modOn(g, "fortress") ? 1.5 : 1));
+  if (g.castle && g.castle.maxHp !== wantMax) {
+    const k = wantMax / g.castle.maxHp;
+    g.castle.maxHp = wantMax;
+    g.castle.hp = Math.min(wantMax, Math.max(1, Math.round(g.castle.hp * k)));
+  }
+}
+// 📅 denní výzva: 2 modifikátory vylosované podle data (celý den stejné pro všechny)
+function dailyModIds(): string[] {
+  const d = new Date();
+  let s = (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) % 2147483647;
+  if (s <= 0) s = 1;
+  const rnd = () => {
+    s = (s * 48271) % 2147483647;
+    return s / 2147483647;
+  };
+  const pool = MODS.map((m) => m.id);
+  const a = Math.floor(rnd() * pool.length);
+  let b = Math.floor(rnd() * (pool.length - 1));
+  if (b >= a) b += 1;
+  return [pool[a], pool[b]];
+}
+// 🔥 vypálí kus lesa na okraji louky - louka se rozšíří o kus dál
+function expandMeadow(g: Game, bx: number, by: number): void {
+  if (g.classic) return;
+  const nt = Math.max(110, MEADOW_TOP - 26);
+  const nb = Math.min(ARENA_H - 110, MEADOW_BOT + 26);
+  burst(g, bx, by, 18, 18, 240);
+  if (nt === MEADOW_TOP && nb === MEADOW_BOT) return;
+  MEADOW_TOP = nt;
+  MEADOW_BOT = nb;
+  g.trees = g.trees.filter((tr) => tr.y > MEADOW_TOP + 8 && tr.y < MEADOW_BOT - 8);
+  worldBg = { cv: null, stars: null };
+  burst(g, bx, by, 14, 40, 180);
+  addText(g, bx, by - 40, "🔥 LES HOŘÍ — louka se rozšiřuje!", 260, 19);
+  playSfx(g, "boom");
+}
 
 // 👥 MULTIPLAYER jádro (v1.28): kontext hráče - g.hero/g.stats/g.weapons/g.xp… se
 // za běhu přepínají mezi hráči, takže všechen stávající kód (střelba, ulta, upgrady…)
@@ -3366,7 +3481,7 @@ function mpGuestUlt(): void {
 function mpGuestAct(act: string): void {
   MPNET.pendAct = act;
 }
-function initGame(clsId = "archer", sandbox = false, meta: Meta | null = null, diff = 1, daily = false): Game {
+function initGame(clsId = "archer", sandbox = false, meta: Meta | null = null, diff = 1, daily = false, mods: string[] = []): Game {
   const cls = CLASSES.find((c) => c.id === clsId) || CLASSES[0];
   // 🔄 v1.24: režim mapy z mety - 🏰 hrad (výchozí) nebo 🌾 klasika bez hradu.
   // POZOR: initGame() bez mety (idle scéna za menu) se vyhodnocuje při KAŽDÉM renderu
@@ -3482,6 +3597,19 @@ function initGame(clsId = "archer", sandbox = false, meta: Meta | null = null, d
     windT: 1,
     diff,
     daily,
+    mods,
+    modSpd: 1,
+    modHp: 1,
+    modDmg: 1,
+    modSpawn: 1,
+    modXp: 1,
+    modSeed: 1,
+    timeScale: 1,
+    tornado: null,
+    tornadoT: 26,
+    meteorT: 6,
+    quakeT: 30,
+    fireT: 9,
     enemySpdMul: 1,
     bossHpMul: 1,
     crateBonus: 0,
@@ -3538,6 +3666,8 @@ function initGame(clsId = "archer", sandbox = false, meta: Meta | null = null, d
       if (tl > 0) tn.apply(g, tl);
     }
   }
+  // 🎭 v1.33: aplikuj modifikátory (denní výzva / sandbox)
+  modsApply(g);
   // 👥 v1.28: místní hráč = první záznam v seznamu hráčů. Objekty (hero/stats/weapons)
   // aliasují g.*, takže všechen singleplayer kód běží beze změn; primitiva drží
   // v synchronu mpSwapIn/mpSwapOut. Na guestovi se id přepíše na jeho slot ("go").
@@ -5012,7 +5142,7 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
     if (g.comboT <= 0) g.combo = 0;
   }
   // 🌙☀️ střídání dne a noci - den 5 minut, pak noc 5 minut, a tak dokola
-  const night = Math.floor(g.time / 300) % 2 === 1;
+  const night = modOn(g, "eclipse") || Math.floor(g.time / 300) % 2 === 1;
   if (night !== g.night) {
     g.night = night;
     addText(g, h.x, h.y - 60, night ? "🌙 NOC! Nepřátelé silnější a rychlejší!" : "☀️ SVÍTÁ! Nepřátelé oslabli.", night ? 270 : 45, 22);
@@ -5110,8 +5240,9 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
   h.y = Math.max(MEADOW_TOP, Math.min(MEADOW_BOT, h.y + vy * dt)); // 🌳 v1.20: jen po louce
   // 🌬️ silný vítr postrkuje i tebe
   if (g.weather === "wind") {
-    h.x = Math.max(20, Math.min(ARENA_W - 20, h.x + Math.cos(g.windA) * 16 * dt));
-    h.y = Math.max(MEADOW_TOP, Math.min(MEADOW_BOT, h.y + Math.sin(g.windA) * 16 * dt));
+    const wmul = modOn(g, "gale") ? 2.2 : 1;
+    h.x = Math.max(20, Math.min(ARENA_W - 20, h.x + Math.cos(g.windA) * 16 * wmul * dt));
+    h.y = Math.max(MEADOW_TOP, Math.min(MEADOW_BOT, h.y + Math.sin(g.windA) * 16 * wmul * dt));
   }
   // 🏟️ boss aréna - hrdina nemůže ven
 
@@ -5929,8 +6060,9 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
     }
     // 🌬️ silný vítr postrkuje i nepřátele
     if (g.weather === "wind") {
-      e.x += Math.cos(g.windA) * 26 * dt;
-      e.y += Math.sin(g.windA) * 26 * dt;
+      const wmul = modOn(g, "gale") ? 2.2 : 1;
+      e.x += Math.cos(g.windA) * 26 * wmul * dt;
+      e.y += Math.sin(g.windA) * 26 * wmul * dt;
     }
     e.x = Math.max(e.r, Math.min(ARENA_W - e.r, e.x));
     e.y = Math.max(e.r, Math.min(ARENA_H - e.r, e.y));
@@ -6010,6 +6142,12 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
           }
         }
       }
+      // 🎭 v1.33: ⚡ blesk s vlajkou castle štípne hradby, s burn zapálí les
+      if (tl.castle && !g.classic) {
+        damageCastle(g, tl.dmg);
+        addText(g, tl.x, tl.y - 30, "⚡🏰 Blesk uhodil do hradu!", 200, 17);
+      }
+      if (tl.burn) expandMeadow(g, tl.x, tl.y);
       g.telegraphs.splice(i, 1);
     }
   }
@@ -6217,8 +6355,9 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
         // modrá pulzující vlna přitahuje koule k hrdinovi
         shock(g, oh.x, oh.y, 420, 210, 0.7, 6, 0.1);
       } else {
-        // 🔥 XP s combo bonusem
-        g.xp += o.xp * g.xpMul * comboXpMul(g) * (g.bloodMoon ? 2 : 1);
+        // 🔥 XP s combo bonusem (🍄 houbový den: orbík navíc léčí)
+        g.xp += o.xp * g.xpMul * comboXpMul(g) * (g.bloodMoon ? 2 : 1) * (g.modXp || 1);
+        if (modOn(g, "mushroom")) oh.hp = Math.min(oh.maxHp, oh.hp + 1);
         playSfx(g, "orb");
         burst(g, o.x, o.y, 4, 48, 90);
       }
@@ -6244,7 +6383,7 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
   g.spawnT -= dt;
   // 👇 míň nepřátel, ale každý je tvrdší: pomalejší porod + nižší strop + vzácnější dvojité spawny
   // 👇 v1.12: netvorů polovina, ale každý je 4× tvrdší - pomalý porod, nižší strop
-  const interval = Math.max(0.12, ((1.05 - g.time * 0.005) / 9.6) * (g.weather === "rain" ? 0.6 : 1) * (g.bloodMoon ? 0.5 : 1));
+  const interval = Math.max(0.12, ((1.05 - g.time * 0.005) / 9.6) * (g.weather === "rain" ? 0.6 : 1) * (g.bloodMoon ? 0.5 : 1) * (g.modSpawn || 1));
   if (g.spawnT <= 0 && g.enemies.length < (g.time > 600 ? 22 : 28) && !g.arena.active) {
     g.spawnT = interval;
     spawnEnemy(g);
@@ -6256,7 +6395,7 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
   if (g.time > 180 && !g.arena.active) {
     g.waveT -= dt;
     if (g.waveT <= 0) {
-      g.waveT = g.pactTaken.includes("pact_hunter") ? 22 : 35;
+      g.waveT = (g.pactTaken.includes("pact_hunter") ? 22 : 35) * (modOn(g, "elite") ? 0.55 : 1);
       spawnEliteWave(g);
       g.shake = Math.max(g.shake, 6);
     }
@@ -6360,6 +6499,24 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
   }
 
   // 🌦️ POČASÍ - náhodné epizody se zvláštními pravidly (déšť/bouřka/vítr)
+  // 🎭 v1.33: ⚡ tempest drží bouřku, 🌬️ gale drží východní vítr (žene netvory k hradu)
+  if (modOn(g, "tempest")) {
+    if (g.weather !== "storm") {
+      g.weather = "storm";
+      g.windT = 1.2;
+      addText(g, h.x, h.y - 72, "⚡ Věčná bouřka!", 210, 19);
+      playSfx(g, "weather");
+    }
+    g.weatherT = 30;
+  } else if (modOn(g, "gale")) {
+    if (g.weather !== "wind") {
+      g.weather = "wind";
+      addText(g, h.x, h.y - 72, "🌬️ Silný vítr žene k hradu!", 210, 19);
+      playSfx(g, "weather");
+    }
+    g.windA = Math.sin(g.time * 0.07) * 0.22;
+    g.weatherT = 30;
+  }
   g.weatherT -= dt;
   if (g.weatherT <= 0) {
     if (g.weather === "") {
@@ -6383,15 +6540,124 @@ function updateGame(g: Game, dt: number, move: Vec, wantDash: boolean): void {
   if (g.weather === "storm") {
     g.windT -= dt;
     if (g.windT <= 0) {
-      g.windT = 1.3;
+      g.windT = modOn(g, "tempest") ? 1.05 : 1.3;
       const mh = mpAnyHero(g) || h;
-      const bx = Math.max(30, Math.min(ARENA_W - 30, mh.x + (Math.random() - 0.5) * 560));
-      const by = Math.max(30, Math.min(ARENA_H - 30, mh.y + (Math.random() - 0.5) * 560));
-      g.telegraphs.push({ x: bx, y: by, r: 36, t: 0, dur: 0.7, dmg: Math.round(12 + g.time * 0.02) });
-      burst(g, bx, by, 5, 280, 160);
+      const roll = Math.random();
+      if (modOn(g, "tempest") && !g.classic && roll < 0.16) {
+        // ⚡ blesk uhodí do hradu - hradby se kouří
+        g.telegraphs.push({ x: CASTLE_FRONT - 40 - Math.random() * 60, y: g.castle.y + (Math.random() - 0.5) * 260, r: 46, t: 0, dur: 0.8, dmg: Math.round(26 + g.time * 0.06), castle: true });
+      } else if (modOn(g, "tempest") && !g.classic && roll < 0.42) {
+        // ⚡ blesk zapálí les - vypálí kus bariéry a louka se rozšíří
+        const top = Math.random() < 0.5;
+        g.telegraphs.push({ x: 300 + Math.random() * (CASTLE_FRONT - 900), y: top ? 120 + Math.random() * 120 : ARENA_H - 120 - Math.random() * 120, r: 40, t: 0, dur: 0.8, dmg: 0, burn: true });
+      } else {
+        const bx = Math.max(30, Math.min(ARENA_W - 30, mh.x + (Math.random() - 0.5) * 560));
+        const by = Math.max(30, Math.min(ARENA_H - 30, mh.y + (Math.random() - 0.5) * 560));
+        g.telegraphs.push({ x: bx, y: by, r: 36, t: 0, dur: 0.7, dmg: Math.round(12 + g.time * 0.02) });
+        burst(g, bx, by, 5, 280, 160);
+      }
     }
   }
 
+  // 🌪️ v1.33 tornádo - vyráží ze západu a vine se k hradu
+  if (modOn(g, "tornado")) {
+    g.tornadoT -= dt;
+    if (!g.tornado && g.tornadoT <= 0) {
+      g.tornado = { x: 160 + Math.random() * 500, y: 260 + Math.random() * (ARENA_H - 520), t: 0, seed: Math.random() * 100 };
+      addText(g, g.tornado.x, g.tornado.y - 70, "🌪️ TORNÁDO! Táhne na hrad!", 300, 22);
+      playSfx(g, "weather");
+    }
+    const tn = g.tornado;
+    if (tn) {
+      tn.t += dt;
+      const tgx = g.classic ? h.x + Math.sin(tn.t * 0.6) * 500 : g.castle.x - 300;
+      const tgy = g.classic ? h.y + Math.cos(tn.t * 0.5) * 300 : g.castle.y;
+      const ta = Math.atan2(tgy - tn.y, tgx - tn.x) + Math.sin(tn.t * 1.4 + tn.seed) * 0.7;
+      tn.x += Math.cos(ta) * 88 * dt;
+      tn.y += Math.sin(ta) * 88 * dt;
+      tn.y = Math.max(60, Math.min(ARENA_H - 60, tn.y));
+      // nasaje a odhodí netvory v dosahu
+      gridEach(tn.x, tn.y, 220, (e) => {
+        if (e.dead) return;
+        const td = Math.hypot(e.x - tn.x, e.y - tn.y) || 1;
+        if (td < 150) {
+          e.hp -= 30 * dt;
+          e.flash = 0.1;
+          e.kbx += ((e.x - tn.x) / td) * 1100 * dt;
+          e.kby += ((e.y - tn.y) / td) * 1100 * dt;
+          if (e.hp <= 0) killEnemy(g, e);
+        }
+      });
+      // hrdinu odstrčí
+      const hd2 = Math.hypot(h.x - tn.x, h.y - tn.y) || 1;
+      if (hd2 < 170) {
+        h.x += ((h.x - tn.x) / hd2) * 150 * dt;
+        h.y += ((h.y - tn.y) / hd2) * 150 * dt;
+      }
+      // 🏰 dorazil k hradbám - vyvrátí kus zdi a rozpadne se
+      if (!g.classic && tn.x > CASTLE_FRONT - 340 && Math.abs(tn.y - g.castle.y) < 260) {
+        damageCastle(g, Math.round(110 + g.time * 0.5));
+        addText(g, g.castle.x - 240, g.castle.y - 90, "🌪️ Tornádo udeřilo do hradu!", 240, 20);
+        g.shake = Math.max(g.shake, 15);
+        burst(g, tn.x, tn.y, 24, 30, 300);
+        g.tornado = null;
+        g.tornadoT = 38 + Math.random() * 22;
+      } else if (tn.t > 75) {
+        g.tornado = null;
+        g.tornadoT = 38 + Math.random() * 22;
+      }
+    }
+  }
+  // ☄️ v1.33 meteorní déšť - kameny padají na náhodné cíle, pozor i na hlavu
+  if (modOn(g, "meteors")) {
+    g.meteorT -= dt;
+    if (g.meteorT <= 0) {
+      g.meteorT = 7.5 + Math.random() * 5;
+      const alive = g.enemies.filter((e) => !e.dead);
+      let mtx;
+      let mty;
+      if (alive.length > 0 && Math.random() < 0.6) {
+        const e = alive[Math.floor(Math.random() * alive.length)];
+        mtx = e.x;
+        mty = e.y;
+      } else {
+        mtx = h.x + (Math.random() - 0.5) * 900;
+        mty = h.y + (Math.random() - 0.5) * 700;
+      }
+      mtx = Math.max(60, Math.min(ARENA_W - 60, mtx));
+      mty = Math.max(60, Math.min(ARENA_H - 60, mty));
+      g.meteors.push({ sx: mtx - 260, sy: mty - (VH / 2 + 140), x: mtx - 260, y: mty - (VH / 2 + 140), tx: mtx, ty: mty, t: 0, dur: 1.1, dmg: Math.round(70 + g.time * 0.35), hostile: true });
+      playSfx(g, "meteor");
+    }
+  }
+  // 🌍 v1.33 zemětřesení - louka se zachvěje a hradu to ublíží
+  if (modOn(g, "quake")) {
+    g.quakeT -= dt;
+    if (g.quakeT <= 0) {
+      g.quakeT = 32 + Math.random() * 14;
+      g.shake = Math.max(g.shake, 18);
+      playSfx(g, "castle");
+      addText(g, h.x, h.y - 74, "🌍 ZEMĚTŘESENÍ!", 200, 21);
+      if (!g.classic) damageCastle(g, Math.round(55 + g.time * 0.35));
+      for (const e of g.enemies) {
+        if (e.dead) continue;
+        e.kbx += (Math.random() - 0.5) * 340;
+        e.kby += (Math.random() - 0.5) * 340;
+        e.hp -= 10;
+        e.flash = 0.1;
+        if (e.hp <= 0) killEnemy(g, e);
+      }
+    }
+  }
+  // 🔥 v1.33 požár lesa - okraj louky pomalu odhořívá a louka se rozšiřuje
+  if (modOn(g, "wildfire")) {
+    g.fireT -= dt;
+    if (g.fireT <= 0) {
+      g.fireT = 13 + Math.random() * 5;
+      const top = Math.random() < 0.5;
+      expandMeadow(g, 400 + Math.random() * (CASTLE_FRONT - 1000), top ? MEADOW_TOP + 40 : MEADOW_BOT - 40);
+    }
+  }
   // 👥 v multiplayeru klasika končí, až padnou všichni hráči najednou
   if (g.mp && g.classic && g.running && g.players.length > 1 && g.players.every((p) => !p.ready || !p.alive)) {
     g.over = true;
@@ -6455,6 +6721,16 @@ function updateFx(g: Game, dt: number): void {
           e.kby += ((e.y - m.ty) / kd) * 260;
           if (e.hp <= 0) killEnemy(g, e);
         }
+      }
+      // 🎭 v1.33: nepřátelský ☄️ z meteorního deště trefí i hrdinu či hrad
+      if (m.hostile) {
+        for (const pl of g.players) {
+          if (!pl.ready || !pl.alive) continue;
+          mpSwapIn(g, pl);
+          if (g.hero.invuln <= 0 && dist2(g.hero.x, g.hero.y, m.tx, m.ty) < 190 * 190) damageHero(g, Math.round(30 + g.time * 0.12));
+          mpSwapOut(g);
+        }
+        if (!g.classic && m.tx > CASTLE_FRONT - 420) damageCastle(g, 55);
       }
       g.meteors.splice(i, 1);
     }
@@ -10159,7 +10435,12 @@ function render(ctx: CanvasRenderingContext2D, g: Game, joy: Joy): void {
 
   // nepřátelé
   for (const e of g.enemies) {
-    if (inView(e.x, e.y, e.r + 26)) drawEnemy(ctx, e, h.x, h.y, g.gtime);
+    if (inView(e.x, e.y, e.r + 26)) {
+      // 👻 v1.33: duchové jsou poloprůhlední
+      if (modOn(g, "ghosts")) ctx.globalAlpha = 0.55;
+      drawEnemy(ctx, e, h.x, h.y, g.gtime);
+      if (modOn(g, "ghosts")) ctx.globalAlpha = 1;
+    }
   }
 
   // ⚙️ turetky inženýra - každý druh má vlastní model, ať na první pohled vidíš, co střílí
@@ -11032,6 +11313,31 @@ function render(ctx: CanvasRenderingContext2D, g: Game, joy: Joy): void {
     ctx.fillText(ft.text, ft.x, ft.y);
   }
 
+  // 🌪️ v1.33 tornádo - vinoucí se trychtýř z úlomků
+  if (g.tornado && inView(g.tornado.x, g.tornado.y, 220)) {
+    const tn = g.tornado;
+    ctx.save();
+    ctx.translate(tn.x, tn.y);
+    for (let l = 0; l < 9; l++) {
+      const lf = l / 9;
+      const lr = 18 + lf * 92;
+      const ly = -lf * 150;
+      ctx.beginPath();
+      for (let a = 0; a <= Math.PI * 2.02; a += 0.35) {
+        const rr = lr * (0.8 + 0.2 * Math.sin(a * 2 + g.gtime * 9 + l));
+        ctx.lineTo(Math.cos(a + g.gtime * (7 - l)) * rr, ly + Math.sin(a + g.gtime * (7 - l)) * rr * 0.32);
+      }
+      ctx.strokeStyle = "rgba(120,110,100," + (0.5 - lf * 0.3).toFixed(2) + ")";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(60,52,45,0.25)";
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 100, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   ctx.restore();
 
   // vinětace - předrenderovaná do offscreen plátna při změně rozlišení, pak jen rychlý blit
@@ -11130,6 +11436,31 @@ function render(ctx: CanvasRenderingContext2D, g: Game, joy: Joy): void {
     ctx.fillRect(0, 0, VW, VH);
   }
 
+  // 🌫️ v1.33 mlha - vidíš jen kousek kolem sebe
+  if (modOn(g, "fog") && !g.over) {
+    const fogR = Math.min(VW, VH) * 0.34;
+    const fg = ctx.createRadialGradient(VW / 2, VH / 2, fogR * 0.55, VW / 2, VH / 2, Math.hypot(VW, VH) * 0.62);
+    fg.addColorStop(0, "rgba(190,205,214,0)");
+    fg.addColorStop(0.55, "rgba(184,199,209,0.5)");
+    fg.addColorStop(1, "rgba(160,178,190,0.94)");
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, 0, VW, VH);
+  }
+  // ❄️ v1.33 sněžení - jemné vločky se snášejí přes louku
+  if (modOn(g, "snow")) {
+    ctx.fillStyle = "rgba(205,230,255,0.06)";
+    ctx.fillRect(0, 0, VW, VH);
+    for (let i = 0; i < 55; i++) {
+      const fx = ((i * 173 + Math.sin(i * 3.7) * 40 + g.gtime * (26 + (i % 7) * 9)) % (VW + 40)) - 20;
+      const fy = ((i * 97 + g.gtime * (60 + (i % 5) * 22)) % (VH + 30)) - 15;
+      ctx.globalAlpha = 0.35 + 0.5 * ((i * 31) % 10) / 10;
+      ctx.fillStyle = "#eaf6ff";
+      ctx.beginPath();
+      ctx.arc(fx, fy, 1.2 + ((i * 13) % 10) / 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   // 🥁 beat puls - okraje obrazovky jiskří v rytmu kopáku (jen když se to rozjede)
   const beatP = AC && g.opts.snd ? Math.max(0, 1 - (performance.now() - musKickAt) / 480) : 0;
   const songIsBoss = musSong === SONG_BOSS || musSong === SONG_FINAL;
@@ -11224,7 +11555,7 @@ function render(ctx: CanvasRenderingContext2D, g: Game, joy: Joy): void {
       break;
     }
   }
-  if (boss) {
+  if (boss && (g.running || g.over)) {
     const bcfg = HUD_LIVE.boss || {};
     const bsc = bcfg.s || 1;
     const bw = Math.min(300, VW * 0.5) * bsc;
@@ -11355,6 +11686,8 @@ function render(ctx: CanvasRenderingContext2D, g: Game, joy: Joy): void {
 
   // 🗺️ minimapa - vždy pod HUD lištou, při bossovi ještě pod boss barem, ať se nikdy nic nepřekrývá
   // 🗺️ v1.19: pozici a velikost minimapy řídí editor HUD, výchozí = podstatnější dřívější
+  // 🎭 v1.33: v menu se minimapa nekreslí - až ve hře
+  if (g.running || g.over) {
   const mcfg = HUD_LIVE.mini || {};
   const ms = Math.min(110, Math.round(VH * 0.17)) * (mcfg.s || 1);
   const mx = mcfg.x != null ? mcfg.x * VW : VW - ms - 14;
@@ -11414,6 +11747,7 @@ function render(ctx: CanvasRenderingContext2D, g: Game, joy: Joy): void {
   ctx.lineWidth = 1;
   ctx.strokeRect(mx + (h.x - VW / 2) * kx, my + (h.y - VH / 2) * ky, VW * kx, VH * ky);
   // 🏟️ (v1.16: kruh boss-arény už se na minimapě nekreslí)
+  }
 }
 
 // karta upgradu s barevnou raritou
@@ -11751,12 +12085,15 @@ function LoukaTisicePriser() {
     invuln: 0,
     slowT: 0,
     poisT: 0,
+    mods: "",
   });
   // 🎨 v1.19 EDITOR HUD - pozice a velikosti prvků rozhraní + samotný režim úprav
   const [hudCfg, setHudCfg] = useState<Record<string, HudPos>>(() => loadHud());
   const [hudEdit, setHudEdit] = useState(false);
   const [hudSel, setHudSel] = useState("bars");
   const hudDrag = useRef<{ id: string; sx: number; sy: number; bx: number; by: number } | null>(null);
+  const hudAutoPause = useRef(false);
+  const [hudTb, setHudTb] = useState<{ x?: number; y?: number }>(() => loadHudTb());
   const [upgrades, setUpgrades] = useState<Upgrade[] | null>(null);
   const [crate, setCrate] = useState<Upgrade[] | null>(null);
   const [over, setOver] = useState<null | { level: number; kills: number; time: number; earned: number }>(null);
@@ -12005,6 +12342,24 @@ function LoukaTisicePriser() {
     }
     setSbxMsg(`Spawn: ${SBX_ENEMIES[k] ? SBX_ENEMIES[k].emoji + " " + SBX_ENEMIES[k].name : "nepřítel"}! (zavři panel a uvidíš ho)`);
   };
+  // 🎭 v1.33: modifikátory v sandboxu - zapnout/vypnout i během runu
+  const sbxMod = (id: string) => {
+    const g = gameRef.current;
+    const m = MODS.find((x) => x.id === id);
+    if (!m) return;
+    const i = g.mods.indexOf(id);
+    if (i === -1) {
+      g.mods.push(id);
+      modsApply(g);
+      addText(g, g.hero.x, g.hero.y - 40, `${m.emoji} ${m.n[lang] || m.n.cs}!`, 170, 17);
+      burst(g, g.hero.x, g.hero.y, 10, 290, 160);
+      setSbxMsg(`${m.emoji} ${m.n[lang] || m.n.cs} — ${trk("mod_on")}`);
+    } else {
+      g.mods.splice(i, 1);
+      modsApply(g);
+      setSbxMsg(`${m.emoji} ${m.n[lang] || m.n.cs} — ${trk("mod_off")}`);
+    }
+  };
 
   const sbxClear = () => {
     const g = gameRef.current;
@@ -12144,7 +12499,7 @@ function LoukaTisicePriser() {
     const sbx = sandboxSel && !mpHost;
     // 📅 denní výzva - obtížnost vylosovaná podle data (celý den stejná pro všechny)
     const dd = daily ? (new Date().getDate() + new Date().getMonth()) % 3 : diffSel;
-    const g0 = initGame(clsSel, sbx, meta, dd, daily);
+    const g0 = initGame(clsSel, sbx, meta, dd, daily, daily ? dailyModIds() : []);
     gameRef.current = g0;
     gameRef.current.running = true;
     if (mpHost) {
@@ -12180,6 +12535,10 @@ function LoukaTisicePriser() {
           : "🌾 Louka příšer — přežij ten dlouhý den!";
     addText(g0, g0.hero.x, g0.hero.y - 60, intro, 120, 18);
     if (daily) addText(g0, g0.hero.x, g0.hero.y - 84, `🎭 ${CLASSES.find((c) => c.id === clsSel)?.name ?? "?"} · ${(DIFFS[dd] || DIFFS[1]).name}`, 200, 13);
+    for (let mi = 0; mi < g0.mods.length; mi++) {
+      const mm2 = MODS.find((x) => x.id === g0.mods[mi]);
+      if (mm2) addText(g0, g0.hero.x, g0.hero.y - 108 - mi * 22, `${mm2.emoji} ${mm2.n[lang] || mm2.n.cs} — ${mm2.d[lang] || mm2.d.cs}`, 280, 14);
+    }
   };
 
   // 🌍 online žebříček - při otevření tabu stáhneme globální top ze serveru;
@@ -12300,7 +12659,7 @@ function LoukaTisicePriser() {
       if (g.hitStop > 0) {
         g.hitStop -= dt;
       } else if (!blocked && MPNET.role !== "guest") {
-        updateGame(g, dt, move, wantDash);
+        updateGame(g, dt * (g.timeScale || 1), move, wantDash);
       }
       // 👥 host predikuje vlastní pohyb a posílá vstupy; hostitel rozesílá snímky světa
       if (MPNET.role === "guest" && !g.over) {
@@ -12347,7 +12706,7 @@ function LoukaTisicePriser() {
         prevOver = true;
         // 🌱 semínka za run jsou VELMI vzácná (v1.14: ~4,5× méně než dřív) - zabití, čas i levely; ⚖️ obtížnost násobí výnos
         const seedMul = (DIFFS[g.diff] || DIFFS[1]).seed;
-        const earned = Math.floor((Math.floor(g.time * 0.18) + g.kills * 3 + g.level * 8) * (g.sandbox ? 0 : seedMul) * (g.seedBonus || 1));
+        const earned = Math.floor((Math.floor(g.time * 0.18) + g.kills * 3 + g.level * 8) * (g.sandbox ? 0 : seedMul) * (g.seedBonus || 1) * (g.modSeed || 1));
         setOver({ level: g.level, kills: g.kills, time: g.time, earned });
         setBest((b) => Math.max(b, earned));
         // 🏆 když se skóre trefí mezi top 10, nabídne se zápis jména do žebříčku
@@ -12415,6 +12774,7 @@ function LoukaTisicePriser() {
           invuln: g.hero.invuln,
           slowT: g.hero.slowT,
           poisT: g.hero.poisT,
+          mods: (g.mods || []).map((id) => { const m = MODS.find((x) => x.id === id); return m ? m.emoji : ""; }).join(""),
         });
       }
     };
@@ -12546,6 +12906,8 @@ function LoukaTisicePriser() {
     HUD_LIVE = hudCfg; // kreslicí smyčka hned vidí nové pozice minimapy a boss baru
   }, [hudCfg]);
   const hudWrapStyle = (id: string): React.CSSProperties => {
+    // 🎭 v1.33: v menu se herní HUD nezobrazuje - 🏰 životy hradu i ❤️ tvoje až po startu runu
+    if (!started && !hudEdit) return { display: "none" };
     const cfg = hudCfg[id] || {};
     const st: React.CSSProperties = {};
     if ((cfg.s || 1) !== 1) {
@@ -12635,6 +12997,57 @@ function LoukaTisicePriser() {
       return c;
     });
     setHudEdit(false);
+    // ▶️ pokud editor pauzoval hru sám (rychlé 🎨 tlačítko), zase ji odpauzuje
+    if (hudAutoPause.current) {
+      hudAutoPause.current = false;
+      const g = gameRef.current;
+      if (g && g.userPaused) g.userPaused = false;
+    }
+  };
+  // ⠿ v1.33: panel editoru HUD jde přesunout kamkoliv - ať nic nezakrývá
+  const hudTbDrag = useRef<{ sx: number; sy: number; bx: number; by: number } | null>(null);
+  const hudTbStyle = (): React.CSSProperties => {
+    if (hudTb.x == null || hudTb.y == null) return { left: "50%", top: "calc(env(safe-area-inset-top,0px) + 64px)", transform: "translateX(-50%)" };
+    return { left: hudTb.x * 100 + "%", top: hudTb.y * 100 + "%", transform: "none" };
+  };
+  const hudTbDown = (e: React.PointerEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const R = wrapRef.current ? wrapRef.current.getBoundingClientRect() : null;
+    const panel = (e.currentTarget as HTMLElement).parentElement;
+    const pR = panel && panel.getBoundingClientRect ? panel.getBoundingClientRect() : null;
+    if (R && pR) {
+      const bx = hudTb.x != null ? hudTb.x : Math.max(0, Math.min(0.98, (pR.left - R.left) / R.width));
+      const by = hudTb.y != null ? hudTb.y : Math.max(0, Math.min(0.92, (pR.top - R.top) / R.height));
+      setHudTb({ x: bx, y: by });
+      hudTbDrag.current = { sx: e.clientX, sy: e.clientY, bx, by };
+    }
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // starý prohlížeč bez pointer capture
+    }
+  };
+  const hudTbMove = (e: React.PointerEvent) => {
+    const d = hudTbDrag.current;
+    if (!d) return;
+    const R = wrapRef.current ? wrapRef.current.getBoundingClientRect() : null;
+    if (!R) return;
+    setHudTb({ x: Math.max(0, Math.min(0.98, d.bx + (e.clientX - d.sx) / R.width)), y: Math.max(0, Math.min(0.92, d.by + (e.clientY - d.sy) / R.height)) });
+  };
+  const hudTbUp = () => {
+    if (hudTbDrag.current) {
+      hudTbDrag.current = null;
+      setHudTb((t) => {
+        saveHudTb(t);
+        return t;
+      });
+    }
+  };
+  // ◀▶ v1.33: prvky lze přepínat i z panelu - nemusíš je hledat na obrazovce
+  const hudCycle = (dir: number) => {
+    const i = HUD_ELS.indexOf(hudSel);
+    setHudSel(HUD_ELS[(i + dir + HUD_ELS.length) % HUD_ELS.length]);
   };
 
   return (
@@ -12673,6 +13086,10 @@ function LoukaTisicePriser() {
         .ltp-hud-proxy { position: absolute; z-index: 30; border: 1.5px dashed rgba(255,255,255,.45); background: rgba(251,191,36,.10); border-radius: 10px; cursor: grab; touch-action: none; }
         .ltp-hud-proxy.is-sel { border-color: #fbbf24; background: rgba(251,191,36,.18); }
         .ltp-hud span { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+        .ltp-hud > div > span { border-radius: 9999px; box-shadow: 0 3px 10px rgba(0,0,0,.32); }
+        .ltp-hudcard { background: rgba(6,16,10,.55); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 8px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+        .ltp-hudtb-handle { cursor: grab; touch-action: none; }
+        .ltp-hudtb-handle:active { cursor: grabbing; }
         @keyframes ltpFloaty { 0%,100% { transform: translateY(0) rotate(-6deg); opacity: .5; } 50% { transform: translateY(-16px) rotate(9deg); opacity: .95; } }
         @keyframes ltpSbxRing { 0%,100% { box-shadow: 0 0 0 0 rgba(232,121,249,.55), 0 0 18px rgba(232,121,249,.5); } 70% { box-shadow: 0 0 0 13px rgba(232,121,249,0), 0 0 28px rgba(232,121,249,.85); } }
         @keyframes ltpHdr { 0%,100% { filter: drop-shadow(0 0 10px rgba(232,121,249,.45)); } 50% { filter: drop-shadow(0 0 22px rgba(232,121,249,.9)); } }
@@ -12866,6 +13283,11 @@ function LoukaTisicePriser() {
               {ui.weapons}
             </span>
           )}
+          {ui.mods && (
+            <span className="rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/20 px-2 py-1 text-fuchsia-200 sm:px-3">
+              🎭 {ui.mods}
+            </span>
+          )}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
           <span className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-white/70 sm:px-3">
@@ -12895,12 +13317,30 @@ function LoukaTisicePriser() {
               ⏸
             </button>
           )}
+          {started && !over && !hudEdit && (
+            <button
+              aria-label="Editor HUD"
+              className="ltp-pbtn pointer-events-auto flex h-9 w-9 touch-none select-none items-center justify-center rounded-full border border-sky-300/40 bg-black/50 text-xs active:bg-white/25 sm:h-10 sm:w-10 sm:text-sm"
+              onClick={() => {
+                const g = gameRef.current;
+                if (g.running && !g.paused && !g.userPaused && !g.over) {
+                  g.userPaused = true;
+                  hudAutoPause.current = true;
+                }
+                setHudSel("bars");
+                setHudEdit(true);
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              🎨
+            </button>
+          )}
           </div>
         </div>
 
         {/* ❤️📊 LEVÝ DOLNÍ ROH - jeden sloupec: HP bar, pak cooldown bary (desktop) nebo tlačítka 💨⚡ (mobil) */}
         <div
-          className={"absolute bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-[calc(env(safe-area-inset-left,0px)+12px)] flex w-40 select-none flex-col gap-2 sm:w-52" + (hudEdit ? " ltp-hud-el" + (hudSel === "bars" ? " is-sel" : "") : "")}
+          className={"absolute bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-[calc(env(safe-area-inset-left,0px)+12px)] ltp-hudcard flex w-44 select-none flex-col gap-2 sm:w-56" + (hudEdit ? " ltp-hud-el" + (hudSel === "bars" ? " is-sel" : "") : "")}
           style={hudWrapStyle("bars")}
           onPointerDown={hudDown("bars")}
           onPointerMove={hudMove}
@@ -12910,7 +13350,7 @@ function LoukaTisicePriser() {
           {!ui.classic && (
             <div className="pointer-events-none flex items-center gap-2 text-[10px] font-semibold text-white/80 sm:text-xs">
               <span>🏰</span>
-              <div className="h-2 flex-1 overflow-hidden rounded-full border border-white/15 bg-black/60 sm:h-2.5">
+              <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-white/15 bg-black/60 sm:h-3">
                 <div
                   className="h-full rounded-full transition-all"
                   style={{
@@ -12919,11 +13359,12 @@ function LoukaTisicePriser() {
                   }}
                 />
               </div>
+              <span>{ui.chp}</span>
             </div>
           )}
           <div className="pointer-events-none flex items-center gap-2 text-[10px] font-semibold text-white/80 sm:text-xs">
             <span>❤️</span>
-            <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-white/15 bg-black/60 sm:h-3">
+            <div className="h-3 flex-1 overflow-hidden rounded-full border border-white/15 bg-black/60 sm:h-3.5">
               <div
                 className="h-full rounded-full transition-all"
                 style={{
@@ -13015,7 +13456,7 @@ function LoukaTisicePriser() {
 
         {/* 🧪📈 PRAVÝ DOLNÍ ROH - jeden sloupec: sandbox tlačítko nad XP barem */}
         <div
-          className={"absolute bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] right-[calc(env(safe-area-inset-right,0px)+12px)] flex w-[46%] max-w-[280px] select-none flex-col items-end gap-2" + (hudEdit ? " ltp-hud-el" + (hudSel === "xp" ? " is-sel" : "") : "")}
+          className={"absolute bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] right-[calc(env(safe-area-inset-right,0px)+12px)] ltp-hudcard flex w-[46%] max-w-[280px] select-none flex-col items-end gap-2" + (hudEdit ? " ltp-hud-el" + (hudSel === "xp" ? " is-sel" : "") : "")}
           style={hudWrapStyle("xp")}
           onPointerDown={hudDown("xp")}
           onPointerMove={hudMove}
@@ -13046,18 +13487,35 @@ function LoukaTisicePriser() {
           </div>
         </div>
 
-        {/* 🎨 v1.19 pánvek nástrojů editoru HUD */}
+        {/* 🎨 v1.33 panel editoru HUD - posuvný (⠿), kompaktní, prvky přepínáš ◀▶ */}
         {hudEdit && (
-          <div className="pointer-events-auto absolute left-1/2 top-16 z-40 w-[92%] max-w-[340px] -translate-x-1/2 rounded-2xl border border-amber-300/40 bg-[#101d14]/90 p-2.5 text-center shadow-2xl backdrop-blur-lg">
-            <div className="text-xs font-black tracking-wide text-amber-200">{trk("hud_title")}</div>
-            <p className="mt-0.5 text-[9px] leading-snug text-white/60">{trk("hud_hint")}</p>
-            <div className="mt-1.5 text-[10px] font-bold text-emerald-200">{trk("hud_n_" + hudSel)}</div>
-            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
-              <button onClick={() => hudScale(-1)} className="rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold active:scale-90">➖</button>
-              <button onClick={() => hudScale(1)} className="rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold active:scale-90">➕</button>
-              <button onClick={hudResetSel} className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[10px] font-bold active:scale-90">{trk("hud_reset")}</button>
-              <button onClick={hudResetAll} className="rounded-lg border border-red-300/30 bg-red-500/15 px-2 py-1 text-[10px] font-bold text-red-100 active:scale-90">{trk("hud_reset_all")}</button>
-              <button onClick={hudFinish} className="rounded-lg border border-emerald-300/50 bg-emerald-500/25 px-3 py-1 text-[10px] font-extrabold text-emerald-100 active:scale-90">✅ {trk("hud_done")}</button>
+          <div
+            className="pointer-events-auto absolute z-40 w-[94%] max-w-[330px] rounded-2xl border border-amber-300/40 bg-[#101d14]/92 p-2 text-center shadow-2xl backdrop-blur-lg"
+            style={hudTbStyle()}
+          >
+            <div className="flex items-center justify-between gap-1.5">
+              <span
+                className="ltp-hudtb-handle select-none rounded-md border border-white/15 bg-white/10 px-1.5 py-0.5 text-xs text-white/70"
+                title={trk("hud_tb_drag")}
+                onPointerDown={hudTbDown}
+                onPointerMove={hudTbMove}
+                onPointerUp={hudTbUp}
+                onPointerCancel={hudTbUp}
+              >
+                ⠿
+              </span>
+              <div className="text-[11px] font-black tracking-wide text-amber-200">{trk("hud_title")}</div>
+              <button onClick={hudFinish} className="rounded-lg border border-emerald-300/50 bg-emerald-500/25 px-2.5 py-1 text-[10px] font-extrabold text-emerald-100 active:scale-90">✅ {trk("hud_done")}</button>
+            </div>
+            <p className="mt-0.5 text-[9px] leading-snug text-white/55">{trk("hud_hint")}</p>
+            <div className="mt-1.5 flex items-center justify-center gap-1.5">
+              <button onClick={() => hudCycle(-1)} className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-bold active:scale-90">◀</button>
+              <div className="min-w-[104px] text-[10px] font-bold text-emerald-200">{trk("hud_n_" + hudSel)}</div>
+              <button onClick={() => hudCycle(1)} className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-bold active:scale-90">▶</button>
+              <button onClick={() => hudScale(-1)} className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-bold active:scale-90">➖</button>
+              <button onClick={() => hudScale(1)} className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-bold active:scale-90">➕</button>
+              <button onClick={hudResetSel} className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[10px] font-bold active:scale-90">🔄</button>
+              <button onClick={hudResetAll} className="rounded-lg border border-red-300/30 bg-red-500/15 px-2 py-1 text-[10px] font-bold text-red-100 active:scale-90">🚫</button>
             </div>
           </div>
         )}
@@ -13242,10 +13700,21 @@ function LoukaTisicePriser() {
                   {dailyRun && (() => {
                     const dd = (new Date().getDate() + new Date().getMonth()) % 3;
                     const d = DIFFS[dd] || DIFFS[1];
+                    const md = dailyModIds();
                     return (
-                      <p className="max-w-md rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-2 text-[10px] text-fuchsia-200">
-                        {trk("daily_note").replace("{d}", `${d.emoji} ${trk("diff_" + dd)}`)}
-                      </p>
+                      <div className="max-w-md rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-2 text-[10px] text-fuchsia-200">
+                        <p>{trk("daily_note").replace("{d}", `${d.emoji} ${trk("diff_" + dd)}`)}</p>
+                        <p className="mt-1 font-bold">{trk("daily_mods")}</p>
+                        {md.map((id) => {
+                          const m = MODS.find((x) => x.id === id);
+                          if (!m) return null;
+                          return (
+                            <p key={id} className="mt-0.5">
+                              {m.emoji} <span className="font-bold">{m.n[lang] || m.n.cs}</span> — {m.d[lang] || m.d.cs}
+                            </p>
+                          );
+                        })}
+                      </div>
                     );
                   })()}
                   <p className="max-w-md text-[10px] text-white/60 sm:text-[11px]">
@@ -13778,6 +14247,25 @@ function LoukaTisicePriser() {
                     {se.emoji} {se.name}
                   </button>
                 ))}
+              </div>
+            </div>
+            {/* 🎭 v1.33 modifikátory - denní výzvy si můžeš zkusit i v sandboxu */}
+            <div className="ltp-sbxsec mx-auto mt-3 w-full max-w-3xl">
+              <h4>{trk("sbx_sec_mods")}</h4>
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                {MODS.map((m) => {
+                  const on = gameRef.current.mods.indexOf(m.id) !== -1;
+                  return (
+                    <button
+                      key={m.id}
+                      onClick={() => sbxMod(m.id)}
+                      className={"ltp-spawn " + (on ? "border-amber-300/80 bg-amber-400/25 text-amber-100" : "border-white/20 bg-white/5 text-white/60")}
+                      title={m.d[lang] || m.d.cs}
+                    >
+                      {m.emoji} {m.n[lang] || m.n.cs}
+                    </button>
+                  );
+                })}
               </div>
             </div>
             <p className="mx-auto mt-3 w-full max-w-3xl text-center text-[10px] text-fuchsia-100/50 sm:text-xs">

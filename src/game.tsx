@@ -35,8 +35,8 @@ function setArenaMode(classic: boolean): void {
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.33.0";
-const GAME_BUILD = "14. 12. 2026";
+const GAME_VERSION = "1.33.1";
+const GAME_BUILD = "15. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
 let VW = 960;
@@ -9820,12 +9820,11 @@ function getWorldBg(g: Game): HTMLCanvasElement | null {
       c.fillRect(s.x, s.y, 2, 3 + s.r * 3);
     }
   }
-  // 🛣️ stezka k hradu, 🌲 zdi lesa místo plotu a 🔥 spáleniště - vše předrenderované jednou
-  // 🌾 v klasice je louka čistá: bez stezky, lesů-zdí i spáleniště
+  // 🛣️ stezka k hradu a 🌲 zdi lesa místo plotu - vše předrenderované jednou
+  // 🌾 v klasice je louka čistá: bez stezky a lesů-zdí
   if (!g.classic) {
     paintTrail(c);
     paintForestWalls(c);
-    paintBurn(c);
   }
   worldBg = { cv, stars: g.stars };
   return cv;
@@ -13315,24 +13314,6 @@ function LoukaTisicePriser() {
               onContextMenu={(e) => e.preventDefault()}
             >
               ⏸
-            </button>
-          )}
-          {started && !over && !hudEdit && (
-            <button
-              aria-label="Editor HUD"
-              className="ltp-pbtn pointer-events-auto flex h-9 w-9 touch-none select-none items-center justify-center rounded-full border border-sky-300/40 bg-black/50 text-xs active:bg-white/25 sm:h-10 sm:w-10 sm:text-sm"
-              onClick={() => {
-                const g = gameRef.current;
-                if (g.running && !g.paused && !g.userPaused && !g.over) {
-                  g.userPaused = true;
-                  hudAutoPause.current = true;
-                }
-                setHudSel("bars");
-                setHudEdit(true);
-              }}
-              onContextMenu={(e) => e.preventDefault()}
-            >
-              🎨
             </button>
           )}
           </div>

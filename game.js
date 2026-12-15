@@ -35,8 +35,8 @@ function setArenaMode(classic){
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.33.0";
-const GAME_BUILD = "14. 12. 2026";
+const GAME_VERSION = "1.33.1";
+const GAME_BUILD = "15. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
 let VW = 960;
@@ -9521,12 +9521,11 @@ function getWorldBg(g){
       c.fillRect(s.x, s.y, 2, 3 + s.r * 3);
     }
   }
-  // 🛣️ stezka k hradu, 🌲 zdi lesa místo plotu a 🔥 spáleniště - vše předrenderované jednou
-  // 🌾 v klasice je louka čistá: bez stezky, lesů-zdí i spáleniště
+  // 🛣️ stezka k hradu a 🌲 zdi lesa místo plotu - vše předrenderované jednou
+  // 🌾 v klasice je louka čistá: bez stezky a lesů-zdí
   if (!g.classic) {
     paintTrail(c);
     paintForestWalls(c);
-    paintBurn(c);
   }
   worldBg = { cv, stars: g.stars };
   return cv;
@@ -12756,16 +12755,6 @@ function LoukaTisicePriser() {
                 const g = gameRef.current;
                 if (g.running && !g.paused && !g.over) g.userPaused = !g.userPaused;
               }, onContextMenu: (e) => e.preventDefault() }, "⏸")
-          ), started && !over && !hudEdit && (
-            React.createElement("button", { "aria-label": "Editor HUD", className: "ltp-pbtn pointer-events-auto flex h-9 w-9 touch-none select-none items-center justify-center rounded-full border border-sky-300/40 bg-black/50 text-xs active:bg-white/25 sm:h-10 sm:w-10 sm:text-sm", onClick: () => {
-                const g = gameRef.current;
-                if (g.running && !g.paused && !g.userPaused && !g.over) {
-                  g.userPaused = true;
-                  hudAutoPause.current = true;
-                }
-                setHudSel("bars");
-                setHudEdit(true);
-              }, onContextMenu: (e) => e.preventDefault() }, "🎨")
           ))), React.createElement("div", { className: "absolute bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-[calc(env(safe-area-inset-left,0px)+12px)] ltp-hudcard flex w-44 select-none flex-col gap-2 sm:w-56" + (hudEdit ? " ltp-hud-el" + (hudSel === "bars" ? " is-sel" : "") : ""), style: hudWrapStyle("bars"), onPointerDown: hudDown("bars"), onPointerMove: hudMove, onPointerUp: hudUp, onPointerCancel: hudUp }, !ui.classic && (
             React.createElement("div", { className: "pointer-events-none flex items-center gap-2 text-[10px] font-semibold text-white/80 sm:text-xs" }, React.createElement("span", null, "🏰"), React.createElement("div", { className: "h-2.5 flex-1 overflow-hidden rounded-full border border-white/15 bg-black/60 sm:h-3" }, React.createElement("div", { className: "h-full rounded-full transition-all", style: {
                     width: `${(ui.chp / ui.cmax) * 100}%`,

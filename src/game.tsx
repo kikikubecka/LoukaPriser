@@ -35,8 +35,8 @@ function setArenaMode(classic: boolean): void {
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.33.1";
-const GAME_BUILD = "15. 12. 2026";
+const GAME_VERSION = "1.33.2";
+const GAME_BUILD = "18. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
 let VW = 960;
@@ -2672,6 +2672,7 @@ const MPNET: any = {
   lobby: [], status: "", started: false,
   snapAcc: 0, inAcc: 0, pendUlt: false, pendAct: "",
   onUi: null, onGame: null, getGame: null, pickUpgrades: null, pickCrate: null,
+  joinT: [], rtcRetries: 0,
 };
 
 function mpGenCode(): string {
@@ -2735,6 +2736,9 @@ function mpTeardown(): void {
   MPNET.lobby = [];
   MPNET.status = "";
   MPNET.mySlot = "";
+  for (const jt of MPNET.joinT) clearTimeout(jt);
+  MPNET.joinT = [];
+  MPNET.rtcRetries = 0;
 }
 function mpUi(): void {
   if (MPNET.onUi) {
@@ -2776,11 +2780,25 @@ function mpGuestJoin(code: string, name: string, cls: string): void {
   MPNET.status = "joining";
   mpSubscribe(MPNET.code);
   mpPublish(MPNET.code, { k: "join", f: MPNET.myId, name: name, cls: cls });
+  MPNET.rtcRetries = 0;
+  // 🔁 join se občas ztratí (race s otevíráním SSE) — za 3 a 8 s ho zkusíme poslat znovu
+  [3000, 8000].forEach(function (ms) {
+    MPNET.joinT.push(setTimeout(function () {
+      if (MPNET.role === "guest" && !MPNET.mySlot && !MPNET.started) mpPublish(MPNET.code, { k: "join", f: MPNET.myId, name: MPNET.myName, cls: MPNET.myCls });
+    }, ms));
+  });
   mpUi();
 }
 
 function mpRtcConfig(): any {
-  return { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+  // 🔁 veřejný TURN relay (zdarma) — spojení projde i přes přísný NAT, kde samotný STUN selhává
+  return {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp", "turns:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" },
+    ],
+    iceCandidatePoolSize: 4,
+  };
 }
 // počká na sesbírání ICE kandidátů (celé SDP v jedné zprávě, méně šumu na ntfy)
 function mpWaitIce(pc: any, cb: () => void): void {
@@ -2799,7 +2817,7 @@ function mpWaitIce(pc: any, cb: () => void): void {
       if (pc.iceGatheringState === "complete") fin();
     });
   } catch {}
-  setTimeout(fin, 2500);
+  setTimeout(fin, 5000);
 }
 
 // 📡 zprávy ze signaling kanálu (ntfy)
@@ -2831,6 +2849,12 @@ function mpSigMsg(m: any): void {
       if (gu.pc) return;
       const pc = new RTCPeerConnection(mpRtcConfig());
       gu.pc = pc;
+      // 📡 když ICE selže, uvolním pc — guest může poslat novou nabídku (retry)
+      pc.oniceconnectionstatechange = function () {
+        if (pc.iceConnectionState !== "failed") return;
+        try { pc.close(); } catch {}
+        if (MPNET.guests[m.f] === gu) gu.pc = null;
+      };
       pc.ondatachannel = function (ev: any) {
         gu.chan = ev.channel;
         MPNET.chans[gu.slot] = ev.channel;
@@ -2936,6 +2960,21 @@ function mpGuestRtc(): void {
   try {
     const pc = new RTCPeerConnection(mpRtcConfig());
     MPNET.pc = pc;
+    // 📡 sledování stavu spojení — když ICE selže, zkusíme to znovu (max 2×)
+    pc.oniceconnectionstatechange = function () {
+      if (pc.iceConnectionState !== "failed") return;
+      try { pc.close(); } catch {}
+      if (MPNET.pc === pc) MPNET.pc = null;
+      if (MPNET.role === "guest" && !MPNET.started && MPNET.rtcRetries < 2) {
+        MPNET.rtcRetries++;
+        MPNET.status = "joining";
+        mpUi();
+        setTimeout(mpGuestRtc, 2000);
+      } else {
+        MPNET.status = "fail";
+        mpUi();
+      }
+    };
     const dc = pc.createDataChannel("lp", { ordered: true });
     MPNET.chan = dc;
     dc.onopen = function () {

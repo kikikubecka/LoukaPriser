@@ -35,8 +35,8 @@ function setArenaMode(classic){
 }
 
 // 🏷️ verze hry - ukazuje se v menu (řádek pod titulkem) a v konzoli
-const GAME_VERSION = "1.33.2";
-const GAME_BUILD = "18. 12. 2026";
+const GAME_VERSION = "1.34.0";
+const GAME_BUILD = "31. 12. 2026";
 
 // dynamické rozměry herního okna (plná obrazovka)
 let VW = 960;
@@ -52,9 +52,6 @@ const HERO = {
   speed: 235,
   hp: 100,
   magnet: 130,
-  dashCd: 1.6,
-  dashSpeed: 780,
-  dashDur: 0.22,
 };
 
 // --- zbraně ---
@@ -174,10 +171,8 @@ const MINI_TYPES = [
 
 
 
-// 🎨 v1.27 GFX: stébla vlnící se trávy + stíny přelétajících mraků (lazy, kreslí se jen výřez v dohledu)
+// 🎨 v1.27 GFX: stébla vlnící se trávy (lazy, kreslí se jen výřez v dohledu)
 let GRASS_TUFTS= [];
-let CLOUD_SHADES= [];
-let cloudCv= null;
 
 
 
@@ -381,9 +376,8 @@ function getOrbSprite(hue){
 }
 
 let fxCache= {};
-// 🎨 cache gradientů, které se nemění mezi snímky (pozadí podle výšky, světlo hrdiny)
+// 🎨 cache gradientů, které se nemění mezi snímky (pozadí podle výšky)
 let bgCache= null;
-let hlgCache= null;
 // 🚀 vinětace předrenderovaná do offscreen plátna - každý snímek pak jen blit místo drahého gradient fillu
 let vigCv= { cv: null, w: 0, h: 0 };
 
@@ -537,7 +531,7 @@ function playSfx(g, name){
     if (!AC) AC = new AudioContext();
     if (AC.state === "suspended") void AC.resume();
     // frekventované zvuky se tlumí per název (výstřely, zásahy, exploze, kombo...)
-    const gateMs= { shoot: 70, hit: 70, crit: 90, swing: 110, freeze: 130, boom: 190, combo: 140, elite: 260, orb: 60, hurt: 90, whistle: 110, plane: 500, meteor: 250, meteor_hit: 220, castle: 220, heart: 900, moon: 500 };
+    const gateMs= { shoot: 70, hit: 70, crit: 90, swing: 110, freeze: 130, boom: 190, elite: 260, orb: 60, hurt: 90, whistle: 110, plane: 500, meteor: 250, meteor_hit: 220, castle: 220, heart: 900, moon: 500 };
     const gm = gateMs[name];
     const nw = performance.now();
     if (gm !== undefined) {
@@ -608,21 +602,12 @@ function playSfx(g, name){
       case "orb": tone("sine", 740, 988, 0.07, 0, 0.045); break;
       case "crate": tone("triangle", 392, 392, 0.12, 0, 0.1); tone("triangle", 523, 523, 0.12, 0.1, 0.1); tone("triangle", 659, 659, 0.18, 0.2, 0.11); break;
       case "elite": tone("sawtooth", 90, 60, 0.4, 0, 0.12); tone("sawtooth", 135, 90, 0.4, 0.05, 0.08); break;
-      case "combo": {
-        // 🔥 čím delší řetěz, tím výš kmitočet - combo "zpívá"
-        const cb = 659 * (1 + Math.min(0.6, g.combo * 0.012));
-        tone("sine", cb, cb, 0.07, 0, 0.08);
-        tone("sine", cb * 1.34, cb * 1.34, 0.1, 0.06, 0.08);
-        break;
-      }
       case "freeze": tone("sine", 1200, 400, 0.18, 0, 0.07); break;
       case "glass": tone("square", 1800, 600, 0.12, 0, 0.08); noise(0.16, 0.06, 2600); break;
       case "click": tone("square", 700, 500, 0.04, 0, 0.05); break;
       case "buy": tone("sine", 784, 784, 0.08, 0, 0.08); tone("sine", 1175, 1175, 0.14, 0.07, 0.08); break;
       // 🚀 riser - nájezd před tím, než vypadne boss track (sweep nahoru + šum)
       case "riser": noise(0.75, 0.1, 3200); tone("sawtooth", 90, 720, 0.75, 0, 0.09); tone("sine", 55, 110, 0.75, 0, 0.07); break;
-      // 🔥 fever fanfára - combo 15+ rozjíždí hype režim
-      case "fever": tone("sine", 523, 523, 0.09, 0, 0.1); tone("sine", 659, 659, 0.09, 0.07, 0.1); tone("sine", 784, 784, 0.09, 0.14, 0.11); tone("sine", 1046, 1046, 0.32, 0.21, 0.13); break;
       // ⚡ každá classa má k ultimátu vlastní dabing
       case "ult_archer": tone("sine", 1200, 300, 0.18, 0.02, 0.06); break;
       case "ult_soldier": tone("sine", 90, 30, 0.4, 0, 0.14); break;
@@ -648,7 +633,6 @@ let musToastAt = -1e9;
 let musKickAt = -1e9;
 let musThumpAt = -1e9;
 let musStepDur = 0.3;
-let musFever = false;
 // 💀 příznak děsivého stingu při pádu pod kritické HP
 let musDangerSting = false;
 // 🎚 v1.32 INTENZITA CELE HUDBY: globální násobec hlasitosti všech hudebních hlasů
@@ -947,8 +931,6 @@ function musicTick(g){
       return;
     }
     const want = pickSong(g);
-    // 🔥 fever - při kombu 15+ se přidá arp vrstva a hi-haty v šestnáctinách
-    musFever = g.combo >= 15;
     if (want !== musSong) {
       const prev = musSong;
       musSong = want;
@@ -1092,9 +1074,9 @@ function musicTick(g){
           musicNote("sawtooth", wch * 2, t, stepDur * 1.2, 0.016);
         }
       }
-      // 🎸 arp vrstva - u rave a finálního bosse vždy, u bosse ve fázi 3 taky, jinde jen ve fever kombu
+      // 🎸 arp vrstva - u rave a finálního bosse vždy, u bosse ve fázi 3 taky
       const ar = song.arp[s];
-      if (ar && (song.arpAlways || bossPhase >= 3 || (musFever && song !== SONG_CALM))) musicNote("square", ar * detune, t, stepDur * 0.55, 0.014);
+      if (ar && (song.arpAlways || bossPhase >= 3)) musicNote("square", ar * detune, t, stepDur * 0.55, 0.014);
       // ✨ v1.32: zvonkový třpyt - arp o dvě oktávy výš jako zlatý cinkot nad orchestrem
       if (ar && epic) musicNote("sine", ar * 4 * detune, t, stepDur * 0.5, 0.006);
       // 💀 DREAD DRONE - na začátku každého taktu táhlý rozladěný akord (malá sekunda buší sama se sebou)
@@ -1110,7 +1092,7 @@ function musicTick(g){
         musKickAt = performance.now() + (t - now) * 1000;
       }
       if (song.snare.includes(s)) musicDrum(t, 0.12, 0.038, 1800);
-      if (song.hat.includes(s) || (((musFever || horde || bossPhase >= 3) && song !== SONG_CALM && s % 2 === 1))) musicDrum(t, 0.04, 0.016, 6000);
+      if (song.hat.includes(s) || (((horde || bossPhase >= 3) && song !== SONG_CALM && s % 2 === 1))) musicDrum(t, 0.04, 0.016, 6000);
       // 💓 SRDCE - lub-dub s každým půltaktem, sílí a zrychluje se s klesajícím HP
       if (danger > 0.05) {
         if (s % 8 === 0) {
@@ -1665,7 +1647,7 @@ const TREE_NODES= [
   { id: "t_str", emoji: "💪", name: "Síla", per: "+20 % dmg", max: 5, base: 400, growth: 400, pos: [50, 80], apply: (g, l) => { g.stats.dmgMul += 0.2 * l; } },
   { id: "t_arm", emoji: "🛡️", name: "Tvrdá kůže", per: "+20 % zbroje", max: 5, parent: "t_str", base: 400, growth: 350, pos: [26, 80], apply: (g, l) => { g.stats.armor += 0.2 * l; } },
   { id: "t_xp", emoji: "✨", name: "Moudrost", per: "+20 % XP", max: 5, parent: "t_str", base: 300, growth: 300, pos: [74, 80], apply: (g, l) => { g.xpMul += 0.2 * l; } },
-  { id: "t_dash", emoji: "💨", name: "Rychlý úskok", per: "-20 % cd úskoku", max: 5, parent: "t_str", base: 300, growth: 300, pos: [50, 62], apply: (g, l) => { g.stats.dashMul = Math.pow(0.8, l); } },
+  { id: "t_dash", emoji: "💨", name: "Sprintér", per: "+25 % výdrž sprintu", max: 5, parent: "t_str", base: 300, growth: 300, pos: [50, 62], apply: (g, l) => { g.stats.dashMul = Math.pow(0.8, l); } },
   { id: "t_wpn1", emoji: "🎒", name: "Druhá zbraň", per: "+1 slot zbraně", max: 1, parent: "t_dash", base: 2000, growth: 0, pos: [28, 62], apply: (g) => { g.weaponBonus = (g.weaponBonus || 0) + 1; } },
   { id: "t_wpn2", emoji: "🎯", name: "Třetí zbraň", per: "+1 slot zbraně", max: 1, parent: "t_wpn1", base: 5000, growth: 0, pos: [28, 44], apply: (g) => { g.weaponBonus = (g.weaponBonus || 0) + 1; } },
   // větev života (kmen nahoru, pak vlevo k Kalichu krve)
@@ -1690,8 +1672,7 @@ const TREE_NODES= [
 // ✨ speciální upgrady (jen 1×) - stojí 👑 korunu z finálních bossů, koupíš je ve stromu
 const TREE_SPECIALS= [
   { id: "t_home", emoji: "🧿", name: "Vládce střel", per: "+30 % navádění", max: 1, special: true, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.stats.home = Math.min(1, g.stats.home + 0.3); } },
-  { id: "t_phoenix", emoji: "🕊️", name: "Fénixovo srdce", per: "1× oživení za run", max: 1, special: true, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.revive = true; } },
-  { id: "t_crown", emoji: "👑", name: "Koruna louky", per: "+15 % semínek za run", max: 1, special: true, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.seedBonus = (g.seedBonus || 1) * 1.15; } },
+  { id: "t_crown",emoji: "👑", name: "Koruna louky", per: "+15 % semínek za run", max: 1, special: true, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.seedBonus = (g.seedBonus || 1) * 1.15; } },
   { id: "t_allwpn", emoji: "🔓", name: "Všechny zbraně", per: "zruší třídní omezení zbraní (ne pro inženýra)", max: 1, special: true, crownCost: 3, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.allWeapons = true; } },
   { id: "t_titan", emoji: "❤️‍🔥", name: "Titánské srdce", per: "+30 max HP", max: 1, special: true, crownCost: 2, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.hero.maxHp += 30; g.hero.hp = Math.min(g.hero.maxHp, g.hero.hp + 30); } },
   { id: "t_castle", emoji: "🏰", name: "Hradní nadace", per: "+250 HP hradu", max: 1, special: true, crownCost: 1, base: 0, growth: 0, pos: [0, 0], apply: (g) => { g.castle.maxHp += 250; g.castle.hp += 250; } },
@@ -1824,7 +1805,6 @@ const LANG= {
     mp_full: "Místnost je plná (max 3 hráči)",
     mp_disc: "Spojení se nepovedlo nebo spadlo",
     mp_note: "Online ko-op pro až 3 hráče přes P2P spojení (experimentální, bez serveru). Každý hraje jinou classu, hrad sdílíte, upgrady má každý vlastní.",
-    mp_respawn: "Oživení za {n} s…",
     mp_leave: "🚪 Opustit místnost",
     mp_host_desc: "Vytvoříš místnost a kód pošleš kamarádům. Jsi hostitel — ty spouštíš run.",
     mp_guest_desc: "Zadej kód od hostitele a připoj se k jeho hře.",
@@ -1860,7 +1840,7 @@ const LANG= {
     applied: "✅ Aplikováno:",
     dmg: "dmg", kadence: "kadence", rychlost: "rychlost", crit: "crit", zbroj: "zbroje", projektil: "projektilů", navad: "navádění",
     pause: "⏸ Pauza",
-    kills: "killů", bosses: "bossů", hp_kill: "HP/kill", kombo: "kombo",
+    kills: "killů", bosses: "bossů", hp_kill: "HP/kill",
     hud_edit: "🎨 HUD", hud_title: "🎨 Editor HUD", hud_hint: "Táhni prvek, kam chceš · klepnutím ho vybereš · ➖/➕ mění velikost", hud_done: "✅ Hotovo",
     hud_reset: "🔄 Tento prvek", hud_reset_all: "🚫 Vše výchozí",
     hud_n_chips: "🧭 Statistika nahoře", hud_n_bars: "❤️ Životy a bary", hud_n_abils: "⚡ Abilitky", hud_n_xp: "📈 XP bar", hud_n_mini: "🗺️ Minimapa", hud_n_boss: "💀 Boss bar",
@@ -1871,14 +1851,13 @@ const LANG= {
     pacts: "🩸 Sedm paktů (Krvavý, Šílence, Fénixův, Titán, Skla, Sběratele, Lovce) padá mezi upgrady — každý jednou za run, každý s kletbou.",
     turret_kinds: "⚙️ Druhy turetek:",
     spec_knight: "🛡️ Železná disciplína: vestoj = −40 % přijímaného zranění",
-    spec_ninja: "🌫️ Stínový úhyb: úhyb = 0,55 s nezranitelnost",
     autopause: "🏚️ Přepneš na jinou kartu? Hra se sama pozastaví (auto-pauza).",
     resume: "▶ Pokračovat", quit: "🏁 Ukončit run", quit_confirm: "😱 Opravdu? Klikni znovu!",
     pause_hint_touch: "Tlačítkem ▶ Pokračovat se vrátíš do hry", pause_hint_kbd: "Nebo stiskni P / Esc pro pokračování",
     fs_full: "🖥️ Celá obrazovka", fs_exit: "🗗 Zmenšit",
     over: "💀 Hrdina padl",
     over_level: "Level", over_kills: "Zabití", over_time: "Přežito",
-    over_best: "🏆 Rekord", over_clsrec: "rekord", over_combo: "kombo max",
+    over_best: "🏆 Rekord", over_clsrec: "rekord",
     over_nights: "🌙 Nocí přežito:", over_minib: "🌟 Mini-bossů:",
     seeds_got: "Získáno", seeds_total: "celkem", seeds: "semínek",
     daily_record: "📅 Nový denní rekord!",
@@ -1886,8 +1865,8 @@ const LANG= {
     shop_btn: "🌱 Trvalá vylepšení", again: "Nový run 🔄",
     shop_title: "🌳 Strom dovedností",
     shop_close: "✖ Zavřít",
-    hint_touch: "👇 Táhni prstem = pohyb · 💨 = úhyb · ⚡ = ultimátum · zbraně střílí samy",
-    hint_kbd: "⌨️ WASD / šipky = pohyb · Mezerník = úhyb · E = ultimátum · zbraně střílí samy · P / Esc = pauza",
+    hint_touch: "👇 Táhni prstem = pohyb · 💨 = sprint (drž, 3× rychlost) · ⚡ = ultimátum · zbraně střílí samy",
+    hint_kbd: "⌨️ WASD / šipky = pohyb · Mezerník / Shift = sprint (drž, 3× rychlost) · E = ultimátum · zbraně střílí samy · P / Esc = pauza",
     legend: "📜 Legenda praví: louka kdysi patřila slepicím. Pak přišly příšery — a pak přišel ty. 🎒 2 zbraně od startu (další sloty v 🌳 stromu) · ⭐ 5. tier = ULTIMÁTNÍ FORMA · ⚔️ fyzické classy neberou magii (a 🪄 naopak) · každé 3 minuty 💀 boss a 📦 bedna",
     records: "🏅 Rekordy za classy", daily_best: "📅 Nejlepší denní výzva:",
     daily_btn: "📅 Denní výzva", daily_on: "ZAP",
@@ -1916,7 +1895,7 @@ const LANG= {
     cls_archer: "Lučištník", cls_soldier: "Voják", cls_ninja: "Ninja", cls_knight: "Rytíř", cls_mage: "Mág", cls_engineer: "Inženýr",
     dsc_archer: "⚔️ Fyzické zbraně, vyšší kadence",
     dsc_soldier: "⚔️ Pistole od startu, +10 % kadence, zbroj",
-    dsc_ninja: "⚔️ Šurikeny od startu, +25 % rychlost · 🌫️ Stínový úhyb · 🥷 Ult: 3 s neviditelnost a 3× dmg",
+    dsc_ninja: "⚔️ Šurikeny od startu, +25 % rychlost · 🥷 Ult: 3 s neviditelnost a 3× dmg",
     dsc_knight: "⚔️ Meč na blízko, velká zbroj · 🛡️ Ult: 5 s nesmrtelnosti se štítem, ale −50 % rychlost",
     dsc_mage: "🪄 Blesk od startu, +15 % rychlosti",
     dsc_engineer: "🛡️ Turetky bojují za něj (běžně max 3 na mapě) - každá ulta postaví 3 nové, na mapě neomezeně. Karty odemykají nové druhy",
@@ -1947,7 +1926,6 @@ const LANG= {
     mp_full: "Room is full (max 3 players)",
     mp_disc: "Connection failed or dropped",
     mp_note: "Online co-op for up to 3 players over P2P (experimental, no server). Different class each, shared castle, own upgrades.",
-    mp_respawn: "Reviving in {n}s…",
     mp_leave: "🚪 Leave room",
     mp_host_desc: "You create the room and share the code with friends. You are the host — you start the run.",
     mp_guest_desc: "Enter the code from the host and join their game.",
@@ -1983,7 +1961,7 @@ const LANG= {
     applied: "✅ Applied:",
     dmg: "dmg", kadence: "fire rate", rychlost: "speed", crit: "crit", zbroj: "armor", projektil: "projectiles", navad: "homing",
     pause: "⏸ Paused",
-    kills: "kills", bosses: "bosses", hp_kill: "HP/kill", kombo: "combo",
+    kills: "kills", bosses: "bosses", hp_kill: "HP/kill",
     hud_edit: "🎨 HUD", hud_title: "🎨 HUD editor", hud_hint: "Drag any element anywhere · tap to select it · ➕/➕ changes size", hud_done: "✅ Done",
     hud_reset: "🔄 Reset this", hud_reset_all: "🚫 Reset all",
     hud_n_chips: "🧭 Top stats", hud_n_bars: "❤️ Health bars", hud_n_abils: "⚡ Ability buttons", hud_n_xp: "📈 XP bar", hud_n_mini: "🗺️ Minimap", hud_n_boss: "💀 Boss bar",
@@ -1994,14 +1972,13 @@ const LANG= {
     pacts: "🩸 Seven pacts (Blood, Madman, Phoenix, Titan, Glass, Collector, Hunter) drop among upgrades — once per run, each with a curse.",
     turret_kinds: "⚙️ Turret kinds:",
     spec_knight: "🛡️ Iron Discipline: standing still = −40 % incoming damage",
-    spec_ninja: "🌫️ Shadow Dodge: dash = 0.55 s invulnerability",
     autopause: "🏚️ Switch to another tab? The game auto-pauses.",
     resume: "▶ Resume", quit: "🏁 End run", quit_confirm: "😱 Really? Click again!",
     pause_hint_touch: "Tap ▶ Resume to return to the game", pause_hint_kbd: "Or press P / Esc to continue",
     fs_full: "🖥️ Fullscreen", fs_exit: "🗗 Exit fullscreen",
     over: "💀 The hero has fallen",
     over_level: "Level", over_kills: "Kills", over_time: "Survived",
-    over_best: "🏆 Best", over_clsrec: "record", over_combo: "combo max",
+    over_best: "🏆 Best", over_clsrec: "record",
     over_nights: "🌙 Nights survived:", over_minib: "🌟 Mini-bosses:",
     seeds_got: "Earned", seeds_total: "total", seeds: "seeds",
     daily_record: "📅 New daily record!",
@@ -2009,8 +1986,8 @@ const LANG= {
     shop_btn: "🌱 Permanent upgrades", again: "New run 🔄",
     shop_title: "🌳 Skill tree",
     shop_close: "✖ Close",
-    hint_touch: "👇 Drag your finger = move · 💨 = dash · ⚡ = ultimate · weapons fire on their own",
-    hint_kbd: "⌨️ WASD / arrows = move · Space = dash · E = ultimate · weapons fire on their own · P / Esc = pause",
+    hint_touch: "👇 Drag your finger = move · 💨 = sprint (hold, 3× speed) · ⚡ = ultimate · weapons fire on their own",
+    hint_kbd: "⌨️ WASD / arrows = move · Space / Shift = sprint (hold, 3× speed) · E = ultimate · weapons fire on their own · P / Esc = pause",
     legend: "📜 Legend says: the meadow once belonged to hens. Then the monsters came — and then you came. 🎒 2 weapons from the start (more slots in the 🌳 tree) · ⭐ tier 5 = ULTIMATE FORM · ⚔️ physical classes take no magic (and 🪄 vice versa) · every 3 minutes a 💀 boss and a 📦 crate",
     records: "🏅 Records per class", daily_best: "📅 Best daily challenge:",
     daily_btn: "📅 Daily challenge", daily_on: "ON",
@@ -2039,7 +2016,7 @@ const LANG= {
     cls_archer: "Archer", cls_soldier: "Soldier", cls_ninja: "Ninja", cls_knight: "Knight", cls_mage: "Mage", cls_engineer: "Engineer",
     dsc_archer: "⚔️ Physical weapons, higher fire rate",
     dsc_soldier: "⚔️ Pistol from the start, +10 % fire rate, armor",
-    dsc_ninja: "⚔️ Shurikens from the start, +25 % speed · 🌫️ Shadow Dodge · 🥷 Ult: 3 s invisibility with 3× damage",
+    dsc_ninja: "⚔️ Shurikens from the start, +25 % speed · 🥷 Ult: 3 s invisibility with 3× damage",
     dsc_knight: "⚔️ Melee sword, heavy armor · 🛡️ Ult: 5 s immortality behind the shield, but −50 % speed",
     dsc_mage: "🪄 Lightning from the start, +15 % speed",
     dsc_engineer: "🛡️ Turrets fight for him (max 3 built normally) — each ult deploys 3 new ones, no cap on the map. Cards unlock new kinds",
@@ -2070,7 +2047,6 @@ const LANG= {
     mp_full: "Pokój jest pełny (max 3 graczy)",
     mp_disc: "Połączenie nie udało się lub przerwano",
     mp_note: "Online ko-op dla do 3 graczy przez P2P (eksperymentalne, bez serwera). Każdy z inną klasą, wspólny zamek, własne ulepszenia.",
-    mp_respawn: "Odrodzenie za {n}s…",
     mp_leave: "🚪 Opuść pokój",
     mp_host_desc: "Tworzysz pokój i wysyłasz kod znajomym. Jesteś hostem — to ty startujesz grę.",
     mp_guest_desc: "Wpisz kod od hosta i dołącz do jego gry.",
@@ -2106,7 +2082,7 @@ const LANG= {
     applied: "✅ Zastosowano:",
     dmg: "obr.", kadence: "kadencja", rychlost: "szybkość", crit: "kryt.", zbroj: "pancerza", projektil: "pocisków", navad: "naprowadzanie",
     pause: "⏸ Pauza",
-    kills: "zabójstw", bosses: "bossów", hp_kill: "HP/zabójstwo", kombo: "kombo",
+    kills: "zabójstw", bosses: "bossów", hp_kill: "HP/zabójstwo",
     hud_edit: "🎨 HUD", hud_title: "🎨 Edytor HUD", hud_hint: "Przeciągnij element, gdzie chcesz · dotknięciem zaznaczysz · ➖/➕ zmienia rozmiar", hud_done: "✅ Gotowe",
     hud_reset: "🔄 Ten element", hud_reset_all: "🚫 Wszystko",
     hud_n_chips: "🧭 Staty na górze", hud_n_bars: "❤️ Paski życia", hud_n_abils: "⚡ Przyciski mocy", hud_n_xp: "📈 Pasek XP", hud_n_mini: "🗺️ Minimapa", hud_n_boss: "💀 Pasek bossa",
@@ -2117,14 +2093,13 @@ const LANG= {
     pacts: "🩸 Siedem paktów (Krwawy, Szaleńca, Feniksa, Tytana, Szkła, Kolekcjonera, Łowcy) trafia między ulepszenia — raz na run, każdy z klątwą.",
     turret_kinds: "⚙️ Rodzaje wieżyczek:",
     spec_knight: "🛡️ Żelazna dyscyplina: stanie w miejscu = −40 % otrzymywanych obrażeń",
-    spec_ninja: "🌫️ Unik w cień: unik = 0,55 s nietykalności",
     autopause: "🏚️ Przełączysz na inną kartę? Gra się sama zatrzyma (auto-pauza).",
     resume: "▶ Kontynuuj", quit: "🏁 Zakończ run", quit_confirm: "😱 Na pewno? Kliknij ponownie!",
     pause_hint_touch: "Przyciskiem ▶ Kontynuuj wrócisz do gry", pause_hint_kbd: "Albo naciśnij P / Esc, aby kontynuować",
     fs_full: "🖥️ Pełny ekran", fs_exit: "🗗 Zmniejsz",
     over: "💀 Bohater poległ",
     over_level: "Poziom", over_kills: "Zabójstwa", over_time: "Przetrwane",
-    over_best: "🏆 Rekord", over_clsrec: "rekord", over_combo: "kombo maks.",
+    over_best: "🏆 Rekord", over_clsrec: "rekord",
     over_nights: "🌙 Przetrwane noce:", over_minib: "🌟 Mini-bossów:",
     seeds_got: "Zdobyto", seeds_total: "razem", seeds: "nasion",
     daily_record: "📅 Nowy dzienny rekord!",
@@ -2132,8 +2107,8 @@ const LANG= {
     shop_btn: "🌱 Trwałe ulepszenia", again: "Nowy run 🔄",
     shop_title: "🌳 Drzewko umiejętności",
     shop_close: "✖ Zamknij",
-    hint_touch: "👇 Przeciągnij palcem = ruch · 💨 = unik · ⚡ = ultimatum · bronie strzelają same",
-    hint_kbd: "⌨️ WASD / strzałki = ruch · Spacja = unik · E = ultimatum · bronie strzelają same · P / Esc = pauza",
+    hint_touch: "👇 Przeciągnij palcem = ruch · 💨 = sprint (przytrzymaj, 3× szybkość) · ⚡ = ultimatum · bronie strzelają same",
+    hint_kbd: "⌨️ WASD / strzałki = ruch · Spacja / Shift = sprint (przytrzymaj, 3× szybkość) · E = ultimatum · bronie strzelają same · P / Esc = pauza",
     legend: "📜 Legenda głosi: łąka niegdyś należała do kur. Potem przyszły potwory — a potem przyszedłeś ty. 🎒 2 bronie od startu (kolejne sloty w 🌳 drzewku) · ⭐ 5. poziom = FORMA OSTATECZNA · ⚔️ fizyczne klasy nie biorą magii (i 🪄 odwrotnie) · co 3 minuty 💀 boss i 📦 skrzynia",
     records: "🏅 Rekordy według klas", daily_best: "📅 Najlepsze dzienne wyzwanie:",
     daily_btn: "📅 Dzienne wyzwanie", daily_on: "WŁ.",
@@ -2162,7 +2137,7 @@ const LANG= {
     cls_archer: "Łucznik", cls_soldier: "Żołnierz", cls_ninja: "Ninja", cls_knight: "Rycerz", cls_mage: "Mag", cls_engineer: "Inżynier",
     dsc_archer: "⚔️ Fizyczne bronie, wyższa kadencja",
     dsc_soldier: "⚔️ Pistolet od startu, +10 % kadencji, pancerz",
-    dsc_ninja: "⚔️ Shurikeny od startu, +25 % szybkości · 🌫️ Unik w cień · 🥷 Ult: 3 s niewidzialność i 3× obrażenia",
+    dsc_ninja: "⚔️ Shurikeny od startu, +25 % szybkości · 🥷 Ult: 3 s niewidzialność i 3× obrażenia",
     dsc_knight: "⚔️ Miecz w zwarciu, duży pancerz · 🛡️ Ult: 5 s nieśmiertelności za tarczą, ale −50 % szybkości",
     dsc_mage: "🪄 Błyskawica od startu, +15 % szybkości",
     dsc_engineer: "🛡️ Wieżyczki walczą za niego (maks. 3 normalnie) — każdy ult stawia 3 nowe, bez limitu na mapie. Karty odblokowują nowe rodzaje",
@@ -2182,14 +2157,11 @@ const WEATHERS= {
   storm: { emoji: "⛈️", name: "Bouřka" },
   wind: { emoji: "🌬️", name: "Silný vítr" },
 };
-// 🧮 combo bonusy: dmg i XP rostou s řetězem killů (rozpadá se po 3 s bez zabití)
+// 🧮 dmg multiplikátor hrdiny
 function heroDmgMul(g){
   // 🥷 stínová záměna: dokud je ninja zneviditelněný, útočí z stínu trojnásobnou silou
   const shadow = g.cls === "ninja" && g.hero.invis > 0 ? 3 : 1;
-  return (1 + g.stats.dmgMul + Math.min(0.5, g.combo * 0.01)) * shadow;
-}
-function comboXpMul(g){
-  return 1 + Math.min(1, g.combo * 0.03);
+  return (1 + g.stats.dmgMul) * shadow;
 }
 
 // ⚖️ OBTÍŽNOSTI: multiplikátory HP/dmg nepřátel a výnosu semínek
@@ -2283,10 +2255,11 @@ let MP_CTX= null;
 let MP_CUR= null;
 function mpSwapIn(g, pl){
   // v1.31.1 fix: singleplayer neswapuje (jinak level-up čte zastaralou kopii pl.xp a upgrady se neotevřou)
-  if (!g.mp) return;
+  // v1.34 fix: ani místní hráč v multiplayeru - jeho primitiva žijí přímo v g.* (level-up, ult cd, XP bar)
+  if (!g.mp || pl.local) return;
   if (MP_CUR === pl) return;
   if (MP_CUR) mpSwapOut(g);
-  MP_CTX = { hero: g.hero, stats: g.stats, weapons: g.weapons, cls: g.cls, xp: g.xp, level: g.level, need: g.need, pending: g.pending, ultCd: g.ultCd, revive: g.revive, tKinds: g.tKinds, allWeapons: g.allWeapons, weaponBonus: g.weaponBonus, seedBonus: g.seedBonus };
+  MP_CTX = { hero: g.hero, stats: g.stats, weapons: g.weapons, cls: g.cls, xp: g.xp, level: g.level, need: g.need, pending: g.pending, ultCd: g.ultCd, tKinds: g.tKinds, allWeapons: g.allWeapons, weaponBonus: g.weaponBonus, seedBonus: g.seedBonus };
   MP_CUR = pl;
   g.hero = pl.hero;
   g.stats = pl.stats;
@@ -2297,7 +2270,6 @@ function mpSwapIn(g, pl){
   g.need = pl.need;
   g.pending = pl.pending;
   g.ultCd = pl.ultCd;
-  g.revive = pl.revive;
   g.tKinds = pl.tKinds;
   g.allWeapons = pl.allWeapons;
   g.weaponBonus = pl.weaponBonus;
@@ -2311,7 +2283,6 @@ function mpSwapOut(g){
   pl.need = g.need;
   pl.pending = g.pending;
   pl.ultCd = g.ultCd;
-  pl.revive = g.revive;
   pl.seedBonus = g.seedBonus;
   const c = MP_CTX;
   g.hero = c.hero;
@@ -2323,7 +2294,6 @@ function mpSwapOut(g){
   g.need = c.need;
   g.pending = c.pending;
   g.ultCd = c.ultCd;
-  g.revive = c.revive;
   g.tKinds = c.tKinds;
   g.allWeapons = c.allWeapons;
   g.weaponBonus = c.weaponBonus;
@@ -2647,7 +2617,6 @@ function mpMyLoadout(){
       maxHp: gl.hero.maxHp,
       weaponBonus: gl.weaponBonus,
       allWeapons: gl.allWeapons,
-      revive: gl.revive,
       tKinds: gl.tKinds,
       seedBonus: gl.seedBonus || 1,
     };
@@ -2760,10 +2729,7 @@ function mpAddGuest(g, slot, m){
     hp: maxHp,
     maxHp: maxHp,
     invuln: 2,
-    dashCd: 0,
-    dashT: 0,
     stillT: 0,
-    dashDir: { x: 1, y: 0 },
     angle: 0,
     slowT: 0,
     poisT: 0,
@@ -2786,12 +2752,11 @@ function mpAddGuest(g, slot, m){
     need: xpNeed(1),
     pending: 0,
     ultCd: 0,
-    revive: !!L.revive,
+    sprint: 1,
     tKinds: L.tKinds || ["standard"],
     allWeapons: !!L.allWeapons,
     weaponBonus: L.weaponBonus || 0,
     alive: true,
-    respawnT: 0,
     input: { mx: 0, my: 0, dash: false, ult: false, act: "" },
     cards: null,
     kills: 0,
@@ -2835,7 +2800,7 @@ function mpHostData(slot, raw){
   if (m.t === "in") {
     pl.input.mx = m.mx || 0;
     pl.input.my = m.my || 0;
-    if (m.dash) pl.input.dash = true;
+    pl.input.dash = !!m.dash; // 🏃 v1.34: dash = držený sprint (ne pulz)
     if (m.ult) pl.input.ult = true;
     if (m.act) pl.input.act = m.act;
   } else if (m.t === "upgk") {
@@ -2938,7 +2903,15 @@ function mpSnap(g){
   }
   const ps= [];
   for (const p of g.players) {
-    ps.push([p.id, Math.round(p.hero.x), Math.round(p.hero.y), Math.round(p.hero.hp), p.hero.maxHp, p.cls, p.level, Math.round(p.ultCd * 10) / 10, p.alive ? 1 : 0, Math.round(p.hero.angle * 100) / 100, p.name, p.ready ? 1 : 0, Math.round(p.respawnT * 10) / 10, Math.round(p.xp), p.need, p.pending]);
+    // 👥 v1.34: místní hráč neswapuje primitiva - před snímkem je zkopírujeme z g.* do rekordu
+    if (p.local) {
+      p.xp = g.xp;
+      p.level = g.level;
+      p.need = g.need;
+      p.pending = g.pending;
+      p.ultCd = g.ultCd;
+    }
+    ps.push([p.id, Math.round(p.hero.x), Math.round(p.hero.y), Math.round(p.hero.hp), p.hero.maxHp, p.cls, p.level, Math.round(p.ultCd * 10) / 10, p.alive ? 1 : 0, Math.round(p.hero.angle * 100) / 100, p.name, p.ready ? 1 : 0, Math.round(p.xp), p.need, p.pending]);
   }
   const tx= [];
   for (const t of g.texts) {
@@ -2948,7 +2921,6 @@ function mpSnap(g){
     t: "s",
     tm: Math.round(g.time * 10) / 10,
     ki: g.kills,
-    cb: g.combo,
     ca: [Math.round(g.castle.hp), g.castle.maxHp],
     bm: g.bloodMoon ? 1 : 0,
     ni: g.night ? 1 : 0,
@@ -2980,7 +2952,6 @@ function mpSnap(g){
 function mpApplySnap(g, m){
   g.time = m.tm;
   g.kills = m.ki;
-  g.combo = m.cb;
   g.castle.hp = m.ca[0];
   g.castle.maxHp = m.ca[1];
   g.bloodMoon = !!m.bm;
@@ -3001,7 +2972,7 @@ function mpApplySnap(g, m){
       const cls = CLASSES.find(function (c) {
         return c.id === a[5];
       }) || CLASSES[0];
-      const hero = { x: a[1], y: a[2], hp: a[3], maxHp: a[4], invuln: 0, dashCd: 0, dashT: 0, stillT: 0, dashDir: { x: 1, y: 0 }, angle: a[9], slowT: 0, poisT: 0, invis: 0, shieldT: 0 };
+      const hero = { x: a[1], y: a[2], hp: a[3], maxHp: a[4], invuln: 0, stillT: 0, angle: a[9], slowT: 0, poisT: 0, invis: 0, shieldT: 0 };
       pl = {
         id: a[0],
         name: a[10],
@@ -3016,12 +2987,11 @@ function mpApplySnap(g, m){
         need: a[14],
         pending: 0,
         ultCd: a[7],
-        revive: false,
+        sprint: 1,
         tKinds: ["standard"],
         allWeapons: false,
         weaponBonus: 0,
         alive: true,
-        respawnT: 0,
         input: { mx: 0, my: 0, dash: false, ult: false, act: "" },
         cards: null,
         kills: 0,
@@ -3037,7 +3007,6 @@ function mpApplySnap(g, m){
     pl.name = a[10];
     pl.ready = !!a[11];
     pl.alive = !!a[8];
-    pl.respawnT = a[12];
     pl.ultCd = a[7];
     pl.hero.angle = a[9];
     if (!pl.alive) {
@@ -3045,15 +3014,15 @@ function mpApplySnap(g, m){
       pl.hero.y = a[2];
     }
     if (a[0] === MPNET.mySlot) {
-      pl.xp = a[13];
+      pl.xp = a[12];
       pl.level = a[6];
-      pl.need = a[14];
-      pl.pending = a[15];
+      pl.need = a[13];
+      pl.pending = a[14];
       // primitiva (xp/level/need) se do g.* nedostanou aliasem - doplníme ručně (HUD, konec runu)
-      g.xp = a[13];
+      g.xp = a[12];
       g.level = a[6];
-      g.need = a[14];
-      g.pending = a[15];
+      g.need = a[13];
+      g.pending = a[14];
       const ddx = a[1] - pl.hero.x;
       const ddy = a[2] - pl.hero.y;
       const dd = Math.sqrt(ddx * ddx + ddy * ddy);
@@ -3156,21 +3125,19 @@ function mpGuestTick(g, dt, move, wantDash){
   });
   if (me && me.alive) {
     const h = g.hero;
-    h.dashCd = Math.max(0, h.dashCd - dt);
     h.invuln = Math.max(0, h.invuln - dt);
     h.slowT = Math.max(0, h.slowT - dt);
     h.shieldT = Math.max(0, h.shieldT - dt);
     const mlen = Math.sqrt(move.x * move.x + move.y * move.y);
     if (mlen > 0.01) h.angle = Math.atan2(move.y, move.x);
+    // 🏃 v1.34: i host předpovídá vlastní sprint (stejná pravidla jako na hostiteli)
+    const sprinting = wantDash && mlen > 0.01 && (g.sprint ?? 1) > 0;
+    g.sprint = sprinting ? Math.max(0, (g.sprint ?? 1) - dt / (4 * g.stats.dashMul)) : Math.min(1, (g.sprint ?? 1) + dt / 6);
+    h.sprintOn = sprinting ? 1 : 0;
     let vx = 0;
     let vy = 0;
-    if (wantDash && h.dashCd <= 0) {
-      h.dashCd = HERO.dashCd * g.stats.dashMul;
-      h.invuln = Math.max(h.invuln, 0.3);
-      vx = (mlen > 0.01 ? move.x : Math.cos(h.angle)) * HERO.dashSpeed;
-      vy = (mlen > 0.01 ? move.y : Math.sin(h.angle)) * HERO.dashSpeed;
-    } else {
-      const sp = HERO.speed * (1 + g.stats.speedMul) * (h.slowT > 0 ? 0.55 : 1) * (h.shieldT > 0 ? 0.5 : 1);
+    {
+      const sp = HERO.speed * (1 + g.stats.speedMul) * (h.slowT > 0 ? 0.55 : 1) * (h.shieldT > 0 ? 0.5 : 1) * (sprinting ? 3 : 1);
       // 🏃 v1.30: stejná jemná interpolace pohybu jako na hostiteli, ať predikce sedí
       const acc = 1 - Math.exp(-dt * 13);
       h.mvx += (move.x - h.mvx) * acc;
@@ -3236,10 +3203,7 @@ function initGame(clsId = "archer", sandbox = false, meta= null, diff = 1, daily
       hp: cls.hp,
       maxHp: cls.hp,
       invuln: 0,
-      dashCd: 0,
-      dashT: 0,
       stillT: 0,
-      dashDir: { x: 1, y: 0 },
       angle: 0,
       slowT: 0,
       poisT: 0,
@@ -3308,7 +3272,6 @@ function initGame(clsId = "archer", sandbox = false, meta= null, diff = 1, daily
     need: xpNeed(1),
     pending: 0,
     magT: 0,
-    revive: false,
     pactTaken: [],
     turrets: [],
     nextTid: 1,
@@ -3324,9 +3287,7 @@ function initGame(clsId = "archer", sandbox = false, meta= null, diff = 1, daily
     hitStop: 0,
     goldFlash: 0,
     dreadFlash: 0,
-    combo: 0,
-    comboT: 0,
-    comboBest: 0,
+    sprint: 1,
     ultCd: 0,
     overT: 0,
     bossIntroT: 0,
@@ -3426,12 +3387,10 @@ function initGame(clsId = "archer", sandbox = false, meta= null, diff = 1, daily
       need: g.need,
       pending: g.pending,
       ultCd: g.ultCd,
-      revive: g.revive,
       tKinds: g.tKinds,
       allWeapons: g.allWeapons,
       weaponBonus: g.weaponBonus,
       alive: true,
-      respawnT: 0,
       input: { mx: 0, my: 0, dash: false, ult: false, act: "" },
       cards: null,
       cratePending: false,
@@ -3839,18 +3798,6 @@ const UPGRADE_POOL= [
   },
   // --- ULTRA LEGENDARY ---
   {
-    id: "phoenix",
-    emoji: "🌈",
-    name: "Fénixovo peří",
-    desc: "Při smrti tě jednou oživí s 50 % HP",
-    rarity: 6,
-    magic: true,
-    avail: (g) => !g.revive && g.level >= 12,
-    apply: (g) => {
-      g.revive = true;
-    },
-  },
-  {
     id: "zeusbolt",
     emoji: "⚡",
     name: "Zeusův blesk",
@@ -3922,19 +3869,6 @@ const UPGRADE_POOL= [
       g.stats.multishot += 1;
       g.stats.speedMul *= 0.85;
       g.stats.armor *= 0.9;
-    },
-  },
-  {
-    id: "pact_phoenix",
-    emoji: "🔥",
-    name: "Fénixův pakt",
-    desc: "Poprvé tě zabijí, ožiješ s plným HP - ale sbíráš o 20 % méně XP",
-    rarity: 5,
-    avail: (g) => !g.pactTaken.includes("pact_phoenix") && !g.revive,
-    apply: (g) => {
-      g.pactTaken.push("pact_phoenix");
-      g.revive = true;
-      g.xpMul *= 0.8;
     },
   },
   {
@@ -4165,22 +4099,7 @@ function killEnemy(g, e){
   if (g.stats.lifesteal > 0) {
     g.hero.hp = Math.min(g.hero.maxHp, g.hero.hp + g.stats.lifesteal);
   }
-  // 🔥 combo - řetěz killů zvyšuje dmg i XP, rozpadne se po 3 s bez zabití
-  g.combo += 1;
-  g.comboT = 3;
-  g.comboBest = Math.max(g.comboBest, g.combo);
-  if (g.combo % 5 === 0) {
-    addText(g, e.x, e.y - e.r - 22, `🔥 COMBO ×${g.combo}!`, 25, 15);
-    playSfx(g, "combo");
-  }
-  // 🔥 FEVER - při kombu 15 se rozjede hype režim: fanfára, zlatá vlna a fever hudba
-  if (g.combo === 15) {
-    addText(g, g.hero.x, g.hero.y - 40, "🔥 FEVER MODE! 🔥", 45, 21);
-    shock(g, g.hero.x, g.hero.y, 220, 45, 0.55, 9, 0.28);
-    playSfx(g, "fever");
-  }
-  // 🌟 každé desáté combo vystřelí zlatý prstenec kolem hrdiny
-  if (g.combo > 0 && g.combo % 10 === 0) shock(g, g.hero.x, g.hero.y, 150, 45, 0.4, 6, 0.18);
+  // 🔥 v1.34: kombo a Fever mode zrušeny
   playSfx(g, "kill");
   // 💥 elitní vlastnost "boom" - korunka vybuchne a zraní i tebe
   if (e.elite === "boom" && !e.boss && !e.minib) {
@@ -4394,31 +4313,19 @@ function damageHero(g, dmg, hh){
   burst(g, h.x, h.y, 10, 0, 150);
   addText(g, h.x, h.y - 24, `-${Math.round(after)}`, 0, 17);
   if (h.hp <= 0) {
-    if (g.revive) {
-      // 🌈 Fénixovo peří - jednorázové oživení
-      g.revive = false;
-      h.hp = Math.ceil(h.maxHp * 0.5);
-      h.invuln = 2.5;
-      g.shake = 12;
-      addText(g, h.x, h.y - 34, "🌈 FÉNIX! OŽIVUJI", 330, 18);
-      burst(g, h.x, h.y, 24, 330, 220);
-      burst(g, h.x, h.y, 16, 48, 180);
+    // 💀 v1.34: oživování zrušeno - smrt je konečná (v MP padlý hráč vypadne z runu)
+    h.hp = 0;
+    const dpl = MP_CUR || mpFindPl(g, h);
+    if (g.mp && dpl) {
+      dpl.alive = false;
+      addText(g, h.x, h.y - 40, `💀 ${dpl.name || "Hráč"} padl!`, 0, 18);
+      g.shake = 16;
+      burst(g, h.x, h.y, 30, 140, 240);
     } else {
-      h.hp = 0;
-      const dpl = MP_CUR || mpFindPl(g, h);
-      if (g.mp && dpl) {
-        // 👥 v multiplayeru smrt neznamená konec - hráč se za 12 s probudí u brány
-        dpl.alive = false;
-        dpl.respawnT = 12;
-        addText(g, h.x, h.y - 40, `💀 ${dpl.name || "Hráč"} padl!`, 0, 18);
-        g.shake = 16;
-        burst(g, h.x, h.y, 30, 140, 240);
-      } else {
-        g.over = true;
-        g.running = false;
-        g.shake = 16;
-        burst(g, h.x, h.y, 30, 140, 240);
-      }
+      g.over = true;
+      g.running = false;
+      g.shake = 16;
+      burst(g, h.x, h.y, 30, 140, 240);
     }
   }
   if (tgtPl) {
@@ -4877,10 +4784,6 @@ function updateGame(g, dt, move, wantDash){
   g.time += dt;
   g.gtime += dt;
   g.magT = Math.max(0, g.magT - dt);
-  if (g.comboT > 0) {
-    g.comboT -= dt;
-    if (g.comboT <= 0) g.combo = 0;
-  }
   // 🌙☀️ střídání dne a noci - den 5 minut, pak noc 5 minut, a tak dokola
   const night = modOn(g, "eclipse") || Math.floor(g.time / 300) % 2 === 1;
   if (night !== g.night) {
@@ -4898,21 +4801,7 @@ function updateGame(g, dt, move, wantDash){
   // podle vstupů poslaných po síti; místní hráč používá klávesnici/joystick.
   for (const pl of g.players) {
     if (!pl.ready) continue;
-    if (!pl.alive) {
-      // 💀 padlý hráč se za 12 s probudí u brány (klasika: uprostřed louky)
-      if (pl.respawnT > 0) {
-        pl.respawnT -= dt;
-        if (pl.respawnT <= 0) {
-          pl.alive = true;
-          pl.hero.hp = pl.hero.maxHp;
-          pl.hero.x = g.classic ? ARENA_W / 2 : CASTLE_FRONT - 70;
-          pl.hero.y = ARENA_H / 2;
-          pl.hero.invuln = 2.5;
-          if (pl.local) addText(g, pl.hero.x, pl.hero.y - 60, "✨ OŽIVEN!", 130, 18);
-        }
-      }
-      continue;
-    }
+    if (!pl.alive) continue; // 💀 v1.34: oživování zrušeno - padlý hráč už se nevzbudí
     mpSwapIn(g, pl);
     h = g.hero;
     const mv = pl.local ? move : { x: pl.input.mx, y: pl.input.my };
@@ -4924,9 +4813,8 @@ function updateGame(g, dt, move, wantDash){
         castUlt(g);
       }
     }
-    // ⏱ časovače hrdiny: invuln, dash, regenerace ze stromu, ultimátum
+    // ⏱ časovače hrdiny: invuln, regenerace ze stromu, ultimátum
     h.invuln = Math.max(0, h.invuln - dt);
-    h.dashCd = Math.max(0, h.dashCd - dt);
     if (g.stats.regen > 0) h.hp = Math.min(h.maxHp, h.hp + g.stats.regen * dt);
     g.ultCd = Math.max(0, g.ultCd - dt);
     // ❄️🤢 statusy hrdiny - zpomalení od ledovce a jed od vosy
@@ -4940,35 +4828,25 @@ function updateGame(g, dt, move, wantDash){
       if (h.hp <= 0) damageHero(g, 1);
     }
 
-  // pohyb / dash
+  // 🏃 v1.34 sprint - držíš tlačítko/Space = 3× rychlost, meter se pomalu vybíjí;
+  // po puštění se meter zase pomalu nabíjí do plna
   const mlen = Math.sqrt(mv.x * mv.x + mv.y * mv.y);
   if (mlen > 0.01) {
     h.angle = Math.atan2(mv.y, mv.x);
-    h.dashDir = { x: mv.x / mlen, y: mv.y / mlen };
   }
+  const meter = pl.local ? g.sprint : pl.sprint;
+  const sprinting = wd && mlen > 0.01 && meter > 0;
+  const drain = 4 * (pl.local ? g.stats.dashMul : pl.stats.dashMul);
+  if (pl.local) g.sprint = sprinting ? Math.max(0, g.sprint - dt / drain) : Math.min(1, g.sprint + dt / 6);
+  else pl.sprint = sprinting ? Math.max(0, pl.sprint - dt / drain) : Math.min(1, pl.sprint + dt / 6);
+  h.sprintOn = sprinting ? 1 : 0;
   // 🛡️ Železná disciplína (rytíř) - vestoj se počítá jako pevný postoj
-  h.stillT = mlen > 0.01 || h.dashT > 0 ? 0 : h.stillT + dt;
-  if (wd && h.dashCd <= 0 && h.dashT <= 0) {
-    h.dashT = HERO.dashDur;
-    h.dashCd = HERO.dashCd * g.stats.dashMul;
-    // 🌫️ Stínový úhyb (ninja) - po úhybu zůstaneš půl vteřiny v kouřovém stínu
-    h.invuln = Math.max(h.invuln, g.cls === "ninja" ? 0.55 : HERO.dashDur + 0.06);
-    playSfx(g, "dash");
-    burst(g, h.x, h.y, 8, 195, 120);
-    if (g.cls === "ninja") {
-      burst(g, h.x, h.y, 16, 275, 150);
-      addText(g, h.x, h.y - 32, "🌫️", 275, 14);
-    }
-  }
+  h.stillT = mlen > 0.01 ? 0 : h.stillT + dt;
   let vx = 0;
   let vy = 0;
-  if (h.dashT > 0) {
-    h.dashT -= dt;
-    vx = h.dashDir.x * HERO.dashSpeed;
-    vy = h.dashDir.y * HERO.dashSpeed;
-  } else {
-    // 🐢 rytíř se vztyčeným štítem se valí jen poloviční rychlostí (dash zůstává plný)
-    const sp = HERO.speed * (1 + g.stats.speedMul) * (h.slowT > 0 ? 0.55 : 1) * (h.shieldT > 0 ? 0.5 : 1);
+  {
+    // 🐢 rytíř se vztyčeným štítem se valí jen poloviční rychlostí (sprint jede vždy plný)
+    const sp = HERO.speed * (1 + g.stats.speedMul) * (h.slowT > 0 ? 0.55 : 1) * (h.shieldT > 0 ? 0.5 : 1) * (sprinting ? 3 : 1);
     // 🏃 v1.30: jemné rozjezdnění a brzdění - pohyb na klávesnici už nepůsobí roboticky
     const acc = 1 - Math.exp(-dt * 13);
     h.mvx += (mv.x - h.mvx) * acc;
@@ -6095,8 +5973,8 @@ function updateGame(g, dt, move, wantDash){
         // modrá pulzující vlna přitahuje koule k hrdinovi
         shock(g, oh.x, oh.y, 420, 210, 0.7, 6, 0.1);
       } else {
-        // 🔥 XP s combo bonusem (🍄 houbový den: orbík navíc léčí)
-        g.xp += o.xp * g.xpMul * comboXpMul(g) * (g.bloodMoon ? 2 : 1) * (g.modXp || 1);
+        // 🍄 houbový den: orbík navíc léčí
+        g.xp += o.xp * g.xpMul * (g.bloodMoon ? 2 : 1) * (g.modXp || 1);
         if (modOn(g, "mushroom")) oh.hp = Math.min(oh.maxHp, oh.hp + 1);
         playSfx(g, "orb");
         burst(g, o.x, o.y, 4, 48, 90);
@@ -6233,7 +6111,7 @@ function updateGame(g, dt, move, wantDash){
       if (g.time > tt && g.time - dt <= tt) addText(g, h.x, h.y - 96, msg, 60, 17);
     };
     tutAt(2, "👇 Pohyb: WASD / šipky / prstem");
-    tutAt(9, "💨 Úhyb: MEZERNÍK / tlačítko");
+    tutAt(9, "💨 Sprint: drž MEZERNÍK / tlačítko");
     tutAt(17, "⚡ Ultimátum třídy: E / tlačítko");
     if (g.time > 50) g.tut = false;
   }
@@ -6398,8 +6276,8 @@ function updateGame(g, dt, move, wantDash){
       expandMeadow(g, 400 + Math.random() * (CASTLE_FRONT - 1000), top ? MEADOW_TOP + 40 : MEADOW_BOT - 40);
     }
   }
-  // 👥 v multiplayeru klasika končí, až padnou všichni hráči najednou
-  if (g.mp && g.classic && g.running && g.players.length > 1 && g.players.every((p) => !p.ready || !p.alive)) {
+  // 👥 v1.34: v multiplayeru run končí, až padnou všichni hráči (oživování zrušeno, platí pro klasiku i hrad)
+  if (g.mp && g.running && g.players.length > 1 && g.players.every((p) => !p.ready || !p.alive)) {
     g.over = true;
     g.running = false;
   }
@@ -6500,8 +6378,8 @@ function updateFx(g, dt){
     sk.t += dt;
     if (sk.t >= sk.dur) g.shocks.splice(i, 1);
   }
-  // 💨 duchové stopy za hrdinou při úhybu
-  if (g.hero.dashT > 0 && g.particles.length < 150) {
+  // 💨 duchové stopy za hrdinou při sprintu
+  if (g.hero.sprintOn && g.particles.length < 150) {
     const p = PART_POOL.pop() || { x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 0, r: 0, hue: 0 };
     p.x = g.hero.x;
     p.y = g.hero.y + 2;
@@ -9880,21 +9758,14 @@ function render(ctx, g, joy){
   const inView = (x, y, pad = 60) =>
     x > h.x - halfW - pad && x < h.x + halfW + pad && y > h.y - halfH - pad && y < h.y + halfH + pad;
 
-  if (fxCache.ctx !== ctx || fxCache.w !== VW || fxCache.h !== VH || !fxCache.n1 || !fxCache.n2 || !fxCache.vg || !fxCache.gl) {
+  if (fxCache.ctx !== ctx || fxCache.w !== VW || fxCache.h !== VH || !fxCache.n1 || !fxCache.n2) {
     const n1 = ctx.createRadialGradient(ARENA_W * 0.22, ARENA_H * 0.3, 0, ARENA_W * 0.22, ARENA_H * 0.3, 800);
     n1.addColorStop(0, "rgba(250,240,150,0.12)");
     n1.addColorStop(1, "rgba(250,240,150,0)");
     const n2 = ctx.createRadialGradient(ARENA_W * 0.6, ARENA_H * 0.7, 0, ARENA_W * 0.6, ARENA_H * 0.7, 700);
     n2.addColorStop(0, "rgba(150,230,120,0.10)");
     n2.addColorStop(1, "rgba(150,230,120,0)");
-    const vg = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.7);
-    vg.addColorStop(0, "rgba(0,0,0,0)");
-    vg.addColorStop(1, "rgba(0,0,0,0.5)");
-    // 🥇 zlatá vinětace - beat puls ve stylu Just Dance a fever hype
-    const gl = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.36, VW / 2, VH / 2, VW * 0.74);
-    gl.addColorStop(0, "rgba(253,224,71,0)");
-    gl.addColorStop(1, "rgba(253,224,71,1)");
-    fxCache = { ctx, n1, n2, vg, gl, w: VW, h: VH };
+    fxCache = { ctx, n1, n2, w: VW, h: VH };
   }
   if (inView(ARENA_W * 0.22, ARENA_H * 0.3, 850)) {
     ctx.fillStyle = fxCache.n1;
@@ -9938,42 +9809,7 @@ function render(ctx, g, joy){
     ctx.quadraticCurveTo(gt.x + swG * 0.5, gt.y - gt.h * 0.6, gt.x + swG, gt.y - gt.h);
     ctx.stroke();
   }
-  // ☁️ v1.27 GFX: stíny přelétajících mraků pomalu plují přes louku
-  if (CLOUD_SHADES.length === 0) {
-    for (let ci = 0; ci < 6; ci++) {
-      CLOUD_SHADES.push({ x: Math.random() * ARENA_W, y: Math.random() * ARENA_H, r: 170 + Math.random() * 170, v: 16 + Math.random() * 22 });
-    }
-  }
-  if (!cloudCv) {
-    cloudCv = document.createElement("canvas");
-    cloudCv.width = 256;
-    cloudCv.height = 256;
-    const cctx = cloudCv.getContext("2d");
-    if (cctx) {
-      const cg = cctx.createRadialGradient(128, 128, 10, 128, 128, 128);
-      cg.addColorStop(0, "rgba(4,14,8,0.16)");
-      cg.addColorStop(1, "rgba(4,14,8,0)");
-      cctx.fillStyle = cg;
-      cctx.fillRect(0, 0, 256, 256);
-    }
-  }
-  for (const cl of CLOUD_SHADES) {
-    const cx2 = ((cl.x + g.gtime * cl.v) % (ARENA_W + 1200)) - 600;
-    if (!inView(cx2, cl.y, 300)) continue;
-    ctx.drawImage(cloudCv, cx2 - cl.r, cl.y - cl.r * 0.55, cl.r * 2, cl.r * 1.1);
-  }
-  // 🕯️ měkké světlo hrdiny - jako by nesl lampu (Survivor.io focus na postavu)
-  // gradient se vytvoří jen jednou; posun kolem hrdiny řeší translate při kreslení
-  if (!hlgCache) {
-    hlgCache = ctx.createRadialGradient(0, 0, 0, 0, 0, 200);
-    hlgCache.addColorStop(0, "rgba(255,250,200,0.11)");
-    hlgCache.addColorStop(1, "rgba(255,250,200,0)");
-  }
-  ctx.save();
-  ctx.translate(h.x, h.y);
-  ctx.fillStyle = hlgCache;
-  ctx.fillRect(-200, -200, 400, 400);
-  ctx.restore();
+  // ☁️🕯️ v1.34: stíny mraků i světlo hrdiny zrušeny (šedý kruh pohybující se po louce)
 
   // ✨ světlušky po louce (chvilkové problikávání) - počet škáluje s mapou, ať neztratí
   const ffN = Math.min(30, Math.max(12, Math.round(ARENA_W / 280)));
@@ -10983,8 +10819,8 @@ function render(ctx, g, joy){
     ctx.fillStyle = "#fbbf24";
     ctx.fillText((pl.name || "Hráč").slice(0, 12), pl.hero.x, pl.hero.y - 48);
   }
-  // hrdina
-  drawHero(ctx, g);
+  // hrdina (💀 v1.34: padlý hrdina se už nekreslí - oživování zrušeno)
+  if (g.hero.hp > 0) drawHero(ctx, g);
 
   // 🧲 magnet - pulzující kruh nasávání, dokud koule letí
   if (g.magT > 0) {
@@ -11200,38 +11036,7 @@ function render(ctx, g, joy){
     }
     ctx.globalAlpha = 1;
   }
-  // 🥁 beat puls - okraje obrazovky jiskří v rytmu kopáku (jen když se to rozjede)
-  const beatP = AC && g.opts.snd ? Math.max(0, 1 - (performance.now() - musKickAt) / 480) : 0;
-  const songIsBoss = musSong === SONG_BOSS || musSong === SONG_FINAL;
-  const hypeAmt = Math.min(1, g.combo / 12);
-  if (beatP > 0 && (hypeAmt >= 0.3 || songIsBoss || g.enemies.length > 18)) {
-    ctx.globalAlpha = 0.15 * beatP * Math.max(hypeAmt, songIsBoss ? 1 : 0.4);
-    ctx.fillStyle = fxCache.gl;
-    ctx.fillRect(0, 0, VW, VH);
-    ctx.globalAlpha = 1;
-  }
-
-  // 💨 speed lines - při vysokém kombu se rozeběhne zlatý vír čar k okrajům
-  const hypeA = Math.min(1, Math.max(0, (g.combo - 8) / 12));
-  if (hypeA > 0) {
-    ctx.save();
-    ctx.strokeStyle = "rgba(253,224,71,1)";
-    ctx.lineWidth = 2;
-    const cx = VW / 2;
-    const cy = VH / 2;
-    const mx = Math.max(VW, VH);
-    for (let i = 0; i < 14; i++) {
-      const a = i * 0.449 + Math.floor(g.gtime * 9) * 0.313;
-      const r0 = mx * (0.36 + 0.1 * (((i * 37) + Math.floor(g.gtime * 13) * 11) % 10) / 10);
-      const r1 = r0 + 60 + 90 * (((i * 53) + Math.floor(g.gtime * 17)) % 12) / 12;
-      ctx.globalAlpha = hypeA * 0.22 * (0.35 + 0.65 * (((i * 7) + Math.floor(g.gtime * 15)) % 10) / 10);
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-      ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
+  // 🔥 v1.34: beat puls i speed lines (kombo/fever efekty) zrušeny
 
   // 📣 toast s názvem skladby - když se track přepne, chvíli se ukáže nahoře
   const musToastAge = performance.now() - musToastAt;
@@ -11627,8 +11432,7 @@ function LoukaTisicePriser() {
     chp: 900,
     cmax: 900,
     classic: false,
-    dead: 0,
-    dash: 0,
+    dash: 1,
     time: 0,
     paused: false,
     weapons: "",
@@ -11643,7 +11447,6 @@ function LoukaTisicePriser() {
     bk: 0,
     night: false,
     weather: "",
-    combo: 0,
     ult: 0,
     ultMax: 30,
     invuln: 0,
@@ -12027,7 +11830,7 @@ function LoukaTisicePriser() {
       cls: g.cls,
       diff: g.diff,
       date: new Date().toISOString().slice(0, 10),
-      combo: g.comboBest,
+      combo: 0,
     };
     setMeta((m) => {
       const nm = pushBoard(m, entry);
@@ -12211,11 +12014,8 @@ function LoukaTisicePriser() {
           move = { x: kx / kl, y: ky / kl };
         }
       }
-      let wantDash = false;
-      if (dashRef.current) {
-        wantDash = true;
-        dashRef.current = false;
-      }
+      // 🏃 v1.34: dash nahradil sprint - držený vstup (tlačítko / Space / Shift)
+      const wantDash = !!dashRef.current;
 
       const blocked = g.paused || g.userPaused || g.over || !g.running;
       // ⏸ hit-stop - na zabití bosse / ult svět na zlomek vteřiny ztuhne (render běží dál)
@@ -12315,8 +12115,7 @@ function LoukaTisicePriser() {
           chp: Math.max(0, Math.ceil(g.castle.hp)),
           cmax: g.castle.maxHp,
           classic: g.classic,
-          dead: g.mp ? Math.ceil(g.players[0].respawnT || 0) : 0,
-          dash: 1 - g.hero.dashCd / (HERO.dashCd * g.stats.dashMul),
+          dash: Math.max(0, Math.min(1, g.sprint || 0)),
           time: g.time,
           paused: g.userPaused,
           weapons: g.weapons.map((w) => `${WEAPONS[w.id].emoji}${w.ev ? "✨" : w.lvl >= 5 ? "⭐" : w.lvl > 1 ? w.lvl : ""}`).join(" "),
@@ -12331,7 +12130,6 @@ function LoukaTisicePriser() {
           bk: g.bossKills,
           night: g.night,
           weather: g.weather,
-          combo: g.combo,
           ult: g.ultCd,
           ultMax: (ULTS[g.cls]?.cd ?? 30) * g.stats.ultCdMul,
           invuln: g.hero.invuln,
@@ -12355,6 +12153,8 @@ function LoukaTisicePriser() {
         e.preventDefault();
         dashRef.current = true;
       }
+      // 🏃 sprint jde i z Shiftu
+      if (e.code === "ShiftLeft" || e.code === "ShiftRight") dashRef.current = true;
       // ⚡ E = ultimátum třídy (až po odpočtu)
       if (e.code === "KeyE") {
         if (MPNET.role === "guest") mpGuestUlt();
@@ -12372,6 +12172,8 @@ function LoukaTisicePriser() {
     };
     const up = (e) => {
       keysRef.current[e.code] = false;
+      // 🏃 puštění klávesy zase dobíjí sprint meter
+      if (e.code === "Space" || e.code === "ShiftLeft" || e.code === "ShiftRight") dashRef.current = false;
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -12772,8 +12574,6 @@ function LoukaTisicePriser() {
               ui.night ? "border-indigo-300/50 bg-indigo-900/60 text-indigo-100" : "border-amber-400/30 bg-amber-500/25 text-amber-200"
             }` }, ui.night ? trk("night") : trk("day")), ui.weather && (
             React.createElement("span", { className: "rounded-lg border border-sky-300/40 bg-sky-900/50 px-2 py-1 text-sky-100 sm:px-3" }, WEATHERS[ui.weather].emoji, " ", trk("w_" + ui.weather))
-          ), ui.combo >= 5 && (
-            React.createElement("span", { className: "rounded-lg border border-orange-400/40 bg-orange-500/25 px-2 py-1 text-orange-200 sm:px-3" }, "🔥 ", ui.combo)
           ), ui.invuln >= 1 && (
             React.createElement("span", { className: "rounded-lg border border-yellow-300/50 bg-yellow-400/25 px-2 py-1 text-yellow-100 sm:px-3" }, "✨ ", Math.ceil(ui.invuln), "s")
           ), ui.slowT >= 1 && (
@@ -12805,14 +12605,22 @@ function LoukaTisicePriser() {
                 } })), React.createElement("span", null, ui.hp, "/", ui.maxHp)), !isTouch && started && !over && (
             React.createElement("div", { className: "pointer-events-none flex flex-col gap-1 text-[9px] font-semibold text-white/70 sm:text-[10px]" }, React.createElement("div", { className: "flex items-center gap-1.5" }, React.createElement("span", null, "⚡"), React.createElement("div", { className: "h-1.5 flex-1 overflow-hidden rounded-full border border-white/10 bg-black/60" }, React.createElement("div", { className: "h-full rounded-full bg-gradient-to-r from-fuchsia-400 to-violet-400", style: { width: `${Math.min(100, (1 - ui.ult / ui.ultMax) * 100)}%` } }))), React.createElement("div", { className: "flex items-center gap-1.5" }, React.createElement("span", null, "💨"), React.createElement("div", { className: "h-1.5 flex-1 overflow-hidden rounded-full border border-white/10 bg-black/60" }, React.createElement("div", { className: "h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300", style: { width: `${ui.dash * 100}%` } }))))
           ), ((isTouch && started && !over && !upgrades && !crate && !sbx) || hudEdit) && (
-            React.createElement("div", { className: "flex select-none items-end gap-2" + (!hudEdit ? "" : " ltp-hud-el" + (hudSel === "abils" ? " is-sel" : "")), style: hudWrapStyle("abils"), onPointerDown: hudDown("abils"), onPointerMove: hudMove, onPointerUp: hudUp, onPointerCancel: hudUp }, React.createElement("button", { "aria-label": "Úhyb", className: "ltp-tbtn relative flex h-16 w-16 touch-none select-none items-center justify-center rounded-full border-2 border-sky-300/60 text-2xl transition active:scale-95 active:bg-sky-400/70 sm:h-20 sm:w-20 sm:text-3xl", style: {
-                  background: ui.dash >= 1 ? "rgba(56,189,248,0.35)" : "rgba(30,41,59,0.6)",
-                  opacity: ui.dash >= 1 ? 1 : 0.55,
+            React.createElement("div", { className: "flex select-none items-end gap-2" + (!hudEdit ? "" : " ltp-hud-el" + (hudSel === "abils" ? " is-sel" : "")), style: hudWrapStyle("abils"), onPointerDown: hudDown("abils"), onPointerMove: hudMove, onPointerUp: hudUp, onPointerCancel: hudUp }, React.createElement("button", { "aria-label": "Sprint", className: "ltp-tbtn relative flex h-16 w-16 touch-none select-none items-center justify-center rounded-full border-2 border-sky-300/60 text-2xl transition active:scale-95 active:bg-sky-400/70 sm:h-20 sm:w-20 sm:text-3xl", style: {
+                  background: ui.dash > 0.02 ? "rgba(56,189,248,0.35)" : "rgba(30,41,59,0.6)",
+                  opacity: ui.dash > 0.02 ? 1 : 0.55,
                 }, onPointerDown: (e) => {
                   e.preventDefault();
                   if (!hudEdit) dashRef.current = true;
                 }, onTouchStart: () => {
                   if (!hudEdit) dashRef.current = true;
+                }, onPointerUp: () => {
+                  dashRef.current = false;
+                }, onPointerCancel: () => {
+                  dashRef.current = false;
+                }, onPointerLeave: () => {
+                  dashRef.current = false;
+                }, onTouchEnd: () => {
+                  dashRef.current = false;
                 }, onContextMenu: (e) => e.preventDefault() }, "💨", React.createElement("span", { className: "absolute bottom-1 left-2 right-2 h-1 overflow-hidden rounded-full bg-black/50" }, React.createElement("span", { className: "block h-full rounded-full bg-sky-300", style: { width: `${Math.min(100, ui.dash * 100)}%` } }))), React.createElement("button", { "aria-label": "Ultimátum", className: "ltp-tbtn relative flex h-14 w-14 touch-none select-none items-center justify-center rounded-full border-2 border-fuchsia-300/60 text-xl transition active:scale-95 sm:h-16 sm:w-16 sm:text-2xl", style: {
                   background: ui.ult <= 0 ? "rgba(217,70,239,0.45)" : "rgba(30,41,59,0.6)",
                   opacity: ui.ult <= 0 ? 1 : 0.6,
@@ -13115,7 +12923,7 @@ function LoukaTisicePriser() {
                 React.createElement(SbxCard, { key: u.id, u: u, onPick: sbxApply })
               )))), React.createElement("div", { className: "shrink-0 border-t border-fuchsia-400/25 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] pt-2.5", style: { background: "rgba(13,6,24,.88)" } }, React.createElement("button", { onClick: sbxClose, className: "mx-auto block w-full max-w-md rounded-2xl bg-gradient-to-r from-fuchsia-400 via-violet-400 to-fuchsia-400 px-8 py-3 text-base font-extrabold text-fuchsia-950 transition hover:brightness-110 active:scale-95" }, trk("sbx_close"))))
         ), ui.paused && !upgrades && !crate && !over && started && !hudEdit && (
-          React.createElement("div", { className: "absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-black/60 p-4 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] text-center backdrop-blur-lg" }, React.createElement("div", { className: "mx-auto flex min-h-full w-full max-w-xl flex-col items-center justify-center gap-3" }, React.createElement("h2", { className: "bg-gradient-to-r from-emerald-200 via-teal-200 to-emerald-200 bg-clip-text text-2xl font-black text-transparent drop-shadow-[0_0_14px_rgba(52,211,153,.5)] sm:text-3xl" }, trk("pause")), React.createElement("div", { className: "grid w-full max-w-md grid-cols-3 gap-1.5" }, React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "⏱ ", mm, ":", String(ss).padStart(2, "0")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "⭐ ", trk("level"), " ", ui.level), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "💀 ", ui.kills, " ", trk("kills")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "☠️ ", ui.bk, " ", trk("bosses")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "❤️ ", ui.hp, "/", ui.maxHp), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🗡️ +", Math.round((ui.dmg - 1) * 100), " % ", trk("dmg")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🌀 +", Math.round((ui.fire - 1) * 100), " % ", trk("kadence")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "👟 +", Math.round((ui.spd - 1) * 100), " % ", trk("rychlost")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🎯 ", Math.round(ui.crit * 100), " % ", trk("crit")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🧿 ", Math.round(ui.home * 100), " % ", trk("navad")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🛡️ ", Math.round(ui.arm * 100), " % ", trk("zbroj")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🩸 ", ui.ls, " ", trk("hp_kill")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "✳️ +", Math.round(ui.ms), " ", trk("projektil")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🔥 ", trk("kombo"), " ", ui.combo, " (max ", gameRef.current.comboBest, ")"), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, trk("boss_in").replace("{n}", String(Math.max(0, Math.ceil(gameRef.current.nextBoss - gameRef.current.time))))), (() => {
+          React.createElement("div", { className: "absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-black/60 p-4 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] text-center backdrop-blur-lg" }, React.createElement("div", { className: "mx-auto flex min-h-full w-full max-w-xl flex-col items-center justify-center gap-3" }, React.createElement("h2", { className: "bg-gradient-to-r from-emerald-200 via-teal-200 to-emerald-200 bg-clip-text text-2xl font-black text-transparent drop-shadow-[0_0_14px_rgba(52,211,153,.5)] sm:text-3xl" }, trk("pause")), React.createElement("div", { className: "grid w-full max-w-md grid-cols-3 gap-1.5" }, React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "⏱ ", mm, ":", String(ss).padStart(2, "0")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "⭐ ", trk("level"), " ", ui.level), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "💀 ", ui.kills, " ", trk("kills")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "☠️ ", ui.bk, " ", trk("bosses")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "❤️ ", ui.hp, "/", ui.maxHp), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🗡️ +", Math.round((ui.dmg - 1) * 100), " % ", trk("dmg")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🌀 +", Math.round((ui.fire - 1) * 100), " % ", trk("kadence")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "👟 +", Math.round((ui.spd - 1) * 100), " % ", trk("rychlost")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🎯 ", Math.round(ui.crit * 100), " % ", trk("crit")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🧿 ", Math.round(ui.home * 100), " % ", trk("navad")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🛡️ ", Math.round(ui.arm * 100), " % ", trk("zbroj")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "🩸 ", ui.ls, " ", trk("hp_kill")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, "✳️ +", Math.round(ui.ms), " ", trk("projektil")), React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, trk("boss_in").replace("{n}", String(Math.max(0, Math.ceil(gameRef.current.nextBoss - gameRef.current.time))))), (() => {
                 const cyc = gameRef.current.time % 600;
                 return (
                   React.createElement("div", { className: "rounded-lg bg-white/5 px-2.5 py-1.5 text-left text-[10px] text-white/80 sm:text-xs" }, cyc < 300 ? trk("night_in").replace("{n}", String(Math.ceil(300 - cyc))) : trk("day_in").replace("{n}", String(Math.ceil(600 - cyc))))
@@ -13154,7 +12962,7 @@ function LoukaTisicePriser() {
               );
             })(), React.createElement("p", { className: "max-w-xs text-[10px] leading-snug text-white/45 sm:text-[11px]" }, trk("pacts")), gameRef.current.cls === "engineer" && (
               React.createElement("p", { className: "max-w-xs text-[10px] leading-snug text-white/45 sm:text-[11px]" }, "⚙️ ", trk("turret_kinds"), " ", Object.values(TURRET_TYPES).map((t) => t.emoji).join(" "))
-            ), ["knight", "ninja"].indexOf(gameRef.current.cls) >= 0 && (
+            ), gameRef.current.cls === "knight" && (
               React.createElement("p", { className: "max-w-xs text-[10px] leading-snug text-white/45 sm:text-[11px]" }, trk("spec_" + gameRef.current.cls))
             ), React.createElement("p", { className: "max-w-xs text-[10px] text-white/35" }, trk("autopause")), React.createElement("div", { className: "flex flex-col items-center gap-2" }, React.createElement("button", { onClick: () => {
                   gameRef.current.userPaused = false;
@@ -13176,9 +12984,7 @@ function LoukaTisicePriser() {
           React.createElement("div", { className: "absolute inset-0 z-30 overflow-y-auto overscroll-contain bg-black/75 p-4 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] text-center backdrop-blur-md" }, React.createElement("div", { className: "mx-auto flex min-h-full w-full max-w-2xl flex-col items-center justify-center gap-2 sm:gap-3" }, React.createElement("h2", { className: "bg-gradient-to-r from-red-400 via-orange-300 to-amber-300 bg-clip-text text-3xl font-black text-transparent drop-shadow-[0_0_18px_rgba(248,113,113,.6)] sm:text-4xl" }, trk("over")), React.createElement("div", { className: "flex flex-wrap justify-center gap-2 text-xs sm:text-sm" }, React.createElement("span", { className: "rounded-lg border border-indigo-400/30 bg-indigo-500/25 px-3 py-1" }, trk("over_level"), " ", over.level), React.createElement("span", { className: "rounded-lg border border-red-400/30 bg-red-500/25 px-3 py-1" }, trk("over_kills"), " ", over.kills), React.createElement("span", { className: "rounded-lg border border-white/15 bg-white/10 px-3 py-1" }, trk("over_time"), " ", Math.floor(over.time / 60), ":", Math.floor(over.time % 60).toString().padStart(2, "0")), React.createElement("span", { className: "rounded-lg border border-amber-400/30 bg-amber-500/25 px-3 py-1 text-amber-200" }, trk("over_best"), " 🌱", Math.max(best, meta.best?.[gameRef.current.cls] || 0)), React.createElement("span", { className: "rounded-lg border border-fuchsia-400/30 bg-fuchsia-500/25 px-3 py-1 text-fuchsia-200" }, "🏅 ", trk("over_rank"), " #", 1 + (meta.board || []).filter((en) => en.score > over.earned).length), React.createElement("span", { className: "rounded-lg border border-emerald-400/30 bg-emerald-500/25 px-3 py-1 text-emerald-200" }, (DIFFS[gameRef.current.diff] || DIFFS[1]).emoji, " ", trk("diff_" + gameRef.current.diff)), React.createElement("span", { className: "rounded-lg border border-violet-400/30 bg-violet-500/25 px-3 py-1 text-violet-200" }, (() => {
                   const c = CLASSES.find((x) => x.id === gameRef.current.cls);
                   return `${c ? c.emoji + " " + trk("cls_" + c.id) : "?"} ${trk("over_clsrec")} 🌱${Math.max(meta.best?.[gameRef.current.cls] || 0, over.earned)}`;
-                })()), gameRef.current.comboBest > 0 && (
-                React.createElement("span", { className: "rounded-lg border border-orange-400/30 bg-orange-500/25 px-3 py-1 text-orange-200" }, "🔥 ", trk("over_combo"), " ", gameRef.current.comboBest)
-              ), (() => {
+                })()), (() => {
                 const nights = Math.max(0, Math.floor((over.time - 300) / 600));
                 return nights > 0 ? (
                   React.createElement("span", { className: "rounded-lg border border-indigo-400/30 bg-indigo-500/25 px-3 py-1 text-indigo-200" }, trk("over_nights"), " ", nights)
@@ -13197,9 +13003,7 @@ function LoukaTisicePriser() {
             ), React.createElement("button", { onClick: () => setShop(true), className: "rounded-xl border-2 border-lime-400/50 bg-lime-500/15 px-6 py-2 text-sm font-bold text-lime-200 transition hover:bg-lime-500/25 active:scale-95" }, trk("shop_btn")), React.createElement("button", { onClick: backToMenu, className: "ltp-btn ltp-sheen rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 px-8 py-3 font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95" }, trk("again"))))
         ), shop && (
           React.createElement("div", { className: "absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-black/80 p-3 backdrop-blur-md sm:gap-3 sm:p-6" }, React.createElement("h2", { className: "bg-gradient-to-r from-lime-300 to-emerald-300 bg-clip-text text-lg font-bold text-transparent sm:text-2xl" }, trk("shop_title")), React.createElement(SkillTree, { meta: meta, onBuy: buyTree }), React.createElement("button", { onClick: () => setShop(false), className: "ltp-sheen relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 px-6 py-2.5 font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95" }, trk("shop_close")))
-        )), started && !over && ui.dead > 0 && (
-        React.createElement("div", { style: { position: "absolute", left: "50%", bottom: "46%", transform: "translateX(-50%)", zIndex: 30 }, className: "pointer-events-none rounded-2xl border border-white/15 bg-black/70 px-6 py-3 text-center" }, React.createElement("div", { className: "text-2xl" }, "👻"), React.createElement("div", { className: "text-xs font-extrabold text-white/85" }, trk("mp_respawn").replace("{n}", String(ui.dead))))
-      ), !isTouch && started && !over && !upgrades && !crate && !sbx && ui.time < 12 && (
+        )), !isTouch && started && !over && !upgrades && !crate && !sbx && ui.time < 12 && (
         React.createElement("div", { className: "pointer-events-none absolute bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] left-1/2 z-20 max-w-[92%] -translate-x-1/2 rounded-full border border-white/10 bg-black/50 px-3 py-1 text-center text-[10px] font-semibold text-white/60 backdrop-blur-sm" }, trk("hint_kbd"))
       ), !started && !over && (
         React.createElement("div", { className: "ltp-startbar" }, React.createElement("button", { onClick: startRun, className: "ltp-btn ltp-sheen mx-auto block w-full max-w-md rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 px-10 py-3.5 text-base font-extrabold text-emerald-950 transition hover:brightness-110 active:scale-95 sm:px-14 sm:text-lg" }, trk("start"), " ", sandboxSel ? "🧪" : "▶"))
